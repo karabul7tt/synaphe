@@ -7,9 +7,9 @@
 
 async function enhancePromptToEnglish(apiKey, rawPrompt) {
   if (!apiKey) return rawPrompt;
-  for (const m of ['gemini-2.5-flash-lite', 'gemini-3.8-flash', 'gemini-3-flash-preview']) {
+  for (const m of ['gemini-2.5-flash-lite', 'gemini-3-flash-preview']) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 4500);
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const resp = await fetch(url, {
@@ -19,10 +19,10 @@ async function enhancePromptToEnglish(apiKey, rawPrompt) {
           contents: [{
             role: 'user',
             parts: [{
-              text: `Translate and enhance this image request into a vivid, cinematic, ultra-detailed English image-generation prompt (15 to 40 words, no quotes, no commentary): ${rawPrompt}`
+              text: `Convert this image request into a hyper-literal, visually explicit English image-generation prompt (25 to 50 words, no quotes, no commentary). CRITICAL: Translate any Turkish food, cultural object, or surreal action into concrete visual details so an image model draws EVERY requested object clearly in frame (for example, "Adana dürüm" -> "a large rolled Turkish flatbread wrap filled with grilled spiced minced meat kebab, herbs, and tomatoes"; "çiğköfte" -> "spiced Turkish bulgur patties wrapped in fresh green lettuce"). Make the main subject and the exact action huge and unmistakable in the center: ${rawPrompt}`
             }]
           }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 512 }
+          generationConfig: { temperature: 0.35, maxOutputTokens: 512 }
         }),
         signal: controller.signal
       });
@@ -35,7 +35,7 @@ async function enhancePromptToEnglish(apiKey, rawPrompt) {
         .join(' ')
         .trim()
         .replace(/^["']|["']$/g, '');
-      if (text && text.split(/\s+/).length >= 4) return text;
+      if (text && text.split(/\s+/).length >= 5) return text;
     } catch (_) {
       clearTimeout(timer);
       continue;
@@ -92,50 +92,54 @@ export default async function handler(req, res) {
     const alreadyEnglish = Boolean(body.alreadyEnglish);
     if (!prompt) return res.status(400).json({ error: 'Görsel açıklaması boş olamaz.' });
 
-    // 1. Fast attempt with Gemini native image model (4.5s cap so Vercel never 502s)
+    // 1. Try Gemini native image models with enough time (11s) for true prompt-accurate HD images (zero watermark!)
+    const englishPrompt = alreadyEnglish ? prompt : await enhancePromptToEnglish(apiKey, prompt);
+
     if (apiKey) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
-      try {
-        const model = 'gemini-2.5-flash-image';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [{ text: `Generate a high-resolution, richly detailed, visually stunning image: ${prompt}` }]
-            }],
-            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
-          }),
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        if (resp.ok) {
-          const data = await resp.json();
-          const parts = data?.candidates?.[0]?.content?.parts || [];
-          const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
-          if (imgPart) {
-            const mime = imgPart.inlineData.mimeType || 'image/png';
-            return res.status(200).json({
-              ok: true,
-              model,
-              imageUrl: `data:${mime};base64,${imgPart.inlineData.data}`,
-              caption: 'Görselin hazır.'
-            });
+      for (const model of ['gemini-2.5-flash-image', 'gemini-3.1-flash-image']) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 11000);
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [{ text: `Create a vivid, photorealistic, high-resolution image that literally and accurately depicts every detail of this scene: ${englishPrompt}` }]
+              }],
+              generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
+            }),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (resp.status === 429) continue;
+          if (resp.ok) {
+            const data = await resp.json();
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+            if (imgPart) {
+              const mime = imgPart.inlineData.mimeType || 'image/png';
+              return res.status(200).json({
+                ok: true,
+                model,
+                imageUrl: `data:${mime};base64,${imgPart.inlineData.data}`,
+                enhancedPrompt: englishPrompt,
+                caption: 'Görselin hazır.'
+              });
+            }
           }
+        } catch (_) {
+          clearTimeout(timer);
         }
-      } catch (_) {
-        clearTimeout(timer);
       }
     }
 
-    // 2. Instant Flux HD direct URL + same-origin proxy fallback (for firewalled school/cafe Wi-Fi)
-    const englishPrompt = alreadyEnglish ? prompt : await enhancePromptToEnglish(apiKey, prompt);
+    // 2. Fallback: Flux HD with hyper-literal visual English prompt + same-origin proxy fallback
     const seed = Math.floor(Math.random() * 999999);
     const enc = encodeURIComponent(englishPrompt.slice(0, 420));
-    const imageUrl = `https://image.pollinations.ai/prompt/${enc}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}`;
+    const imageUrl = `https://image.pollinations.ai/prompt/${enc}?width=1024&height=1024&model=flux&nologo=true&enhance=true&seed=${seed}`;
     const fallbackUrl = `/api/image?proxy=1&p=${enc}&s=${seed}`;
 
     return res.status(200).json({

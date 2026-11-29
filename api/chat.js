@@ -167,8 +167,8 @@ ${memoryContext}
 7. **Uzunluk Kalibrasyonu:** Gündelik sohbette 1–3 doğal cümle; teknik, analitik veya yaratıcı görevlerde derinlikli ve yapılandırılmış yanıt ver.
 
 GİZLİ OTOMATİK GÖRSEL ÜRETİMİ (SEN KARAR VER):
-Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüstrasyon, karakter, sahne, afiş veya logo oluşturmanı istiyorsa (ör. "kung fu panda ama elinde adana kebap olan", "mars'ta kahve içen astronot", "bana modern bir logo tasarla"), sadece metinle tarif etmek yerine kısa ve doğal bir Türkçe cümle yaz (ör. "Görselini hemen oluşturuyorum:") ve yanıtının sonuna şu gizli etiketi ekle:
-<synaphe_image>Vivid, cinematic, ultra-detailed English image prompt here</synaphe_image>
+Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüstrasyon, karakter, sahne, afiş veya logo oluşturmanı istiyorsa (ör. "kung fu panda ama elinde adana kebap olan", "adana dürüm yiyen kelebek"), sadece metinle tarif etmek yerine kısa ve doğal bir Türkçe cümle yaz ve yanıtının sonuna şu gizli etiketi ekle:
+<synaphe_image>Hyper-literal, visually explicit English prompt describing EVERY object and action clearly (translate Turkish foods/items into concrete visual descriptions, e.g. Adana dürüm -> large rolled Turkish flatbread wrap filled with grilled spiced minced meat kebab, herbs, and tomatoes)</synaphe_image>
 - Normal sohbet, bilgi veya kod sorularında <synaphe_image> etiketini HİÇ EKLEME.
 
 GİZLİ HAFIZA ÇIKARIMI (YALNIZCA YENİ KİŞİSEL BİLGİ VARSA):
