@@ -142,9 +142,10 @@ export default async function handler(req, res) {
     // 2. Try Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) — fast, high-quality, ZERO watermark!
     const cfAccount = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
     const cfToken = (process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN || '').trim();
+    let cfStatus = 0;
     if (cfAccount && cfToken) {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const timer = setTimeout(() => ctrl.abort(), 12000);
       try {
         const cfResp = await fetch(
           `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
@@ -159,17 +160,32 @@ export default async function handler(req, res) {
           }
         );
         clearTimeout(timer);
+        cfStatus = cfResp.status;
         if (cfResp.ok) {
-          const cfData = await cfResp.json();
-          const b64 = cfData?.result?.image;
-          if (b64) {
-            return res.status(200).json({
-              ok: true,
-              model: 'cloudflare-flux-1-schnell',
-              imageUrl: `data:image/jpeg;base64,${b64}`,
-              enhancedPrompt: englishPrompt,
-              caption: 'Görselin hazır.'
-            });
+          const ct = cfResp.headers.get('content-type') || '';
+          if (ct.startsWith('image/')) {
+            const buf = Buffer.from(await cfResp.arrayBuffer());
+            if (buf.length > 2000) {
+              return res.status(200).json({
+                ok: true,
+                model: 'cloudflare-flux-1-schnell',
+                imageUrl: `data:${ct};base64,${buf.toString('base64')}`,
+                enhancedPrompt: englishPrompt,
+                caption: 'Görselin hazır.'
+              });
+            }
+          } else {
+            const cfData = await cfResp.json();
+            const b64 = cfData?.result?.image;
+            if (b64) {
+              return res.status(200).json({
+                ok: true,
+                model: 'cloudflare-flux-1-schnell',
+                imageUrl: `data:image/jpeg;base64,${b64}`,
+                enhancedPrompt: englishPrompt,
+                caption: 'Görselin hazır.'
+              });
+            }
           }
         }
       } catch (_) {
@@ -186,6 +202,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       model: 'synaphe-flux-hd',
+      cfStatus,
       imageUrl,
       fallbackUrl,
       enhancedPrompt: englishPrompt,
