@@ -381,6 +381,121 @@
     .sub-hero { padding: clamp(56px, 9vh, 108px) 0 48px; }
     .sub-hero .kicker { justify-content: flex-start; }
 
+    /* SLEEK 4-DEVICE SHOWCASE (/indir) */
+    .device-showcase {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: clamp(22px, 3vw, 40px); flex-wrap: nowrap;
+      margin: 44px auto 32px; padding: 12px 0;
+    }
+    .device-item {
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      text-decoration: none; color: #fff; background: none; border: none;
+      cursor: pointer; padding: 0; font-family: inherit;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .device-item:hover { transform: translateY(-9px); }
+    .device-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 18px; font-weight: 600; color: #f4f4f5; letter-spacing: -0.015em;
+      transition: color 0.2s ease;
+    }
+    .device-item:hover .device-label { color: var(--gold); }
+    .device-icon-badge {
+      width: 58px; height: 58px; border-radius: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.16), rgba(10, 11, 16, 0.96) 72%);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.22), inset 0 0 14px rgba(251, 191, 36, 0.08);
+      transition: box-shadow 0.28s ease, transform 0.28s ease;
+    }
+    .device-item:hover .device-icon-badge {
+      box-shadow: 0 0 40px rgba(251, 191, 36, 0.44), inset 0 0 18px rgba(251, 191, 36, 0.16);
+      transform: scale(1.06);
+    }
+    .device-icon-badge img {
+      width: 38px; height: 38px; object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    }
+
+    /* 1. MACBOOK */
+    .dev-mac-wrap { display: flex; flex-direction: column; align-items: center; }
+    .dev-mac-screen {
+      width: 248px; height: 158px; background: #030407;
+      border: 4px solid #222531; border-bottom-width: 6px;
+      border-radius: 12px 12px 3px 3px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .device-item:hover .dev-mac-screen {
+      border-color: rgba(251, 191, 36, 0.38);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+    }
+    .dev-mac-base {
+      width: 286px; height: 11px;
+      background: linear-gradient(180deg, #a1a1aa 0%, #71717a 55%, #52525b 100%);
+      border-radius: 2px 2px 10px 10px;
+      position: relative; box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+    }
+    .dev-mac-base::before {
+      content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 44px; height: 4px; background: #52525b; border-radius: 0 0 4px 4px;
+    }
+
+    /* 2 & 3. IPHONE & ANDROID PHONES */
+    .dev-phone {
+      width: 136px; height: 244px; background: #030407;
+      border: 4px solid #222531; border-radius: 26px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .dev-phone.android { border-radius: 22px; }
+    .device-item:hover .dev-phone {
+      border-color: rgba(251, 191, 36, 0.38);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+    }
+
+    /* 4. WINDOWS MONITOR */
+    .dev-win-wrap { display: flex; flex-direction: column; align-items: center; }
+    .dev-win-screen {
+      width: 248px; height: 158px; background: #030407;
+      border: 4px solid #222531; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .device-item:hover .dev-win-screen {
+      border-color: rgba(251, 191, 36, 0.38);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+    }
+    .dev-win-neck {
+      width: 24px; height: 22px;
+      background: linear-gradient(180deg, #52525b, #71717a);
+    }
+    .dev-win-foot {
+      width: 96px; height: 7px;
+      background: linear-gradient(180deg, #9ca3af, #52525b);
+      border-radius: 4px 4px 2px 2px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+
+    @media (max-width: 960px) {
+      .device-showcase {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end; justify-items: center; gap: 38px 20px;
+      }
+      .dev-mac-screen, .dev-win-screen { width: 210px; height: 136px; }
+      .dev-mac-base { width: 240px; }
+      .dev-phone { width: 124px; height: 218px; }
+    }
+    @media (max-width: 560px) {
+      .device-showcase { grid-template-columns: 1fr; gap: 42px; }
+      .dev-mac-screen, .dev-win-screen { width: 236px; height: 150px; }
+      .dev-mac-base { width: 268px; }
+      .dev-phone { width: 134px; height: 234px; }
+    }
+
     @media (max-width: 960px) {
       .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; }
       .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -552,42 +667,52 @@
       <div class="wrap">
         <div class="kicker"><span class="kicker-line"></span><span>ÖZELLİKLER &amp; MİMARİ KATMANLAR</span></div>
         <h1 class="h2" style="font-size:clamp(36px, 5.5vw, 60px); margin-bottom:20px;">
-          Kod tabanında çalışan<br><span style="color:var(--gold);">gerçek modüller.</span>
+          Sadece sohbet değil,<br><span style="color:var(--gold);">yaşayan bir bilişsel çalışma alanı.</span>
         </h1>
         <p class="sec-lead">
-          FastAPI çekirdeği, NetworkX bilgi grafiği, bilişsel matematik motoru ve açık protokol entegrasyonları.
+          Synaphe; kalıcı Eidetis bilgi grafiği, otomatik derin akıl yürütme, görsel üretim, canlı kod çalıştırma ve açık MCP protokolünü tek bir sade arayüzde birleştirir.
         </p>
 
         <div class="grid-2" style="margin-bottom:28px;">
           <div class="card" id="eidetis">
-            <span class="card-num">GRAPH_STORE.PY</span>
-            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Eidetis MultiDiGraph</span></h3>
-            <p>Her varlık bir düğüm, her ilişki zaman damgalı bir kenar olarak saklanır. Alt-graf arama motoru ve çoklu oturum ayrımı ile hafıza kalıcı olarak diske yazılır.</p>
+            <span class="card-num">BİLİŞSEL BELLEK • GRAPH_STORE.PY</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Eidetis Zamansal Bilgi Grafiği</span></h3>
+            <p>Sohbetlerinizdeki kişi, yer, proje, plan ve tercihleri düz metin yığını yerine düğüm-kenar grafı olarak saklar. <strong>Bilişsel Bellek</strong> sekmesinde kendi hafıza ağınızı canlı olarak izleyebilir, arayabilir ve düzenleyebilirsiniz.</p>
           </div>
           <div class="card" id="agm">
-            <span class="card-num">COGNITIVE_MATH.PY</span>
-            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span>AGM İnanç Revizyonu</span></h3>
-            <p>Yeni bir olgu mevcut aktif kenarla çeliştiğinde eski kenar arşiv durumuna alınır, geçmiş sorgulandığında tarihçe korunur.</p>
+            <span class="card-num">İNANÇ REVİZYONU • COGNITIVE_MATH.PY</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span>AGM Otomatik Çelişki Çözümü</span></h3>
+            <p>Fikriniz, adresiniz veya planınız değiştiğinde Synaphe eski bilgiyle yeni bilgiyi karıştırmaz. Eski kaydı otomatik olarak <em>Arşiv</em> durumuna alır, yeni gerçeği <em>Aktif</em> yapar; "Eskiden nerede oturuyordum?" diye sorduğunuzda geçmişi de doğru bilir.</p>
           </div>
           <div class="card" id="actr">
-            <span class="card-num">COGNITIVE_MATH.PY</span>
-            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>ACT-R &amp; Wixted-Ebbinghaus</span></h3>
-            <p>Yayılan aktivasyon (λ = 0.65) ve yarılanma sabiti (48 saat) ile anıların güncelliği ve çağrışım gücü dinamik olarak hesaplanır.</p>
+            <span class="card-num">NÖRO-MATEMATİK • COGNITIVE_MATH.PY</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>ACT-R Yayılan Aktivasyon &amp; LTP</span></h3>
+            <p>Collins-Loftus ve ACT-R aktivasyon yayılımı (<code>γ = 0.65</code>) ile tek kelimeden ilişkili tüm zinciri hatırlar. Wixted-Ebbinghaus güç yasası (<code>τ = 48 saat</code>) ve Hebbian LTP sayesinde önemli anılar zamanla pekişir.</p>
+          </div>
+          <div class="card" id="auto">
+            <span class="card-num">AKILLI YÖNLENDİRME • OTOMATİK KARAR</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg><span>Otomatik Derin Düşünme &amp; Görsel Üretim</span></h3>
+            <p>Hiçbir mod veya buton seçmenize gerek yoktur. Karmaşık kod, matematik ve analiz sorularında otomatik <strong>Derin Düşünme</strong> motorunu; görsel tarif ettiğinizde ise doğrudan <strong>HD Görsel Üretim</strong> motorunu kendisi devreye alır.</p>
+          </div>
+          <div class="card" id="studio">
+            <span class="card-num">ÜRETKENLİK • TARAYICI İÇİ MOTOR</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span>Canlı HTML Önizleme, Python 3.12 &amp; Canlı Ses</span></h3>
+            <p>Üretilen web sayfalarını ve oyunları tek tıkla <strong>Canlı Önizle</strong> penceresinde çalıştırın, Python kodlarını doğrudan tarayıcıda (Pyodide) yürütün, PDF/görsel yükleyin veya <strong>Canlı Ses</strong> moduyla eller serbest konuşun.</p>
           </div>
           <div class="card" id="mcp">
-            <span class="card-num">MCP_SERVER.PY</span>
+            <span class="card-num">AÇIK PROTOKOL • MCP_SERVER.PY</span>
             <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span>Model Context Protocol (MCP)</span></h3>
-            <p>Claude Desktop, Cursor, Zed ve Claude Code için resmi stdio MCP sunucusu. <code>synaphe_remember</code> ve <code>synaphe_recall</code> araçlarını doğrudan sunar.</p>
+            <p>Claude Desktop, Cursor, Zed ve Claude Code ile doğrudan konuşan resmî stdio MCP sunucusu içerir. <code>synaphe_remember</code>, <code>synaphe_recall</code> ve <code>synaphe_inspect</code> araçlarıyla hafızanızı tüm geliştirici araçlarınıza taşır.</p>
           </div>
           <div class="card" id="telegram">
-            <span class="card-num">TELEGRAM_BOT.PY &amp; STT.PY</span>
-            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Telegram Sesli &amp; Yazılı Köprü</span></h3>
-            <p>Token koda gömülü değildir (<code>TELEGRAM_BOT_TOKEN</code> veya <code>.telegram_token</code>). İlk <code>/start</code> gönderen kullanıcıya kilitlenerek güvenli mobil erişim verir.</p>
+            <span class="card-num">MOBİL KÖPRÜ • TELEGRAM_BOT.PY</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Telegram Sesli &amp; Yazılı Erişim</span></h3>
+            <p>Sesli not veya mesaj göndererek hareket hâlindeyken yerel hafızanıza erişin. Güvenlik için bot yalnızca ilk <code>/start</code> komutunu gönderen sahibe kilitlenir.</p>
           </div>
           <div class="card">
-            <span class="card-num">SERVER.PY &amp; D1_DATABASE.PY</span>
-            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>REST API &amp; SQLite / D1</span></h3>
-            <p><code>/api/chat</code>, <code>/api/graph</code>, <code>/api/v1/memory/remember</code>, <code>/api/v1/memory/recall</code>, <code>/api/v1/memory/inspect</code>, <code>/api/v1/memory/ingest_document</code> ve yerel SQLite (WAL) + Cloudflare D1 desteği.</p>
+            <span class="card-num">SENKRONİZASYON • CLOUDFLARE D1 &amp; SQLITE</span>
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>Çoklu Cihaz Senkronizasyonu &amp; REST API</span></h3>
+            <p>Google, Apple veya E-posta hesabınızla giriş yaptığınızda sohbetleriniz ve hafıza grafiğiniz Cloudflare D1 üzerinden Mac, Windows, telefon ve web arasında otomatik senkronize edilir.</p>
           </div>
         </div>
       </div>

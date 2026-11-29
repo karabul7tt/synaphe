@@ -381,6 +381,121 @@
     .sub-hero { padding: clamp(56px, 9vh, 108px) 0 48px; }
     .sub-hero .kicker { justify-content: flex-start; }
 
+    /* SLEEK 4-DEVICE SHOWCASE (/indir) */
+    .device-showcase {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: clamp(22px, 3vw, 40px); flex-wrap: nowrap;
+      margin: 44px auto 32px; padding: 12px 0;
+    }
+    .device-item {
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      text-decoration: none; color: #fff; background: none; border: none;
+      cursor: pointer; padding: 0; font-family: inherit;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .device-item:hover { transform: translateY(-9px); }
+    .device-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 18px; font-weight: 600; color: #f4f4f5; letter-spacing: -0.015em;
+      transition: color 0.2s ease;
+    }
+    .device-item:hover .device-label { color: var(--gold); }
+    .device-icon-badge {
+      width: 58px; height: 58px; border-radius: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.16), rgba(10, 11, 16, 0.96) 72%);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.22), inset 0 0 14px rgba(251, 191, 36, 0.08);
+      transition: box-shadow 0.28s ease, transform 0.28s ease;
+    }
+    .device-item:hover .device-icon-badge {
+      box-shadow: 0 0 40px rgba(251, 191, 36, 0.44), inset 0 0 18px rgba(251, 191, 36, 0.16);
+      transform: scale(1.06);
+    }
+    .device-icon-badge img {
+      width: 38px; height: 38px; object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    }
+
+    /* 1. MACBOOK */
+    .dev-mac-wrap { display: flex; flex-direction: column; align-items: center; }
+    .dev-mac-screen {
+      width: 248px; height: 158px; background: #030407;
+      border: 4px solid #222531; border-bottom-width: 6px;
+      border-radius: 12px 12px 3px 3px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .device-item:hover .dev-mac-screen {
+      border-color: rgba(251, 191, 36, 0.38);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+    }
+    .dev-mac-base {
+      width: 286px; height: 11px;
+      background: linear-gradient(180deg, #a1a1aa 0%, #71717a 55%, #52525b 100%);
+      border-radius: 2px 2px 10px 10px;
+      position: relative; box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+    }
+    .dev-mac-base::before {
+      content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 44px; height: 4px; background: #52525b; border-radius: 0 0 4px 4px;
+    }
+
+    /* 2 & 3. IPHONE & ANDROID PHONES */
+    .dev-phone {
+      width: 136px; height: 244px; background: #030407;
+      border: 4px solid #222531; border-radius: 26px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .dev-phone.android { border-radius: 22px; }
+    .device-item:hover .dev-phone {
+      border-color: rgba(251, 191, 36, 0.38);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+    }
+
+    /* 4. WINDOWS MONITOR */
+    .dev-win-wrap { display: flex; flex-direction: column; align-items: center; }
+    .dev-win-screen {
+      width: 248px; height: 158px; background: #030407;
+      border: 4px solid #222531; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .device-item:hover .dev-win-screen {
+      border-color: rgba(251, 191, 36, 0.38);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+    }
+    .dev-win-neck {
+      width: 24px; height: 22px;
+      background: linear-gradient(180deg, #52525b, #71717a);
+    }
+    .dev-win-foot {
+      width: 96px; height: 7px;
+      background: linear-gradient(180deg, #9ca3af, #52525b);
+      border-radius: 4px 4px 2px 2px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+
+    @media (max-width: 960px) {
+      .device-showcase {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end; justify-items: center; gap: 38px 20px;
+      }
+      .dev-mac-screen, .dev-win-screen { width: 210px; height: 136px; }
+      .dev-mac-base { width: 240px; }
+      .dev-phone { width: 124px; height: 218px; }
+    }
+    @media (max-width: 560px) {
+      .device-showcase { grid-template-columns: 1fr; gap: 42px; }
+      .dev-mac-screen, .dev-win-screen { width: 236px; height: 150px; }
+      .dev-mac-base { width: 268px; }
+      .dev-phone { width: 134px; height: 234px; }
+    }
+
     @media (max-width: 960px) {
       .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; }
       .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
