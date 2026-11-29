@@ -720,6 +720,26 @@
     .mobile-backdrop.open { display: block; }
     .mobile-only-btn { display: none; }
 
+    .gen-img-wrap { position: relative; display: inline-block; margin-top: 10px; max-width: 100%; border-radius: 14px; overflow: hidden; }
+    .gen-img-wrap img { display: block; cursor: zoom-in; max-width: min(460px, 100%); width: 100%; border-radius: 14px; border: 1px solid var(--border); }
+    .gen-img-dl {
+      position: absolute; top: 10px; right: 10px; z-index: 4;
+      width: 34px; height: 34px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(6, 7, 11, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .gen-img-dl:hover { background: rgba(251, 191, 36, 0.22); border-color: var(--gold-border); color: var(--gold); }
+    .lightbox-bg {
+      display: none; position: fixed; inset: 0; z-index: 950;
+      background: rgba(4, 5, 8, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      align-items: center; justify-content: center; padding: 28px;
+    }
+    .lightbox-bg.open { display: flex; }
+    .lightbox-card { position: relative; max-width: min(92vw, 900px); max-height: 88vh; display: flex; align-items: center; justify-content: center; }
+    .lightbox-card img { max-width: 100%; max-height: 86vh; border-radius: 16px; border: 1px solid var(--border-strong); box-shadow: 0 28px 80px rgba(0,0,0,0.85); }
+    .lightbox-actions { position: absolute; top: -46px; right: 0; display: flex; gap: 8px; }
     @media (max-width: 1024px) {
       .studio, .studio.mode-split, .studio.mode-memory, .studio.sidebar-collapsed { grid-template-columns: 1fr; }
       .sidebar { display: none !important; }
@@ -827,6 +847,26 @@
       color: var(--text-soft); font-size: 13px; transition: background 0.18s;
     }
     .lib-dropzone:hover { background: rgba(251, 191, 36, 0.09); color: #fff; }
+    .gen-img-wrap { position: relative; display: inline-block; margin-top: 10px; max-width: 100%; border-radius: 14px; overflow: hidden; }
+    .gen-img-wrap img { display: block; cursor: zoom-in; max-width: min(460px, 100%); width: 100%; border-radius: 14px; border: 1px solid var(--border); }
+    .gen-img-dl {
+      position: absolute; top: 10px; right: 10px; z-index: 4;
+      width: 34px; height: 34px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(6, 7, 11, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .gen-img-dl:hover { background: rgba(251, 191, 36, 0.22); border-color: var(--gold-border); color: var(--gold); }
+    .lightbox-bg {
+      display: none; position: fixed; inset: 0; z-index: 950;
+      background: rgba(4, 5, 8, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      align-items: center; justify-content: center; padding: 28px;
+    }
+    .lightbox-bg.open { display: flex; }
+    .lightbox-card { position: relative; max-width: min(92vw, 900px); max-height: 88vh; display: flex; align-items: center; justify-content: center; }
+    .lightbox-card img { max-width: 100%; max-height: 86vh; border-radius: 16px; border: 1px solid var(--border-strong); box-shadow: 0 28px 80px rgba(0,0,0,0.85); }
+    .lightbox-actions { position: absolute; top: -46px; right: 0; display: flex; gap: 8px; }
     @media (max-width: 1024px) {
       .studio.mode-canvas { grid-template-columns: 1fr; }
       .studio.mode-canvas .canvas-panel { position: fixed; inset: 0; z-index: 320; }
@@ -1035,6 +1075,19 @@
         </div>
       </div>
     </aside>
+  </div>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div class="lightbox-bg" id="imageLightboxModal" onclick="if(event.target===this) closeImageLightbox()">
+    <div class="lightbox-card">
+      <div class="lightbox-actions">
+        <button type="button" class="tb-btn" id="lightboxDlBtn" onclick="downloadGeneratedImage(this.dataset.url)" aria-label="İndir" title="İndir" style="padding:6px 10px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button type="button" class="tb-btn" onclick="closeImageLightbox()" aria-label="Kapat" style="padding:6px 11px;">×</button>
+      </div>
+      <img id="lightboxImg" src="" alt="Synaphe Görseli">
+    </div>
   </div>
 
   <!-- PERSISTENT DOCUMENT LIBRARY MODAL -->
@@ -1810,8 +1863,8 @@ _buf.getvalue()
           }
           let imgHtml = '';
           if (m.imageUrl) {
-            const fbAttr = m.fallbackUrl ? ` data-fb="${escapeHtml(m.fallbackUrl)}" onerror="if(this.dataset.fb && !this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fb;}else{const st=this.parentElement.querySelector('.img-status-lbl');if(st)st.textContent='Görsel yüklenemedi — alttaki bağlantıdan açabilirsin.';}"` : '';
-            imgHtml = `<div class="gen-img-wrap"><div class="img-status-lbl" style="font-size:12px;color:var(--gold);padding:6px 2px;">Görsel işleniyor...</div><img src="${escapeHtml(m.imageUrl)}" alt="Synaphe Görseli" loading="eager"${fbAttr} onload="this.style.opacity='1';const st=this.parentElement.querySelector('.img-status-lbl');if(st)st.remove();" style="opacity:0.25; transition:opacity 0.4s ease; min-height:240px; width:100%; max-width:460px; border-radius:14px; background:rgba(255,255,255,0.04);"><a href="${escapeHtml(m.imageUrl)}" target="_blank" rel="noopener noreferrer" download="synaphe_image.png" class="tb-btn" style="align-self:flex-start; text-decoration:none;">Görseli Aç / İndir</a></div>`;
+            const fbAttr = m.fallbackUrl ? ` data-fb="${escapeHtml(m.fallbackUrl)}" onerror="if(this.dataset.fb && !this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fb;}else{const st=this.parentElement.querySelector('.img-status-lbl');if(st)st.textContent='Görsel yüklenemedi.';}"` : '';
+            imgHtml = `<div class="gen-img-wrap"><div class="img-status-lbl" style="font-size:12px;color:var(--gold);padding:8px 10px;">Görsel işleniyor...</div><img src="${escapeHtml(m.imageUrl)}" alt="Synaphe Görseli" loading="eager"${fbAttr} onclick="openImageLightbox(this.src)" onload="this.style.opacity='1';const st=this.parentElement.querySelector('.img-status-lbl');if(st)st.remove();" style="opacity:0.25; transition:opacity 0.4s ease; min-height:240px; background:rgba(255,255,255,0.04);"><button type="button" class="gen-img-dl" onclick="event.stopPropagation(); downloadGeneratedImage(this.previousElementSibling.src)" aria-label="Görseli İndir" title="İndir"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div>`;
           }
           let thoughtHtml = '';
           if (m.thoughtSummary) {
@@ -2696,7 +2749,7 @@ _buf.getvalue()
     });
     window.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewSession(); }
-      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeMobilePanels(); }
+      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeMobilePanels(); }
     });
     // Clipboard screenshot paste (Cmd+V / Ctrl+V) + Drag & Drop files
     document.addEventListener('paste', (e) => {
@@ -2913,6 +2966,35 @@ _buf.getvalue()
     // v8: LIVE CANVAS SPLIT-EDITOR, DEEP RESEARCH & PERSISTENT DOCUMENT LIBRARY
     // =========================================================================
     let canvasState = { open: false, type: 'markdown', title: 'Synaphe Canvas', content: '', tab: 'preview' };
+
+    function openImageLightbox(url) {
+      if (!url) return;
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightboxDlBtn').dataset.url = url;
+      document.getElementById('imageLightboxModal').classList.add('open');
+    }
+    function closeImageLightbox() {
+      document.getElementById('imageLightboxModal')?.classList.remove('open');
+    }
+    async function downloadGeneratedImage(url) {
+      if (!url) return;
+      try {
+        const resp = await fetch(url);
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = 'synaphe_gorsel.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+      } catch (_) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.download = 'synaphe_gorsel.png';
+        a.click();
+      }
+    }
 
     function openCanvas({ title = 'Synaphe Canvas', content = '', type = 'markdown', tab = 'preview' }) {
       canvasState = { open: true, title, content, type, tab };
