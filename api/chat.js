@@ -33,6 +33,12 @@ function needsLiveSearch(msg) {
   return /\b(bugün|güncel|son dakika|haber|hava durumu|dolar|euro|altın|bitcoin|btc|eth|kur|kaç tl|fiyatı|maç|skor|seçim|2025|2026|şimdi|canlı|borsa|bist|kim kazandı|son durum|yeni sürüm|en son)\b/i.test(s);
 }
 
+function needsDeepResearch(msg, flag) {
+  if (flag) return true;
+  const s = msg.toLowerCase();
+  return /\b(derin araştır|derin araştırma|kapsamlı rapor|araştır ve raporla|detaylı araştır|karşılaştırmalı rapor|literatür taraması|deep research)\b/i.test(s);
+}
+
 // Safely fetch & extract readable text from up to 2 URLs mentioned in user's message
 async function fetchReferencedUrls(msg) {
   const urls = (msg.match(/https?:\/\/[^\s<>"')]+/gi) || []).slice(0, 2);
@@ -270,9 +276,10 @@ export default async function handler(req, res) {
       dateStyle: 'full',
       timeStyle: 'short'
     });
-    const deep = needsDeepReasoning(message, thinkingMode, attachments.length);
+    const deepResearch = needsDeepResearch(message, Boolean(body.deepResearch));
+    const deep = deepResearch || needsDeepReasoning(message, thinkingMode, attachments.length);
     const urlContext = await fetchReferencedUrls(message);
-    const liveSearch = !attachments.length && !urlContext && needsLiveSearch(message);
+    const liveSearch = deepResearch || (!attachments.length && !urlContext && needsLiveSearch(message));
     const systemInstruction = buildSystemInstruction(userName, memoryContext, nowStr, deep, persona, customInstructions);
 
     // Build real multi-turn contents
@@ -322,23 +329,60 @@ export default async function handler(req, res) {
     const thinkingBudget = deep ? 8192 : 3072;
     const wantStream = Boolean(body.stream);
 
-    // REAL-TIME SSE STREAMING MODE
+    // REAL-TIME SSE STREAMING MODE (Supports Multi-Step Deep Research + Thought Trace)
     if (wantStream) {
+      // Multi-step Deep Research Agentic Pipeline
+      let researchNotes = '';
+      let researchSources = [];
+      let streamHeadersSent = false;
+      const ensureSseHeaders = () => {
+        if (streamHeadersSent) return;
+        streamHeadersSent = true;
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.write(': synaphe-stream-open\n\n');
+      };
+
+      if (deepResearch) {
+        ensureSseHeaders();
+        res.write(`data: ${JSON.stringify({ type: 'status', text: 'Araştırma planı ve sorgular hazırlanıyor...' })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'status', text: 'Güncel web kaynakları taranıyor ve doğrulanıyor...' })}\n\n`);
+        const scout = await callGeminiModel({
+          apiKey,
+          model: 'gemini-2.5-flash',
+          systemInstruction: 'Sen bir araştırma analistisin. Verilen konu hakkında güncel web araması yap; somut verileri, tarihleri, karşılaştırmaları ve ana bulguları maddeler hâlinde özetle.',
+          contents: [{ role: 'user', parts: [{ text: `Şu konu hakkında kapsamlı ve doğrulanmış kaynak taraması yap: ${message}` }] }],
+          useSearch: true,
+          useThinking: false,
+          thinkingBudget: 0,
+          timeoutMs: 12000
+        });
+        if (scout.ok && scout.text) {
+          researchNotes = scout.text.slice(0, 6000);
+          researchSources = scout.sources || [];
+          contents[contents.length - 1].parts[0].text +=
+            `\n\n--- DERİN ARAŞTIRMA KAYNAK BULGULARI ---\n${researchNotes}\n\nGÖREV: Bu bulguları ve kendi uzmanlığını sentezleyerek başlıklar, karşılaştırma tablosu, kritik çıkarımlar ve somut öneriler içeren kapsamlı, profesyonel bir araştırma raporu yaz.`;
+        }
+        res.write(`data: ${JSON.stringify({ type: 'status', text: 'Bulgular sentezleniyor ve rapor oluşturuluyor...' })}\n\n`);
+      }
+
       for (const model of modelQueue) {
         const generationConfig = {
           temperature: deep ? 0.35 : 0.45,
           topP: 0.92,
           maxOutputTokens: 8192
         };
-        if (deep && model === 'gemini-2.5-flash') {
-          generationConfig.thinkingConfig = { thinkingBudget };
+        if (deep && (model === 'gemini-2.5-flash' || model.includes('pro'))) {
+          generationConfig.thinkingConfig = { thinkingBudget, includeThoughts: true };
         }
         const reqBody = {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents,
           generationConfig
         };
-        if (liveSearch) reqBody.tools = [{ googleSearch: {} }];
+        if (liveSearch && !deepResearch) reqBody.tools = [{ googleSearch: {} }];
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
         const fetchWithTimeout = async (payload) => {
@@ -368,18 +412,15 @@ export default async function handler(req, res) {
 
         if (!resp || !resp.ok || !resp.body) continue;
 
-        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-cache, no-transform');
-        res.setHeader('Connection', 'keep-alive');
-        res.setHeader('X-Accel-Buffering', 'no');
-        res.write(': synaphe-stream-open\n\n');
+        ensureSseHeaders();
 
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
         let sseBuf = '';
         let fullText = '';
+        let thoughtText = '';
         let emittedLen = 0;
-        let sources = [];
+        let sources = [...researchSources];
 
         while (true) {
           const { done, value } = await reader.read();
@@ -397,7 +438,10 @@ export default async function handler(req, res) {
               if (sList.length) sources = sList;
               const parts = chunk?.candidates?.[0]?.content?.parts || [];
               for (const p of parts) {
-                if (!p.thought && typeof p.text === 'string' && p.text) {
+                if (p.thought && typeof p.text === 'string' && p.text) {
+                  thoughtText += p.text;
+                  res.write(`data: ${JSON.stringify({ type: 'thought', text: p.text })}\n\n`);
+                } else if (!p.thought && typeof p.text === 'string' && p.text) {
                   fullText += p.text;
                 }
               }
@@ -421,7 +465,11 @@ export default async function handler(req, res) {
         if (reply.length > emittedLen) {
           res.write(`data: ${JSON.stringify({ type: 'delta', text: reply.slice(emittedLen) })}\n\n`);
         }
-        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, imagePrompt, usedDeep: deep, sources, model })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
+        return res.end();
+      }
+      if (streamHeadersSent) {
+        res.write(`data: ${JSON.stringify({ type: 'done', reply: 'Şu an yanıt üretilemedi, lütfen tekrar dene.', facts: [], sources: researchSources })}\n\n`);
         return res.end();
       }
       return res.status(502).json({ error: 'Akış başlatılamadı.' });
