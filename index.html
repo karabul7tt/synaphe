@@ -384,11 +384,12 @@
     /* SLEEK 4-DEVICE SHOWCASE (/indir) — SYNAPHE THEME + LIVING BUTTERFLY INSIDE EACH SCREEN */
     .device-showcase {
       display: flex; align-items: flex-end; justify-content: center;
-      gap: clamp(22px, 3vw, 40px); flex-wrap: nowrap;
-      margin: 38px auto 32px; padding: 12px 0;
+      gap: clamp(32px, 4.2vw, 56px); flex-wrap: nowrap;
+      margin: 46px auto 32px; padding: 12px 0;
+      max-width: 1180px;
     }
     .device-item {
-      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      display: flex; flex-direction: column; align-items: center; gap: 22px;
       text-decoration: none; color: #fff; background: none; border: none;
       cursor: pointer; padding: 0; font-family: inherit;
       transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -422,7 +423,7 @@
       filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.58));
       animation: devBfFloat 3.6s ease-in-out infinite;
     }
-    .dev-phone .dev-bf-rig { width: 66px; height: 46px; }
+    .dev-phone .dev-bf-rig { width: 64px; height: 44px; }
     .dev-bf-wing {
       position: absolute; top: 0; width: 50%; height: 100%;
       transform-style: preserve-3d;
@@ -457,7 +458,7 @@
     /* 1. MACBOOK */
     .dev-mac-wrap { display: flex; flex-direction: column; align-items: center; }
     .dev-mac-screen {
-      width: 248px; height: 158px;
+      width: 256px; height: 164px;
       border: 4px solid #222531; border-bottom-width: 6px;
       border-radius: 12px 12px 3px 3px;
       display: flex; align-items: center; justify-content: center;
@@ -469,7 +470,7 @@
       box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
     .dev-mac-base {
-      width: 286px; height: 11px;
+      width: 294px; height: 11px;
       background: linear-gradient(180deg, #a1a1aa 0%, #71717a 55%, #52525b 100%);
       border-radius: 2px 2px 10px 10px;
       position: relative; box-shadow: 0 10px 26px rgba(0,0,0,0.65);
@@ -482,7 +483,7 @@
     /* 2. WINDOWS MONITOR */
     .dev-win-wrap { display: flex; flex-direction: column; align-items: center; }
     .dev-win-screen {
-      width: 248px; height: 158px;
+      width: 260px; height: 168px;
       border: 4px solid #222531; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(251,191,36,0.08);
@@ -497,21 +498,41 @@
       background: linear-gradient(180deg, #52525b, #71717a);
     }
     .dev-win-foot {
-      width: 96px; height: 7px;
+      width: 98px; height: 7px;
       background: linear-gradient(180deg, #9ca3af, #52525b);
       border-radius: 4px 4px 2px 2px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.6);
     }
 
-    /* 3 & 4. IPHONE & ANDROID PHONES */
+    /* 3. IPHONE (ROUNDED CHASSIS + DYNAMIC ISLAND + HOME INDICATOR) */
     .dev-phone {
-      width: 136px; height: 244px;
-      border: 4px solid #222531; border-radius: 26px;
+      width: 132px; height: 248px;
+      border: 4px solid #262a37; border-radius: 30px;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(251,191,36,0.08);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    .dev-phone.android { border-radius: 22px; }
+    .dev-iphone-island {
+      position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+      width: 38px; height: 10px; border-radius: 999px;
+      background: #050608; border: 1px solid rgba(255,255,255,0.07); z-index: 6;
+    }
+    .dev-iphone-bar {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      width: 44px; height: 3.5px; border-radius: 999px;
+      background: rgba(255,255,255,0.28); z-index: 6;
+    }
+
+    /* 4. ANDROID (SLEEK SHARPER BEZEL + PUNCH-HOLE CAMERA) */
+    .dev-phone.android {
+      width: 126px; height: 238px;
+      border: 3.5px solid #262a37; border-radius: 17px;
+    }
+    .dev-android-cam {
+      position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #050608; border: 1px solid rgba(255,255,255,0.16); z-index: 6;
+    }
     .device-item:hover .dev-phone {
       border-color: rgba(251, 191, 36, 0.44);
       box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
