@@ -323,11 +323,11 @@
     }
     .copy-btn {
       position: absolute; top: 10px; right: 10px;
+      width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
       background: rgba(255,255,255,0.07); border: 1px solid var(--border-strong);
-      color: var(--text-soft); font-family: var(--mono); font-size: 11px;
-      padding: 4px 10px; border-radius: 7px; cursor: pointer; transition: all 0.15s;
+      color: var(--text-soft); padding: 0; border-radius: 8px; cursor: pointer; transition: all 0.15s;
     }
-    .copy-btn:hover { color: #fff; border-color: var(--gold-border); }
+    .copy-btn:hover { color: #fff; border-color: var(--gold-border); background: rgba(251,191,36,0.12); }
 
     /* INTERACTIVE FAQ ACCORDION */
     .faq-item { border-bottom: 1px solid var(--border); }
@@ -381,11 +381,11 @@
     .sub-hero { padding: clamp(56px, 9vh, 108px) 0 48px; }
     .sub-hero .kicker { justify-content: flex-start; }
 
-    /* SLEEK 4-DEVICE SHOWCASE (/indir) */
+    /* SLEEK 4-DEVICE SHOWCASE (/indir) — SYNAPHE THEME + LIVING BUTTERFLY INSIDE EACH SCREEN */
     .device-showcase {
       display: flex; align-items: flex-end; justify-content: center;
       gap: clamp(22px, 3vw, 40px); flex-wrap: nowrap;
-      margin: 44px auto 32px; padding: 12px 0;
+      margin: 38px auto 32px; padding: 12px 0;
     }
     .device-item {
       display: flex; flex-direction: column; align-items: center; gap: 20px;
@@ -400,36 +400,73 @@
       transition: color 0.2s ease;
     }
     .device-item:hover .device-label { color: var(--gold); }
-    .device-icon-badge {
-      width: 58px; height: 58px; border-radius: 16px;
-      background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.16), rgba(10, 11, 16, 0.96) 72%);
-      border: 1px solid rgba(251, 191, 36, 0.32);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 28px rgba(251, 191, 36, 0.22), inset 0 0 14px rgba(251, 191, 36, 0.08);
-      transition: box-shadow 0.28s ease, transform 0.28s ease;
+
+    .dev-screen-bg {
+      position: relative; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.18) 0%, rgba(11, 13, 22, 0.96) 62%, #05060a 100%);
+      perspective: 600px;
     }
-    .device-item:hover .device-icon-badge {
-      box-shadow: 0 0 40px rgba(251, 191, 36, 0.44), inset 0 0 18px rgba(251, 191, 36, 0.16);
-      transform: scale(1.06);
+    .dev-screen-bg::before {
+      content: ""; position: absolute; inset: 0;
+      background: url('/static/bloom_bg_blended.jpg') center/cover no-repeat;
+      opacity: 0.42; pointer-events: none;
     }
-    .device-icon-badge img {
-      width: 38px; height: 38px; object-fit: contain;
-      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    .dev-synapse-net {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0.72; pointer-events: none;
+    }
+    .dev-bf-rig {
+      position: relative; z-index: 4;
+      width: 78px; height: 54px;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.58));
+      animation: devBfFloat 3.6s ease-in-out infinite;
+    }
+    .dev-phone .dev-bf-rig { width: 66px; height: 46px; }
+    .dev-bf-wing {
+      position: absolute; top: 0; width: 50%; height: 100%;
+      transform-style: preserve-3d;
+    }
+    .dev-bf-wing img, .dev-bf-body img {
+      width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+    }
+    .dev-bf-wing-l {
+      left: 0; transform-origin: 100% 50%;
+      animation: devWingL 1.15s ease-in-out infinite;
+    }
+    .dev-bf-wing-r {
+      right: 0; transform-origin: 0% 50%;
+      animation: devWingR 1.15s ease-in-out infinite;
+    }
+    .dev-bf-body {
+      position: absolute; left: 45%; top: 15%; width: 10%; height: 70%; z-index: 5;
+    }
+    @keyframes devWingL {
+      0%, 100% { transform: rotateY(-54deg) rotateZ(-4deg); }
+      50% { transform: rotateY(46deg) rotateZ(4deg); }
+    }
+    @keyframes devWingR {
+      0%, 100% { transform: rotateY(54deg) rotateZ(4deg); }
+      50% { transform: rotateY(-46deg) rotateZ(-4deg); }
+    }
+    @keyframes devBfFloat {
+      0%, 100% { transform: translateY(-5px) rotateX(6deg); }
+      50% { transform: translateY(6px) rotateX(-4deg); }
     }
 
     /* 1. MACBOOK */
     .dev-mac-wrap { display: flex; flex-direction: column; align-items: center; }
     .dev-mac-screen {
-      width: 248px; height: 158px; background: #030407;
+      width: 248px; height: 158px;
       border: 4px solid #222531; border-bottom-width: 6px;
       border-radius: 12px 12px 3px 3px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(251,191,36,0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .device-item:hover .dev-mac-screen {
-      border-color: rgba(251, 191, 36, 0.38);
-      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.44);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
     .dev-mac-base {
       width: 286px; height: 11px;
@@ -442,32 +479,18 @@
       width: 44px; height: 4px; background: #52525b; border-radius: 0 0 4px 4px;
     }
 
-    /* 2 & 3. IPHONE & ANDROID PHONES */
-    .dev-phone {
-      width: 136px; height: 244px; background: #030407;
-      border: 4px solid #222531; border-radius: 26px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-    .dev-phone.android { border-radius: 22px; }
-    .device-item:hover .dev-phone {
-      border-color: rgba(251, 191, 36, 0.38);
-      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
-    }
-
-    /* 4. WINDOWS MONITOR */
+    /* 2. WINDOWS MONITOR */
     .dev-win-wrap { display: flex; flex-direction: column; align-items: center; }
     .dev-win-screen {
-      width: 248px; height: 158px; background: #030407;
+      width: 248px; height: 158px;
       border: 4px solid #222531; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(251,191,36,0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .device-item:hover .dev-win-screen {
-      border-color: rgba(251, 191, 36, 0.38);
-      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.44);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
     .dev-win-neck {
       width: 24px; height: 22px;
@@ -478,6 +501,20 @@
       background: linear-gradient(180deg, #9ca3af, #52525b);
       border-radius: 4px 4px 2px 2px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+
+    /* 3 & 4. IPHONE & ANDROID PHONES */
+    .dev-phone {
+      width: 136px; height: 244px;
+      border: 4px solid #222531; border-radius: 26px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(251,191,36,0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .dev-phone.android { border-radius: 22px; }
+    .device-item:hover .dev-phone {
+      border-color: rgba(251, 191, 36, 0.44);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
 
     @media (max-width: 960px) {
@@ -751,15 +788,16 @@
       if (window.innerWidth > 960) closeMobileMenu();
     });
 
-    // Copy Code Helper
+    // Copy Code Helper (Icon Feedback)
     function copyCode(btn) {
       const pre = btn.parentElement.querySelector('.code-block');
       if (!pre) return;
       navigator.clipboard.writeText(pre.innerText.trim()).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = 'Kopyalandı';
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
         btn.style.color = '#34d399';
-        setTimeout(() => { btn.textContent = orig; btn.style.color = ''; }, 1800);
+        btn.style.borderColor = 'rgba(52,211,153,0.45)';
+        setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; btn.style.borderColor = ''; }, 1800);
       });
     }
 

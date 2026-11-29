@@ -323,11 +323,11 @@
     }
     .copy-btn {
       position: absolute; top: 10px; right: 10px;
+      width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
       background: rgba(255,255,255,0.07); border: 1px solid var(--border-strong);
-      color: var(--text-soft); font-family: var(--mono); font-size: 11px;
-      padding: 4px 10px; border-radius: 7px; cursor: pointer; transition: all 0.15s;
+      color: var(--text-soft); padding: 0; border-radius: 8px; cursor: pointer; transition: all 0.15s;
     }
-    .copy-btn:hover { color: #fff; border-color: var(--gold-border); }
+    .copy-btn:hover { color: #fff; border-color: var(--gold-border); background: rgba(251,191,36,0.12); }
 
     /* INTERACTIVE FAQ ACCORDION */
     .faq-item { border-bottom: 1px solid var(--border); }
@@ -381,11 +381,11 @@
     .sub-hero { padding: clamp(56px, 9vh, 108px) 0 48px; }
     .sub-hero .kicker { justify-content: flex-start; }
 
-    /* SLEEK 4-DEVICE SHOWCASE (/indir) */
+    /* SLEEK 4-DEVICE SHOWCASE (/indir) — SYNAPHE THEME + LIVING BUTTERFLY INSIDE EACH SCREEN */
     .device-showcase {
       display: flex; align-items: flex-end; justify-content: center;
       gap: clamp(22px, 3vw, 40px); flex-wrap: nowrap;
-      margin: 44px auto 32px; padding: 12px 0;
+      margin: 38px auto 32px; padding: 12px 0;
     }
     .device-item {
       display: flex; flex-direction: column; align-items: center; gap: 20px;
@@ -400,36 +400,73 @@
       transition: color 0.2s ease;
     }
     .device-item:hover .device-label { color: var(--gold); }
-    .device-icon-badge {
-      width: 58px; height: 58px; border-radius: 16px;
-      background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.16), rgba(10, 11, 16, 0.96) 72%);
-      border: 1px solid rgba(251, 191, 36, 0.32);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 28px rgba(251, 191, 36, 0.22), inset 0 0 14px rgba(251, 191, 36, 0.08);
-      transition: box-shadow 0.28s ease, transform 0.28s ease;
+
+    .dev-screen-bg {
+      position: relative; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.18) 0%, rgba(11, 13, 22, 0.96) 62%, #05060a 100%);
+      perspective: 600px;
     }
-    .device-item:hover .device-icon-badge {
-      box-shadow: 0 0 40px rgba(251, 191, 36, 0.44), inset 0 0 18px rgba(251, 191, 36, 0.16);
-      transform: scale(1.06);
+    .dev-screen-bg::before {
+      content: ""; position: absolute; inset: 0;
+      background: url('/static/bloom_bg_blended.jpg') center/cover no-repeat;
+      opacity: 0.42; pointer-events: none;
     }
-    .device-icon-badge img {
-      width: 38px; height: 38px; object-fit: contain;
-      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    .dev-synapse-net {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0.72; pointer-events: none;
+    }
+    .dev-bf-rig {
+      position: relative; z-index: 4;
+      width: 78px; height: 54px;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.58));
+      animation: devBfFloat 3.6s ease-in-out infinite;
+    }
+    .dev-phone .dev-bf-rig { width: 66px; height: 46px; }
+    .dev-bf-wing {
+      position: absolute; top: 0; width: 50%; height: 100%;
+      transform-style: preserve-3d;
+    }
+    .dev-bf-wing img, .dev-bf-body img {
+      width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+    }
+    .dev-bf-wing-l {
+      left: 0; transform-origin: 100% 50%;
+      animation: devWingL 1.15s ease-in-out infinite;
+    }
+    .dev-bf-wing-r {
+      right: 0; transform-origin: 0% 50%;
+      animation: devWingR 1.15s ease-in-out infinite;
+    }
+    .dev-bf-body {
+      position: absolute; left: 45%; top: 15%; width: 10%; height: 70%; z-index: 5;
+    }
+    @keyframes devWingL {
+      0%, 100% { transform: rotateY(-54deg) rotateZ(-4deg); }
+      50% { transform: rotateY(46deg) rotateZ(4deg); }
+    }
+    @keyframes devWingR {
+      0%, 100% { transform: rotateY(54deg) rotateZ(4deg); }
+      50% { transform: rotateY(-46deg) rotateZ(-4deg); }
+    }
+    @keyframes devBfFloat {
+      0%, 100% { transform: translateY(-5px) rotateX(6deg); }
+      50% { transform: translateY(6px) rotateX(-4deg); }
     }
 
     /* 1. MACBOOK */
     .dev-mac-wrap { display: flex; flex-direction: column; align-items: center; }
     .dev-mac-screen {
-      width: 248px; height: 158px; background: #030407;
+      width: 248px; height: 158px;
       border: 4px solid #222531; border-bottom-width: 6px;
       border-radius: 12px 12px 3px 3px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(251,191,36,0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .device-item:hover .dev-mac-screen {
-      border-color: rgba(251, 191, 36, 0.38);
-      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.44);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
     .dev-mac-base {
       width: 286px; height: 11px;
@@ -442,32 +479,18 @@
       width: 44px; height: 4px; background: #52525b; border-radius: 0 0 4px 4px;
     }
 
-    /* 2 & 3. IPHONE & ANDROID PHONES */
-    .dev-phone {
-      width: 136px; height: 244px; background: #030407;
-      border: 4px solid #222531; border-radius: 26px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-    .dev-phone.android { border-radius: 22px; }
-    .device-item:hover .dev-phone {
-      border-color: rgba(251, 191, 36, 0.38);
-      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
-    }
-
-    /* 4. WINDOWS MONITOR */
+    /* 2. WINDOWS MONITOR */
     .dev-win-wrap { display: flex; flex-direction: column; align-items: center; }
     .dev-win-screen {
-      width: 248px; height: 158px; background: #030407;
+      width: 248px; height: 158px;
       border: 4px solid #222531; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(251,191,36,0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .device-item:hover .dev-win-screen {
-      border-color: rgba(251, 191, 36, 0.38);
-      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.44);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
     .dev-win-neck {
       width: 24px; height: 22px;
@@ -478,6 +501,20 @@
       background: linear-gradient(180deg, #9ca3af, #52525b);
       border-radius: 4px 4px 2px 2px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+
+    /* 3 & 4. IPHONE & ANDROID PHONES */
+    .dev-phone {
+      width: 136px; height: 244px;
+      border: 4px solid #222531; border-radius: 26px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 24px 56px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(251,191,36,0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .dev-phone.android { border-radius: 22px; }
+    .device-item:hover .dev-phone {
+      border-color: rgba(251, 191, 36, 0.44);
+      box-shadow: 0 24px 60px rgba(251, 191, 36, 0.20);
     }
 
     @media (max-width: 960px) {
@@ -665,69 +702,68 @@
 
     <section class="sub-hero">
       <div class="wrap">
-        <div class="kicker"><span class="kicker-line"></span><span>BİLGİ, BENCHMARK &amp; REFERANSLAR</span></div>
+        <div class="kicker"><span class="kicker-line"></span><span>BİLGİ VE ARAŞTIRMA</span></div>
         <h1 class="h2" style="font-size:clamp(36px, 5.5vw, 60px); margin-bottom:20px;">
           Akademik temeller ve<br><span style="color:var(--gold);">ölçülen gerçek sonuçlar.</span>
         </h1>
         <p class="sec-lead">
-          Synaphe'nin başarısı varsayımlara değil, doğrudan <code>benchmark.py</code>, <code>eval_baselines.py</code> ve <code>eval_extraction_f1.py</code> test takımlarıyla üretilen tekrarlanabilir deney sonuçlarına dayanır.
+          Synaphe mimarisinin performansı; çeldirici belgelerle zenginleştirilmiş zamansal sorgu, çelişki çözümü ve çok adımlı çıkarım senaryolarında tekrarlanabilir deneylerle ölçülmüştür.
         </p>
 
         <div class="grid-3" style="margin-bottom:24px;">
           <div class="card">
-            <span class="card-num">PROBLEM • NEDEN VEKTÖR RAG YETMİYOR?</span>
+            <span class="card-num">TEMEL SORUN</span>
             <h3>Zamansal Körlük</h3>
-            <p>Klasik vektör veritabanları yalnızca metin benzerliğine bakar. Eski bir adres veya iptal edilmiş bir plan, cümle yapısı yeni bilgiye daha çok benziyorsa daha yüksek skor alıp yapay zekâyı yanıltır.</p>
+            <p>Klasik vektör aramaları yalnızca metin benzerliğine odaklanır. Eski bir adres veya değişmiş bir karar, cümle yapısı soruya daha yakınsa yeni bilginin önüne geçerek hatalı yanıtlara yol açar.</p>
           </div>
           <div class="card">
-            <span class="card-num">ÇÖZÜM • ÇOK ADIMLI AKIL YÜRÜTME</span>
-            <h3>Graf + AGM + ACT-R</h3>
-            <p>Synaphe, çelişen eski olguları arşivler ve birbirine zincirlenen bilgileri (ör. <em>Kişi → Proje → Teslim Tarihi</em>) çok adımlı graf yürüyüşüyle tek seferde birleştirir.</p>
+            <span class="card-num">MİMARİ YAKLAŞIM</span>
+            <h3>Graf ve İnanç Revizyonu</h3>
+            <p>Synaphe çelişen eski kayıtları arşivler; birbiriyle bağlantılı olguları çok adımlı graf taramasıyla birleştirerek zamansal bağlamı eksiksiz korur.</p>
           </div>
           <div class="card">
-            <span class="card-num">İSTATİSTİKSEL KANIT</span>
+            <span class="card-num">İSTATİSTİKSEL ANLAMLILIK</span>
             <h3>McNemar p = 3.39 × 10⁻²¹</h3>
-            <p>120 çeldiricili sorgu + 12 birim testinde (N=132) Baseline RAG %42.5'te kalırken Synaphe %100.0 doğruluğa ulaşır; sonuç tesadüf olamayacak düzeyde anlamlıdır (p &lt; 0.001).</p>
+            <p>120 çeldiricili sorgu ve 12 birim testinden oluşan 132 senaryoluk değerlendirmede klasik vektör araması %42.5 doğruluğa ulaşırken Synaphe %100.0 başarı sağlamıştır.</p>
           </div>
         </div>
 
         <div class="bench-box" style="margin-bottom:24px;">
-          <div class="kicker" style="margin-bottom:10px;"><span>PYTHON3 BENCHMARK.PY CANLI ÇIKTISI (N=132 + 4 KADEMELİ ABLASYON)</span></div>
+          <div class="kicker" style="margin-bottom:10px;"><span>DEĞERLENDİRME ÖZETİ (N=132 • 4 KADEMELİ ABLASYON)</span></div>
           <div class="code-wrap">
-            <pre class="code-block">Mod: LIVE_EXECUTION (No-Leakage, Distractor-Injected N=132: Stemmed TF-IDF RAG vs. Synaphe Eidetis)
-Toplam Sorgu Testi : 120 senaryo (+ 12/12 birim testi = 132) | Süre: 184.14 ms
+            <pre class="code-block">Deney Seti         : 120 çeldiricili sorgu + 12 doğrulama testi (Toplam N=132) | Süre: 184.14 ms
 Çeldirici Gürültüsü: Her senaryoda 50 belge / 60 graf kenarı
 Baseline Vektör RAG: 51/120 (%42.5) [95% CI: [34.0, 51.4]]
 Synaphe Bilişsel   : 120/120 (%100.0) [95% CI: [96.9, 100.0]]
-Çelişki Hata Düşüşü: 100.0% | Multi-Hop Kazancı: +66.7% | McNemar p = 3.39e-21</pre>
-            <button type="button" class="copy-btn" onclick="copyCode(this)">Kopyala</button>
+Çelişki Hata Düşüşü: %100.0 | Multi-Hop Kazancı: +%66.7 | McNemar p = 3.39e-21</pre>
+            <button type="button" class="copy-btn" onclick="copyCode(this)" aria-label="Kopyala" title="Kopyala"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
           </div>
         </div>
 
         <div class="grid-3" style="margin-bottom:32px;">
           <div class="card">
-            <span class="card-num">EVAL_BASELINES.PY • DENSE EMBEDDING</span>
+            <span class="card-num">YOĞUN VEKTÖR KARŞILAŞTIRMASI</span>
             <h3>Vektör Çelişki Kanıtı</h3>
-            <p><code>gemini-embedding-001</code> yoğun vektör aramasında <em>"Şu an nerede yaşıyorum?"</em> sorgusu eski adres olan Kadıköy'e (<strong>0.7559</strong>) yeni adres Beşiktaş'tan (<strong>0.6814</strong>) daha yüksek kosinüs skoru vererek zamansal çelişkiyi açığa çıkarır.</p>
+            <p>Yoğun gömme tabanlı aramada <em>"Şu an nerede yaşıyorum?"</em> sorusu eski adrese (<strong>0.7559</strong>) yeni adresten (<strong>0.6814</strong>) daha yüksek benzerlik puanı vererek klasik yaklaşımın çelişki açığını ortaya koyar.</p>
           </div>
           <div class="card">
-            <span class="card-num">EVAL_EXTRACTION_F1.PY • TÜRKÇE NLP</span>
+            <span class="card-num">TÜRKÇE ANLAM ÇIKARIMI</span>
             <h3>Üçlü Çıkarım F1: %91.7</h3>
-            <p>12 doğal Türkçe cümlede deterministik katman (LLM'siz) <strong>Precision %91.7</strong>, <strong>Recall %91.7</strong>, <strong>F1 %91.7</strong> (11/12 kesin eşleşme) ile çalışır; hibrit LLM katmanıyla serbest cümleleri tamamlar.</p>
+            <p>Doğal Türkçe cümleler üzerinde kural tabanlı katman tek başına <strong>%91.7</strong> F1 başarımı üretir; hibrit dil modeli katmanı ise serbest ifadeleri tamamlar.</p>
           </div>
           <div class="card">
-            <span class="card-num">SENSITIVITY_ANALYSIS.PY • HİPERPARAMETRE</span>
-            <h3>Duyarlılık &amp; Doygunluk</h3>
-            <p>Wixted-Ebbinghaus (<code>τ=48h, ψ=0.55</code>), Hebbian LTP logaritmik doygunluğu (<code>n=100 → 4.0 &le; 6.0</code>) ve 15 çeldiricili ACT-R Fan Etkisi (<code>γ=0.65</code>) monotonik kararlılık testlerinden geçer.</p>
+            <span class="card-num">PARAMETRE KARARLILIĞI</span>
+            <h3>Duyarlılık ve Doygunluk</h3>
+            <p>Wixted-Ebbinghaus sönümlenmesi, logaritmik pekişme üst sınırı ve çoklu çeldirici altında aktivasyon yayılımı monotonik kararlılık testlerinden başarıyla geçmiştir.</p>
           </div>
         </div>
 
-        <!-- INTERACTIVE COGNITIVE DECAY SIMULATOR (cognitive_math.py: decay_constant=48h, forget_threshold=0.20) -->
+        <!-- INTERACTIVE COGNITIVE DECAY SIMULATOR -->
         <div class="sim-box">
-          <span class="card-num">İNTERAKTİF LABORATUVAR • COGNITIVE_MATH.PY</span>
+          <span class="card-num">İNTERAKTİF SİMÜLASYON</span>
           <h3 style="font-size:20px; color:#fff; margin-bottom:8px;">Ebbinghaus-Wixted Bellek Konsolidasyon Hesaplayıcısı</h3>
           <p style="font-size:13.5px; color:var(--text-soft);">
-            Synaphe'de bir anının hatırlanma gücü geçen süreye (saat) ve tekrar erişim sayısına (pekişme) göre hesaplanır. Temel yarılanma sabiti <code>τ = 48 saat</code>, unutma eşiği <code>0.20</code>'dir. Sürgüleri hareket ettirerek bir bilginin zamanla nasıl pekiştiğini veya sönümlendiğini canlı test edebilirsiniz.
+            Bir anının hatırlanma gücü geçen süreye ve tekrar erişim sayısına bağlı olarak değişir. Temel yarılanma sabiti 48 saat, unutma eşiği %20 olarak modellenmiştir.
           </p>
           <div class="sim-row">
             <label style="font-size:13px; color:var(--text-soft); min-width:165px;">Geçen Süre: <strong id="simHoursVal" style="color:#fff;">24 saat</strong></label>
@@ -765,25 +801,25 @@ Synaphe Bilişsel   : 120/120 (%100.0) [95% CI: [96.9, 100.0]]
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
                 <span>Verilerim nerede tutulur, başkaları görebilir mi?</span><span class="faq-plus">+</span>
               </button>
-              <div class="faq-a">Hayır. Her kullanıcının sohbetleri ve hafıza grafiği kendi hesabına özel izole alanda (Cloudflare D1 / tarayıcı <code>localStorage</code>) saklanır. Yerel kurulumda ise veriler tamamen kendi bilgisayarınızda kalır.</div>
+              <div class="faq-a">Hayır. Her kullanıcının sohbetleri ve hafıza grafiği kendi hesabına özel izole alanda saklanır. Yerel kurulumda ise veriler tamamen kendi cihazınızda kalır.</div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
                 <span>İnternetsiz (çevrimdışı) çalışır mı?</span><span class="faq-plus">+</span>
               </button>
-              <div class="faq-a">Evet. Yerel Python çekirdeğini Ollama (<code>llama3.2</code>) ile çalıştırdığınızda %100 çevrimdışı çalışır. Web ve masaüstü uygulamaları ise herhangi bir kurulum gerekmeden bulut motoruyla anında çalışır.</div>
+              <div class="faq-a">Evet. Yerel kurulum seçeneğiyle tamamen çevrimdışı çalışabilir. Web ve masaüstü uygulamaları ise ek kurulum gerektirmeden doğrudan kullanılabilir.</div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
                 <span>Fikrim veya adresim değişirse eski bilgiyle karışır mı?</span><span class="faq-plus">+</span>
               </button>
-              <div class="faq-a">Hayır. AGM İnanç Revizyonu eski bilgiyi tarihçeye (arşiv) kaldırır ve yeni bilgiyi aktif gerçek olarak işaretler.</div>
+              <div class="faq-a">Hayır. İnanç revizyonu mekanizması eski bilgiyi tarihçeye alır ve yeni bilgiyi güncel gerçek olarak işaretler.</div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
                 <span>Hangi cihazlarda kullanabilirim?</span><span class="faq-plus">+</span>
               </button>
-              <div class="faq-a">Mac (Apple imzalı native uygulama), Windows, iPhone, Android ve tüm modern web tarayıcılarında tek hesapla senkronize biçimde çalışır.</div>
+              <div class="faq-a">Mac, Windows, iPhone, Android ve tüm modern web tarayıcılarında tek hesapla senkronize biçimde çalışır.</div>
             </div>
           </div>
         </div>
@@ -888,15 +924,16 @@ Synaphe Bilişsel   : 120/120 (%100.0) [95% CI: [96.9, 100.0]]
       if (window.innerWidth > 960) closeMobileMenu();
     });
 
-    // Copy Code Helper
+    // Copy Code Helper (Icon Feedback)
     function copyCode(btn) {
       const pre = btn.parentElement.querySelector('.code-block');
       if (!pre) return;
       navigator.clipboard.writeText(pre.innerText.trim()).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = 'Kopyalandı';
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
         btn.style.color = '#34d399';
-        setTimeout(() => { btn.textContent = orig; btn.style.color = ''; }, 1800);
+        btn.style.borderColor = 'rgba(52,211,153,0.45)';
+        setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; btn.style.borderColor = ''; }, 1800);
       });
     }
 
