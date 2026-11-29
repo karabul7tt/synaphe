@@ -46,10 +46,42 @@ async function enhancePromptToEnglish(apiKey, rawPrompt) {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  // Same-origin image proxy for firewalled school/cafe Wi-Fi networks that block *.pollinations.ai
+  if (req.method === 'GET' && req.query && req.query.proxy === '1') {
+    const rawP = String(req.query.p || '').trim().slice(0, 420);
+    const seed = parseInt(String(req.query.s || '1'), 10) || Math.floor(Math.random() * 999999);
+    if (!rawP) return res.status(400).end('Missing prompt');
+    const enc = encodeURIComponent(rawP);
+    const upstreamUrls = [
+      `https://image.pollinations.ai/prompt/${enc}?width=768&height=768&model=turbo&nologo=true&seed=${seed}`,
+      `https://image.pollinations.ai/prompt/${enc}?width=512&height=512&model=flux&nologo=true&seed=${seed}`
+    ];
+    for (const u of upstreamUrls) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8500);
+      try {
+        const r = await fetch(u, { headers: { 'User-Agent': 'SynapheAI/7.0' }, signal: ctrl.signal });
+        clearTimeout(timer);
+        if (r.ok) {
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length > 1500) {
+            res.setHeader('Content-Type', r.headers.get('content-type') || 'image/jpeg');
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+            return res.status(200).send(buf);
+          }
+        }
+      } catch (_) {
+        clearTimeout(timer);
+      }
+    }
+    return res.status(502).end('Image proxy unavailable');
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -99,12 +131,12 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Instant Flux HD direct URL (browser renders directly with zero Vercel timeout!)
+    // 2. Instant Flux HD direct URL + same-origin proxy fallback (for firewalled school/cafe Wi-Fi)
     const englishPrompt = alreadyEnglish ? prompt : await enhancePromptToEnglish(apiKey, prompt);
     const seed = Math.floor(Math.random() * 999999);
     const enc = encodeURIComponent(englishPrompt.slice(0, 420));
     const imageUrl = `https://image.pollinations.ai/prompt/${enc}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}`;
-    const fallbackUrl = `https://image.pollinations.ai/prompt/${enc}?width=768&height=768&model=turbo&nologo=true&seed=${seed}`;
+    const fallbackUrl = `/api/image?proxy=1&p=${enc}&s=${seed}`;
 
     return res.status(200).json({
       ok: true,

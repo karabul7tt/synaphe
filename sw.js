@@ -1,7 +1,7 @@
 // Synaphe PWA Service Worker
 // Enables real native "Install App" on Android, Windows, macOS Chrome/Edge & iOS standalone launch.
 
-const CACHE_NAME = 'synaphe-app-v1';
+const CACHE_NAME = 'synaphe-app-v2';
 const SHELL_ASSETS = [
   '/app',
   '/static/manifest.json',
@@ -36,16 +36,30 @@ self.addEventListener('fetch', (event) => {
   // Never cache API calls
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for HTML pages, fallback to cache if offline
+  // Network-first with 6s timeout for HTML pages (resilient on slow school/cafe Wi-Fi)
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('/app')))
+      new Promise((resolve) => {
+        let settled = false;
+        const fallback = () => caches.match(req).then((r) => r || caches.match('/app'));
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            fallback().then((cached) => { if (cached) resolve(cached); });
+          }
+        }, 6000);
+        fetch(req)
+          .then((res) => {
+            clearTimeout(timer);
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            if (!settled) { settled = true; resolve(res); }
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            if (!settled) { settled = true; fallback().then(resolve); }
+          });
+      })
     );
     return;
   }

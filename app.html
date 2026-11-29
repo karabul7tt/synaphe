@@ -1808,103 +1808,116 @@ _buf.getvalue()
           return;
         }
 
-        // 2. Real-Time SSE Streaming Cloud Flow (Auto Deep + Auto Image Decision)
+        // 2. Real-Time SSE Streaming Cloud Flow (with automatic JSON fallback for school/cafe proxies)
         if (profile.mode !== 'local') {
-          const userName = authUser?.name || profile.name || 'Kullanıcı';
-          const history = sess.messages.slice(-24).map(m => ({ role: m.role, text: m.text }));
-          const res = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              message: text,
-              userName,
-              memoryContext: buildMemoryContext(),
-              thinkingMode: 'auto',
-              persona: profile.persona || 'general',
-              customInstructions: profile.customInstructions || '',
-              attachments: sendAtts,
-              history,
-              stream: true
-            }),
-            signal: activeAbortController.signal
-          });
+          try {
+            const userName = authUser?.name || profile.name || 'Kullanıcı';
+            const history = sess.messages.slice(-24).map(m => ({ role: m.role, text: m.text }));
+            const sseCtrl = new AbortController();
+            const onParentAbort = () => sseCtrl.abort();
+            activeAbortController.signal.addEventListener('abort', onParentAbort, { once: true });
+            let firstByteTimer = setTimeout(() => sseCtrl.abort(), 14000);
+            const res = await fetch('/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: text,
+                userName,
+                memoryContext: buildMemoryContext(),
+                thinkingMode: 'auto',
+                persona: profile.persona || 'general',
+                customInstructions: profile.customInstructions || '',
+                attachments: sendAtts,
+                history,
+                stream: true
+              }),
+              signal: sseCtrl.signal
+            });
 
-          const ctype = res.headers.get('content-type') || '';
-          if (res.ok && ctype.includes('text/event-stream') && res.body) {
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder();
-            let buf = '';
-            let accText = '';
-            let finalFacts = [];
-            let finalSources = [];
-            let finalImagePrompt = '';
-            let finalUsedDeep = false;
+            const ctype = res.headers.get('content-type') || '';
+            if (res.ok && ctype.includes('text/event-stream') && res.body) {
+              const reader = res.body.getReader();
+              const decoder = new TextDecoder();
+              let buf = '';
+              let accText = '';
+              let finalFacts = [];
+              let finalSources = [];
+              let finalImagePrompt = '';
+              let finalUsedDeep = false;
 
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              buf += decoder.decode(value, { stream: true });
-              const lines = buf.split('\n');
-              buf = lines.pop() || '';
-              for (const line of lines) {
-                if (!line.startsWith('data:')) continue;
-                try {
-                  const ev = JSON.parse(line.slice(5).trim());
-                  if (ev.type === 'delta' && ev.text) {
-                    accText += ev.text;
-                    liveBody.innerHTML = renderMarkdown(accText);
-                    boxEl.scrollTop = boxEl.scrollHeight;
-                  } else if (ev.type === 'done') {
-                    if (ev.reply) accText = ev.reply;
-                    if (Array.isArray(ev.facts)) finalFacts = ev.facts;
-                    if (Array.isArray(ev.sources)) finalSources = ev.sources;
-                    if (ev.imagePrompt) finalImagePrompt = String(ev.imagePrompt);
-                    if (ev.usedDeep) finalUsedDeep = true;
-                  }
-                } catch (_) {}
+              while (true) {
+                const { done, value } = await reader.read();
+                if (firstByteTimer) { clearTimeout(firstByteTimer); firstByteTimer = null; }
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const lines = buf.split('\n');
+                buf = lines.pop() || '';
+                for (const line of lines) {
+                  if (!line.startsWith('data:')) continue;
+                  try {
+                    const ev = JSON.parse(line.slice(5).trim());
+                    if (ev.type === 'delta' && ev.text) {
+                      accText += ev.text;
+                      liveBody.innerHTML = renderMarkdown(accText);
+                      boxEl.scrollTop = boxEl.scrollHeight;
+                    } else if (ev.type === 'done') {
+                      if (ev.reply) accText = ev.reply;
+                      if (Array.isArray(ev.facts)) finalFacts = ev.facts;
+                      if (Array.isArray(ev.sources)) finalSources = ev.sources;
+                      if (ev.imagePrompt) finalImagePrompt = String(ev.imagePrompt);
+                      if (ev.usedDeep) finalUsedDeep = true;
+                    }
+                  } catch (_) {}
+                }
+              }
+
+              if (accText.trim() || finalImagePrompt) {
+                const traces = [];
+                if (finalUsedDeep) traces.push('✦ Derin Düşünme');
+                if (finalFacts.length) {
+                  let savedAny = false, resolvedAny = false;
+                  finalFacts.forEach(f => {
+                    if (f && f.relation && f.value) {
+                      const r = upsertFact(String(f.relation).toLowerCase(), String(f.value), f.detail || '');
+                      if (r && r.isNew) savedAny = true;
+                      if (r && r.conflictResolved) resolvedAny = true;
+                    }
+                  });
+                  if (resolvedAny) traces.push('↻ Hafıza güncellendi');
+                  else if (savedAny) traces.push('✦ Hafızaya eklendi');
+                }
+
+                let autoImageUrl = '';
+                let autoFallbackUrl = '';
+                if (finalImagePrompt) {
+                  try {
+                    const imgRes = await fetch('/api/image', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ prompt: finalImagePrompt, alreadyEnglish: true }),
+                      signal: activeAbortController.signal
+                    });
+                    const imgData = await imgRes.json();
+                    if (imgRes.ok && imgData.imageUrl) {
+                      autoImageUrl = imgData.imageUrl;
+                      autoFallbackUrl = imgData.fallbackUrl || '';
+                      traces.push('✦ Otomatik Görsel');
+                    }
+                  } catch (_) {}
+                }
+
+                liveEl.remove();
+                const finalText = accText.trim() || (autoImageUrl ? 'Görselin hazır.' : 'Yanıt durduruldu.');
+                sess.messages.push({ role: 'ai', text: finalText, imageUrl: autoImageUrl, fallbackUrl: autoFallbackUrl, traces, sources: finalSources });
+                persist(); renderAll();
+                if (voiceOutputEnabled) speakText(finalText);
+                return;
               }
             }
-
-            const traces = [];
-            if (finalUsedDeep) traces.push('✦ Derin Düşünme');
-            if (finalFacts.length) {
-              let savedAny = false, resolvedAny = false;
-              finalFacts.forEach(f => {
-                if (f && f.relation && f.value) {
-                  const r = upsertFact(String(f.relation).toLowerCase(), String(f.value), f.detail || '');
-                  if (r && r.isNew) savedAny = true;
-                  if (r && r.conflictResolved) resolvedAny = true;
-                }
-              });
-              if (resolvedAny) traces.push('↻ Hafıza güncellendi');
-              else if (savedAny) traces.push('✦ Hafızaya eklendi');
-            }
-
-            let autoImageUrl = '';
-            let autoFallbackUrl = '';
-            if (finalImagePrompt) {
-              try {
-                const imgRes = await fetch('/api/image', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ prompt: finalImagePrompt, alreadyEnglish: true }),
-                  signal: activeAbortController.signal
-                });
-                const imgData = await imgRes.json();
-                if (imgRes.ok && imgData.imageUrl) {
-                  autoImageUrl = imgData.imageUrl;
-                  autoFallbackUrl = imgData.fallbackUrl || '';
-                  traces.push('✦ Otomatik Görsel');
-                }
-              } catch (_) {}
-            }
-
-            liveEl.remove();
-            const finalText = accText.trim() || (autoImageUrl ? 'Görselin hazır.' : 'Yanıt durduruldu.');
-            sess.messages.push({ role: 'ai', text: finalText, imageUrl: autoImageUrl, fallbackUrl: autoFallbackUrl, traces, sources: finalSources });
-            persist(); renderAll();
-            if (voiceOutputEnabled) speakText(finalText);
-            return;
+            if (firstByteTimer) clearTimeout(firstByteTimer);
+          } catch (sseErr) {
+            // If user manually clicked Stop, rethrow; otherwise fall through to standard JSON POST (proxy-safe!)
+            if (activeAbortController.signal.aborted) throw sseErr;
           }
         }
 

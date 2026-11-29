@@ -371,6 +371,8 @@ export default async function handler(req, res) {
         res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
         res.setHeader('Cache-Control', 'no-cache, no-transform');
         res.setHeader('Connection', 'keep-alive');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.write(': synaphe-stream-open\n\n');
 
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
