@@ -1849,9 +1849,10 @@ _buf.getvalue()
         const el = document.createElement('div');
         el.className = 'msg ' + m.role;
         if (m.role === 'ai') {
+          const visibleTraces = (m.traces || []).filter(t => !t.includes('Otomatik Görsel') && !t.includes('Görsel Üretildi'));
           let traceHtml = '';
-          if (m.traces && m.traces.length) {
-            traceHtml = '<div class="trace-row">' + m.traces.map(t =>
+          if (visibleTraces.length) {
+            traceHtml = '<div class="trace-row">' + visibleTraces.map(t =>
               `<span class="trace-tag ${t.includes('güncellendi') ? 'conflict' : ''}">${escapeHtml(t)}</span>`
             ).join('') + '</div>';
           }
@@ -1870,7 +1871,12 @@ _buf.getvalue()
           if (m.thoughtSummary) {
             thoughtHtml = `<details class="thought-box"><summary>✦ Düşünce Süreci</summary><div class="thought-content">${escapeHtml(m.thoughtSummary)}</div></details>`;
           }
-          el.innerHTML = `<div class="bubble"><div class="ai-meta"><span class="ai-meta-left"><span class="ai-dots-mark" aria-hidden="true"><span></span><span></span><span></span></span></span><div style="display:inline-flex; gap:6px; flex-wrap:wrap;"><button type="button" class="msg-copy-btn" onclick="openCanvasFromMessage(${idx})">Canvas</button><button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button><button type="button" class="msg-copy-btn" onclick="speakText(this.dataset.raw)">Dinle</button><button type="button" class="msg-copy-btn" onclick="copyMessageText(this)">Kopyala</button></div></div>${thoughtHtml}<div class="msg-body">${renderMarkdown(m.text)}</div>${imgHtml}${sourcesHtml}${traceHtml}</div>`;
+          const isImageMsg = Boolean(m.imageUrl);
+          const showCanvasBtn = !isImageMsg && (String(m.text || '').length > 320 || String(m.text || '').includes('```'));
+          const actionsHtml = isImageMsg
+            ? `<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button>`
+            : `${showCanvasBtn ? `<button type="button" class="msg-copy-btn" onclick="openCanvasFromMessage(${idx})">Canvas</button>` : ''}<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button><button type="button" class="msg-copy-btn" onclick="speakText(this.dataset.raw)">Dinle</button><button type="button" class="msg-copy-btn" onclick="copyMessageText(this)">Kopyala</button>`;
+          el.innerHTML = `<div class="bubble"><div class="ai-meta"><span class="ai-meta-left"><span class="ai-dots-mark" aria-hidden="true"><span></span><span></span><span></span></span></span><div style="display:inline-flex; gap:6px; flex-wrap:wrap;">${actionsHtml}</div></div>${thoughtHtml}<div class="msg-body">${renderMarkdown(m.text)}</div>${imgHtml}${sourcesHtml}${traceHtml}</div>`;
           el.querySelectorAll('.msg-copy-btn').forEach(b => { b.dataset.raw = m.text; });
         } else {
           el.innerHTML = `<div class="bubble">${escapeHtml(m.text)}</div><div class="user-msg-actions"><button type="button" class="msg-copy-btn" onclick="editMessageAt(${idx})">Düzenle</button></div>`;
@@ -2107,7 +2113,7 @@ _buf.getvalue()
           const data = await res.json();
           liveEl.remove();
           if (res.ok && data.imageUrl) {
-            sess.messages.push({ role: 'ai', text: data.caption || 'Görselin hazır.', imageUrl: data.imageUrl, fallbackUrl: data.fallbackUrl || '', traces: ['✦ Otomatik Görsel'], sources: [] });
+            sess.messages.push({ role: 'ai', text: data.caption || 'Görselin hazır.', imageUrl: data.imageUrl, fallbackUrl: data.fallbackUrl || '', traces: [], sources: [] });
           } else {
             sess.messages.push({ role: 'ai', text: data.error || 'Görsel oluşturulamadı.', traces: [], sources: [] });
           }
