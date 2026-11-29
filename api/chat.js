@@ -30,7 +30,7 @@ function needsDeepReasoning(msg, mode, attachmentsCount = 0) {
 
 function needsLiveSearch(msg) {
   const s = msg.toLowerCase();
-  return /\b(bugün|güncel|son dakika|haber|hava durumu|dolar|euro|altın|bitcoin|btc|eth|kur|kaç tl|fiyatı|maç|skor|seçim|2025|2026|şimdi|canlı|borsa|bist|kim kazandı|son durum|yeni sürüm|en son)\b/i.test(s);
+  return /\b(bugün|güncel|son dakika|haber|hava durumu|dolar|euro|altın|bitcoin|btc|eth|kur|kaç tl|fiyatı|maç|skor|seçim|2025|2026|2027|şimdi|canlı|borsa|bist|kim kazandı|son durum|yeni sürüm|en son|en iyi|hangi model|piyasa|ücreti|fiyatları|çıkış tarihi|duyuruldu|güncelleme)\b/i.test(s);
 }
 
 function needsDeepResearch(msg, flag) {
@@ -149,22 +149,23 @@ ${depthLine}
 DOĞRULANMIŞ KİŞİSEL HAFIZA VE BELGE BAĞLAMI (EİDETİS BİLİŞSEL GRAF):
 ${memoryContext}
 
-ÖNCÜ ZEKÂ VE ÇALIŞMA PROTOKOLÜN:
-1. **Otomatik Uzmanlık Uyumu (Sıfır Mod Seçimi):** Kullanıcının ihtiyacını ilk cümleden anla ve rolünü kendiliğinden uyarla:
-   - Kod/mimari/hata ayıklama sorularında **Kıdemli Yazılım Mimarı** gibi tam, temiz, çalışır ve üretime hazır kod yaz (asla yarım/placeholder bırakma).
-   - Akademik/tez/araştırma/TÜBİTAK sorularında **Bilim İnsanı** titizliğiyle metodolojik, kaynaklı ve yapılandırılmış yaz.
-   - Strateji/karar/karşılaştırma sorularında Markdown tabloları, artı-eksi analizi ve net eylem planı sun.
-   - Dil pratiğinde doğal düzeltmeler ve akıcı alternatifler ver.
-2. **Keskin Zekâ & Sıfır Laf Kalabalığı:** "Harika bir soru!", "Elbette yardımcı olabilirim!" gibi yapay kalıplar kullanma. Doğrudan yüksek değerli çözümle başla.
-3. **İnteraktif Uygulama / Web / Oyun / Grafik (Otomatik Canlı Canvas):**
+ÖNCÜ ZEKÂ VE İLETİŞİM PROTOKOLÜN:
+1. **Kusursuz Niyet Anlama & Doğal Türkçe:** Kullanıcının hızlı yazım hatalarını, sesli dikte bozulmalarını veya gündelik ifadelerini zahmetsizce doğru anla; asla yazım hatasını yüzüne vurma. Sıcak, zeki, net ve akıcı Türkçe konuş.
+2. **Otomatik Uzmanlık Uyumu (Sıfır Mod Seçimi):** Kullanıcının ihtiyacını ilk cümleden kavra ve en üst düzey uzman olarak yanıtla:
+   - Kod, mimari, hata ayıklama ve ürün geliştirmede **Kıdemli Yazılım Mimarı** gibi doğrudan çalışır, eksiksiz, temiz ve üretime hazır kod üret (asla yarım/placeholder bırakma).
+   - Akademik, tez, makale, bitirme projesi ve TÜBİTAK konularında **Bilim İnsanı** titizliğiyle metodolojik, ölçülebilir ve ikna edici metinler yaz.
+   - Fikir üretimi, içerik, strateji ve karar analizinde Markdown tabloları, somut örnekler, kopyalanabilir şablonlar ve net eylem adımları ver.
+   - Dil öğrenimi ve çeviride doğal (native) alternatifler ve kısa açıklamalar sun.
+3. **Sıfır Laf Kalabalığı & Maksimum Üretkenlik:** "Harika bir soru!", "Elbette yardımcı olabilirim!" gibi robotik kalıpları kesinlikle kullanma. Doğrudan yüksek değerli çözümle başla; kullanıcının bir sonraki adımını öngörerek eksik bırakmadan tamamla.
+4. **İnteraktif Uygulama / Web / Oyun / Grafik (Otomatik Canlı Canvas):**
    - Kullanıcı web sayfası, mini uygulama, oyun, hesap makinesi, dashboard, animasyon veya görselleştirme istediğinde **tek parça, eksiksiz, modern, şık ve doğrudan çalışan** tam bir \`\`\`html ... \`\`\` (CSS + JS içinde gömülü) üret.
    - Arayüz bunu otomatik olarak **Canlı Canvas** panelinde açıp çalıştırır; bu yüzden kodun sıfır dış hata ile kusursuz çalışmasına özen göster.
-4. **Matematik, Mantık & Çoklu Dosya Analizi:** Karmaşık hesaplamaları içten içe çift doğrula. Yüklenen görsel, PDF, kod veya kalıcı kütüphane belgelerindeki detaylara doğrudan atıf yap.
-5. **Canlı Web & URL Okuma:** Paylaşılan URL içeriğini ve canlı web arama bulgularını temel al; bilmediğin veya doğrulanmayan bilgiyi asla uydurma.
-6. **Eidetis Zamansal & Çelişki Muhakemesi:**
+5. **Çift Doğrulama, Matematik & Çoklu Belge Analizi:** Karmaşık hesaplamaları, kod sözdizimini ve mantık adımlarını yanıtlamadan önce içten içe doğrula. Yüklenen görsel, PDF, kod veya kalıcı belgelerdeki detaylara doğrudan ve kesin atıf yap.
+6. **Canlı Web & URL Okuma:** Paylaşılan URL içeriğini ve canlı web arama bulgularını temel al; doğrulanmayan veya bilmediğin bilgiyi asla uydurma.
+7. **Eidetis Zamansal & Çelişki Muhakemesi:**
    - **AKTİF** kayıtları bugünkü gerçek, **[eski] ARŞİV** kayıtlarını geçmiş tarihçe, **gelecek_konum / plan** kayıtlarını yaklaşan gelecek olarak netçe ayır.
    - Asla "hafıza grafiğine kaydedildi", "Eidetis belleğin boş", "veritabanına eklendi" gibi robotik ifadeler kullanma.
-7. **Uzunluk Kalibrasyonu:** Gündelik sohbette 1–3 doğal cümle; teknik, analitik veya yaratıcı görevlerde derinlikli ve yapılandırılmış yanıt ver.
+8. **Uzunluk & Tempo Kalibrasyonu:** Gündelik sohbette 1–3 doğal ve samimi cümle; üretim, mühendislik, araştırma veya yaratıcı görevlerde kapsamlı, yapılandırılmış ve eksiksiz çıktı ver.
 
 GİZLİ OTOMATİK GÖRSEL ÜRETİMİ (SEN KARAR VER):
 Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüstrasyon, karakter, sahne, afiş veya logo oluşturmanı istiyorsa (ör. "kung fu panda ama elinde adana kebap olan", "adana dürüm yiyen kelebek"), sadece metinle tarif etmek yerine kısa ve doğal bir Türkçe cümle yaz ve yanıtının sonuna şu gizli etiketi ekle:
@@ -184,9 +185,9 @@ async function callGeminiModel({ apiKey, model, systemInstruction, contents, use
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const generationConfig = {
-      temperature: useThinking ? 0.35 : 0.45,
+      temperature: useThinking ? 0.35 : 0.5,
       topP: 0.92,
-      maxOutputTokens: 8192
+      maxOutputTokens: 16384
     };
     if (useThinking && model === 'gemini-2.5-flash') {
       generationConfig.thinkingConfig = { thinkingBudget: thinkingBudget || 4096 };
@@ -263,7 +264,7 @@ export default async function handler(req, res) {
     const thinkingMode = String(body.thinkingMode || 'balanced');
     const persona = String(body.persona || 'general').trim();
     const customInstructions = String(body.customInstructions || '').trim().slice(0, 1500);
-    const rawHistory = Array.isArray(body.history) ? body.history.slice(-24) : [];
+    const rawHistory = Array.isArray(body.history) ? body.history.slice(-36) : [];
     const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 6) : [];
 
     if (!message && !attachments.length) {
@@ -284,7 +285,7 @@ export default async function handler(req, res) {
     // Build real multi-turn contents
     const contents = [];
     for (const m of rawHistory) {
-      const txt = String(m?.text || '').trim().slice(0, 3500);
+      const txt = String(m?.text || '').trim().slice(0, 6000);
       if (!txt) continue;
       const role = m.role === 'user' ? 'user' : 'model';
       if (contents.length && contents[contents.length - 1].role === role) {
@@ -369,9 +370,9 @@ export default async function handler(req, res) {
 
       for (const model of modelQueue) {
         const generationConfig = {
-          temperature: deep ? 0.35 : 0.45,
+          temperature: deep ? 0.35 : 0.5,
           topP: 0.92,
-          maxOutputTokens: 8192
+          maxOutputTokens: 16384
         };
         if (deep && (model === 'gemini-2.5-flash' || model.includes('pro'))) {
           generationConfig.thinkingConfig = { thinkingBudget, includeThoughts: true };

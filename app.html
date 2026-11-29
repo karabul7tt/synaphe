@@ -1647,7 +1647,7 @@ _buf.getvalue()
     async function generateReply(userText, attachments = []) {
       const userName = authUser?.name || profile.name || 'Kullanıcı';
       const sess = getActiveSession();
-      const history = sess.messages.slice(-24).map(m => ({ role: m.role, text: m.text }));
+      const history = sess.messages.slice(-36).map(m => ({ role: m.role, text: m.text }));
 
       // 1. Optional Local FastAPI Server
       if (profile.mode === 'local') {
@@ -1678,8 +1678,8 @@ _buf.getvalue()
           body: JSON.stringify({
             message: userText,
             userName,
-            memoryContext: buildMemoryContext(),
-            thinkingMode,
+            memoryContext: buildMemoryContext(userText),
+            thinkingMode: 'auto',
             attachments,
             history
           })
@@ -2066,7 +2066,7 @@ _buf.getvalue()
         if (profile.mode !== 'local') {
           try {
             const userName = authUser?.name || profile.name || 'Kullanıcı';
-            const history = sess.messages.slice(-24).map(m => ({ role: m.role, text: m.text }));
+            const history = sess.messages.slice(-36).map(m => ({ role: m.role, text: m.text }));
             const libHit = retrieveLibraryContext(text);
             const sseCtrl = new AbortController();
             const onParentAbort = () => sseCtrl.abort();
