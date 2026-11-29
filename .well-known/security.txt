@@ -1,0 +1,4 @@
+Contact: https://www.synapheai.com.tr/hakkinda
+Canonical: https://www.synapheai.com.tr/.well-known/security.txt
+Preferred-Languages: tr, en
+Expires: 2027-12-31T23:59:59.000Z
