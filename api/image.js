@@ -155,7 +155,7 @@ export default async function handler(req, res) {
               Authorization: `Bearer ${cfToken}`,
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ prompt: englishPrompt, num_steps: 4 }),
+            body: JSON.stringify({ prompt: englishPrompt, steps: 4 }),
             signal: ctrl.signal
           }
         );
