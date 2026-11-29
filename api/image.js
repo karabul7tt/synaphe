@@ -19,7 +19,10 @@ async function enhancePromptToEnglish(apiKey, rawPrompt) {
           contents: [{
             role: 'user',
             parts: [{
-              text: `Convert this image request into a hyper-literal, visually explicit English image-generation prompt (25 to 50 words, no quotes, no commentary). CRITICAL: Translate any Turkish food, cultural object, or surreal action into concrete visual details so an image model draws EVERY requested object clearly in frame (for example, "Adana dürüm" -> "a large rolled Turkish flatbread wrap filled with grilled spiced minced meat kebab, herbs, and tomatoes"; "çiğköfte" -> "spiced Turkish bulgur patties wrapped in fresh green lettuce"). Make the main subject and the exact action huge and unmistakable in the center: ${rawPrompt}`
+              text: `Convert this image request into a hyper-literal, family-friendly (SFW), visually explicit English image-generation prompt (25 to 50 words, no quotes, no commentary). CRITICAL RULES:
+1. If an animal's mate/partner/spouse is mentioned (e.g. "eşine sarılan goril"), ALWAYS specify BOTH are the same animal species (e.g. "two wild silverback gorillas gently hugging each other in a lush green rainforest, National Geographic wildlife photography") — NEVER write "wife" or "husband" for animals!
+2. Translate Turkish foods/items into concrete visual details (e.g. "Adana dürüm" -> "a large rolled Turkish flatbread wrap filled with grilled spiced minced meat kebab, herbs, and tomatoes").
+3. Keep every scene completely safe-for-work, clean, and unambiguous: ${rawPrompt}`
             }]
           }],
           generationConfig: { temperature: 0.35, maxOutputTokens: 512 }
@@ -136,10 +139,48 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Fallback: Flux HD with hyper-literal visual English prompt + same-origin proxy fallback
+    // 2. Try Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) — fast, high-quality, ZERO watermark!
+    const cfAccount = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+    const cfToken = (process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN || '').trim();
+    if (cfAccount && cfToken) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      try {
+        const cfResp = await fetch(
+          `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${cfToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ prompt: englishPrompt, num_steps: 4 }),
+            signal: ctrl.signal
+          }
+        );
+        clearTimeout(timer);
+        if (cfResp.ok) {
+          const cfData = await cfResp.json();
+          const b64 = cfData?.result?.image;
+          if (b64) {
+            return res.status(200).json({
+              ok: true,
+              model: 'cloudflare-flux-1-schnell',
+              imageUrl: `data:image/jpeg;base64,${b64}`,
+              enhancedPrompt: englishPrompt,
+              caption: 'Görselin hazır.'
+            });
+          }
+        }
+      } catch (_) {
+        clearTimeout(timer);
+      }
+    }
+
+    // 3. Fallback: Flux HD with SFW safe=true + same-origin proxy fallback
     const seed = Math.floor(Math.random() * 999999);
     const enc = encodeURIComponent(englishPrompt.slice(0, 420));
-    const imageUrl = `https://image.pollinations.ai/prompt/${enc}?width=1024&height=1024&model=flux&nologo=true&enhance=true&seed=${seed}`;
+    const imageUrl = `https://image.pollinations.ai/prompt/${enc}?width=1024&height=1024&model=flux&safe=true&nologo=true&enhance=true&seed=${seed}`;
     const fallbackUrl = `/api/image?proxy=1&p=${enc}&s=${seed}`;
 
     return res.status(200).json({
