@@ -2,13 +2,60 @@
 // Cross-device Cloudflare D1 sync for authenticated Synaphe users (sessions + Eidetis memory graph)
 
 import crypto from 'node:crypto';
+import { applyCors, checkRateLimit, getSigningSecret } from './_guard.js';
 
 function getSecret() {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.GEMINI_API_KEY ||
-    'synaphe-fallback-signing-key-change-in-vercel'
-  );
+  return getSigningSecret();
+}
+
+// Guaranteed valid-JSON budget serializer (NEVER slices JSON mid-string!)
+function safeSerializeState(rawState, maxBytes = 850000) {
+  const clone = JSON.parse(JSON.stringify(rawState));
+  if (!Array.isArray(clone.sessions)) clone.sessions = [];
+  if (!Array.isArray(clone.facts)) clone.facts = [];
+  if (!Array.isArray(clone.library)) clone.library = [];
+
+  let serialized = JSON.stringify(clone);
+  if (Buffer.byteLength(serialized, 'utf8') <= maxBytes) return serialized;
+
+  // Pass 1: Strip large base64 data URLs from older messages first (keep newest 2 images intact if they fit)
+  const imgRefs = [];
+  clone.sessions.forEach((s, si) => {
+    (s.messages || []).forEach((m, mi) => {
+      if (m && typeof m.imageUrl === 'string' && m.imageUrl.startsWith('data:image/')) {
+        imgRefs.push({ si, mi, len: m.imageUrl.length });
+      }
+    });
+  });
+  // Drop oldest base64 images first until under budget
+  for (let i = imgRefs.length - 1; i >= 0; i--) {
+    const { si, mi } = imgRefs[i];
+    clone.sessions[si].messages[mi].imageUrl = '';
+    clone.sessions[si].messages[mi].imageTrimmed = true;
+    serialized = JSON.stringify(clone);
+    if (Buffer.byteLength(serialized, 'utf8') <= maxBytes) return serialized;
+  }
+
+  // Pass 2: Trim very long historical messages (oldest sessions first)
+  for (let si = clone.sessions.length - 1; si >= 0; si--) {
+    const msgs = clone.sessions[si].messages || [];
+    if (msgs.length > 40) {
+      clone.sessions[si].messages = msgs.slice(-40);
+      serialized = JSON.stringify(clone);
+      if (Buffer.byteLength(serialized, 'utf8') <= maxBytes) return serialized;
+    }
+  }
+
+  // Pass 3: Trim oldest library chunks if still over budget
+  if (clone.library.length > 10) {
+    clone.library = clone.library.slice(0, 10);
+    serialized = JSON.stringify(clone);
+    if (Buffer.byteLength(serialized, 'utf8') <= maxBytes) return serialized;
+  }
+
+  // Pass 4: Keep most recent 20 sessions
+  clone.sessions = clone.sessions.slice(0, 20);
+  return JSON.stringify(clone);
 }
 
 function b64urlEncode(input) {
@@ -73,11 +120,9 @@ async function ensureSyncTable() {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  const cors = applyCors(req, res, 'GET, POST, OPTIONS', 'Content-Type, Authorization');
+  if (cors.handled) return;
+  if (!checkRateLimit(req, res, 'sync', 60, 60000)) return;
 
   const d1Configured = Boolean(
     process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_D1_DATABASE_ID && process.env.CLOUDFLARE_API_TOKEN
@@ -105,7 +150,13 @@ export default async function handler(req, res) {
       if (!rows || !rows.length) {
         return res.status(200).json({ ok: true, configured: true, state: null });
       }
-      const parsed = JSON.parse(rows[0].state_json);
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rows[0].state_json);
+      } catch (_) {
+        // Recover gracefully if an older truncated row existed before safeSerializeState
+        return res.status(200).json({ ok: true, configured: true, state: null, recovered: true });
+      }
       return res.status(200).json({ ok: true, configured: true, state: parsed, updatedAt: rows[0].updated_at });
     }
 
@@ -115,7 +166,7 @@ export default async function handler(req, res) {
       if (!state || typeof state !== 'object') {
         return res.status(400).json({ error: 'Geçersiz durum verisi.' });
       }
-      const serialized = JSON.stringify(state).slice(0, 900000);
+      const serialized = safeSerializeState(state, 850000);
       const now = new Date().toISOString();
       await d1Query(
         `INSERT INTO web_user_state (user_id, state_json, updated_at)

@@ -3,6 +3,8 @@
 //   1. Primary: Gemini 2.5 Flash Native Neural TTS (PCM -> 24kHz WAV)
 //   2. Fallback: Natural Turkish speech audio stream (audio/mpeg)
 
+import { applyCors, checkRateLimit, getGeminiApiKeys } from './_guard.js';
+
 function pcmToWav(pcmBuffer, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
   const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
   const blockAlign = (numChannels * bitsPerSample) / 8;
@@ -48,12 +50,10 @@ function splitForFallbackTts(text, maxLen = 175) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  const cors = applyCors(req, res, 'POST, OPTIONS', 'Content-Type, Authorization');
+  if (cors.handled) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!checkRateLimit(req, res, 'tts', 25, 60000)) return;
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
@@ -69,7 +69,8 @@ export default async function handler(req, res) {
 
     if (!cleanText) return res.status(400).json({ error: 'Metin boş.' });
 
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const apiKeys = getGeminiApiKeys();
+    const apiKey = apiKeys[0] || '';
 
     // 1. Primary: Gemini Native Neural TTS
     if (apiKey) {

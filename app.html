@@ -755,6 +755,19 @@
     .lightbox-card { position: relative; max-width: min(92vw, 900px); max-height: 88vh; display: flex; align-items: center; justify-content: center; }
     .lightbox-card img { max-width: 100%; max-height: 86vh; border-radius: 16px; border: 1px solid var(--border-strong); box-shadow: 0 28px 80px rgba(0,0,0,0.85); }
     .lightbox-actions { position: absolute; top: -46px; right: 0; display: flex; gap: 8px; }
+    .md-table-wrap { width: 100%; overflow-x: auto; margin: 12px 0; border-radius: 12px; border: 1px solid var(--border); }
+    .md-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .md-table th { background: rgba(251, 191, 36, 0.08); color: var(--gold); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--border-strong); }
+    .md-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #e4e4e7; vertical-align: top; }
+    .md-table tr:last-child td { border-bottom: none; }
+    .msg-body ol { padding-left: 20px; margin: 8px 0; }
+    .msg-body ol li { margin: 4px 0; }
+    .msg-body hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+    .somatic-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+      padding: 3px 9px; border-radius: 999px; background: rgba(251, 191, 36, 0.09);
+      border: 1px solid var(--gold-border); color: var(--gold); font-family: var(--mono);
+    }
     @media (max-width: 1024px) {
       .studio, .studio.mode-split, .studio.mode-memory, .studio.sidebar-collapsed { grid-template-columns: 1fr; }
       .sidebar { display: none !important; }
@@ -897,6 +910,19 @@
     .lightbox-card { position: relative; max-width: min(92vw, 900px); max-height: 88vh; display: flex; align-items: center; justify-content: center; }
     .lightbox-card img { max-width: 100%; max-height: 86vh; border-radius: 16px; border: 1px solid var(--border-strong); box-shadow: 0 28px 80px rgba(0,0,0,0.85); }
     .lightbox-actions { position: absolute; top: -46px; right: 0; display: flex; gap: 8px; }
+    .md-table-wrap { width: 100%; overflow-x: auto; margin: 12px 0; border-radius: 12px; border: 1px solid var(--border); }
+    .md-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .md-table th { background: rgba(251, 191, 36, 0.08); color: var(--gold); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--border-strong); }
+    .md-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #e4e4e7; vertical-align: top; }
+    .md-table tr:last-child td { border-bottom: none; }
+    .msg-body ol { padding-left: 20px; margin: 8px 0; }
+    .msg-body ol li { margin: 4px 0; }
+    .msg-body hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+    .somatic-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+      padding: 3px 9px; border-radius: 999px; background: rgba(251, 191, 36, 0.09);
+      border: 1px solid var(--gold-border); color: var(--gold); font-family: var(--mono);
+    }
     @media (max-width: 1024px) {
       .studio.mode-canvas { grid-template-columns: 1fr; }
       .studio.mode-canvas .canvas-panel { position: fixed; inset: 0; z-index: 320; }
@@ -1057,6 +1083,7 @@
         <div class="gp-stats">
           <span id="statNodes">Düğüm: 1</span>
           <span id="statEdges">Aktif: 0 • Arşiv: 0</span>
+          <span id="statSomatic" class="somatic-pill" style="display:none;">Denge: Nötr</span>
         </div>
       </div>
       <div class="gp-filter-bar">
@@ -1307,25 +1334,10 @@
     let isSending = false;
     let isEmailRegister = false;
     let phoneChallenge = '';
-    let thinkingMode = 'balanced';
-    let imageGenMode = false;
     let voiceOutputEnabled = localStorage.getItem('synaphe_tts_v5') === '1';
     let activeAbortController = null;
     let syncTimer = null;
     let pendingAttachments = [];
-
-    function toggleThinkingMode() {
-      thinkingMode = thinkingMode === 'deep' ? 'balanced' : 'deep';
-      if (thinkingMode === 'deep') { imageGenMode = false; document.getElementById('imageModeBtn')?.classList.remove('deep-on'); }
-      document.getElementById('thinkingToggleBtn')?.classList.toggle('deep-on', thinkingMode === 'deep');
-    }
-    function toggleImageMode() {
-      imageGenMode = !imageGenMode;
-      if (imageGenMode) { thinkingMode = 'balanced'; document.getElementById('thinkingToggleBtn')?.classList.remove('deep-on'); }
-      document.getElementById('imageModeBtn')?.classList.toggle('deep-on', imageGenMode);
-      const box = document.getElementById('inputBox');
-      if (box) box.placeholder = imageGenMode ? 'Oluşturmak istediğin görseli tarif et...' : "Synaphe'ye herhangi bir şey sor...";
-    }
     function toggleToolsMenu(e) {
       e?.stopPropagation();
       document.getElementById('toolsDropdown')?.classList.toggle('open');
@@ -1473,6 +1485,50 @@ _buf.getvalue()
         } catch (_) {}
       }, 1500);
     }
+    function mergeSyncedStates(localSt, cloudSt) {
+      if (!cloudSt || typeof cloudSt !== 'object') return localSt;
+      const mergedSessionsMap = new Map();
+      const addSess = (s) => {
+        if (!s || !s.id) return;
+        const prev = mergedSessionsMap.get(s.id);
+        if (!prev || (s.messages?.length || 0) > (prev.messages?.length || 0)) {
+          mergedSessionsMap.set(s.id, s);
+        }
+      };
+      (cloudSt.sessions || []).forEach(addSess);
+      (localSt.sessions || []).forEach(addSess);
+      const sessions = Array.from(mergedSessionsMap.values());
+      if (!sessions.length) return localSt;
+
+      const mergedFactsMap = new Map();
+      const addFact = (f) => {
+        if (!f || !f.id) return;
+        const prev = mergedFactsMap.get(f.id);
+        if (!prev || (f.updatedAt || 0) >= (prev.updatedAt || 0)) {
+          mergedFactsMap.set(f.id, f);
+        }
+      };
+      (cloudSt.facts || []).forEach(addFact);
+      (localSt.facts || []).forEach(addFact);
+
+      const mergedLibMap = new Map();
+      [...(cloudSt.library || []), ...(localSt.library || [])].forEach(d => {
+        if (d && d.id && !mergedLibMap.has(d.id)) mergedLibMap.set(d.id, d);
+      });
+
+      const activeId = sessions.some(s => s.id === localSt.activeSessionId)
+        ? localSt.activeSessionId
+        : (cloudSt.activeSessionId && sessions.some(s => s.id === cloudSt.activeSessionId) ? cloudSt.activeSessionId : sessions[0].id);
+
+      return {
+        activeSessionId: activeId,
+        sessions,
+        facts: Array.from(mergedFactsMap.values()),
+        library: Array.from(mergedLibMap.values()),
+        updatedAt: Math.max(localSt.updatedAt || 0, cloudSt.updatedAt || 0)
+      };
+    }
+
     async function pullCloudSync() {
       if (!authToken || !authUser) return;
       try {
@@ -1480,12 +1536,9 @@ _buf.getvalue()
         if (!res.ok) return;
         const data = await res.json();
         if (data.ok && data.state && Array.isArray(data.state.sessions) && data.state.sessions.length) {
-          const cloudFacts = Array.isArray(data.state.facts) ? data.state.facts : [];
-          if (cloudFacts.length >= state.facts.length && data.state.sessions.length >= state.sessions.length) {
-            state = data.state;
-            localStorage.setItem(getStateKey(), JSON.stringify(state));
-            renderAll();
-          }
+          state = mergeSyncedStates(state, data.state);
+          persist(false);
+          renderAll();
         }
       } catch (_) {}
     }
@@ -1574,12 +1627,29 @@ _buf.getvalue()
     if (!Array.isArray(state.sessions) || !state.sessions.length) state = createDefaultState();
     if (!Array.isArray(state.library)) state.library = [];
 
-    function persist() {
+    function persist(triggerCloud = true) {
+      state.updatedAt = Date.now();
       try {
         localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-        localStorage.setItem(getStateKey(), JSON.stringify(state));
-        scheduleCloudSync();
       } catch (_) {}
+      const key = getStateKey();
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch (_) {
+        // QuotaExceededError protection: prune oldest inline base64 images so memory & chats NEVER fail to save
+        try {
+          const compact = JSON.parse(JSON.stringify(state));
+          for (let si = compact.sessions.length - 1; si >= 0; si--) {
+            (compact.sessions[si].messages || []).forEach(m => {
+              if (m && typeof m.imageUrl === 'string' && m.imageUrl.startsWith('data:image/')) {
+                m.imageUrl = '';
+              }
+            });
+          }
+          localStorage.setItem(key, JSON.stringify(compact));
+        } catch (_) {}
+      }
+      if (triggerCloud) scheduleCloudSync();
     }
 
     // Living 3D Butterfly Animation behind Chat
@@ -1695,28 +1765,61 @@ _buf.getvalue()
       return { context, matchedDocs };
     }
 
+    // Damasio Somatic Marker (Valence + Arousal) & 2-Hop Associative Context
+    const SOMATIC_LEXICON = {
+      sevgilisi: { v: 0.85, a: 0.80 }, arkadaşı: { v: 0.70, a: 0.50 }, hedef: { v: 0.80, a: 0.65 },
+      proje: { v: 0.72, a: 0.62 }, sınav_notu: { v: 0.82, a: 0.68 }, gelecek_konum: { v: 0.75, a: 0.70 },
+      plan: { v: 0.55, a: 0.45 }, tercih: { v: 0.65, a: 0.50 }, iş: { v: 0.48, a: 0.55 }, konum: { v: 0.55, a: 0.35 }
+    };
+    function computeSomaticSummary(facts) {
+      const active = (facts || []).filter(f => f.status === 'active');
+      if (!active.length) return { valence: 0, arousal: 0, label: 'Nötr' };
+      let vSum = 0, aSum = 0, wSum = 0;
+      active.forEach(f => {
+        const entry = SOMATIC_LEXICON[f.relation] || { v: 0.3, a: 0.35 };
+        const w = f.strength || 1.0;
+        vSum += entry.v * w; aSum += entry.a * w; wSum += w;
+      });
+      const v = wSum ? vSum / wSum : 0;
+      const a = wSum ? aSum / wSum : 0;
+      const label = v >= 0.65 ? 'Yüksek Motivasyon & Bağ' : (v >= 0.4 ? 'Pozitif & Dengeli' : 'Nötr');
+      return { valence: Number(v.toFixed(2)), arousal: Number(a.toFixed(2)), label };
+    }
+
     function buildMemoryContext(queryText = '') {
       const activeAll = state.facts.filter(f => f.status === 'active');
       const archivedAll = state.facts.filter(f => f.status === 'archived');
       const lib = retrieveLibraryContext(queryText);
       if (!activeAll.length && !archivedAll.length && !lib.context) return 'Henüz kayıtlı bilgi yok.';
 
-      // ACT-R + Wixted-Ebbinghaus + Hebbian LTP Top-K Cognitive Ranking
+      // ACT-R + Wixted-Ebbinghaus + Hebbian LTP + 2-Hop Associative Spread
       const qWords = trLower(String(queryText || '')).replace(/[^a-z0-9ğüşıöç\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
       const coreRels = new Set(['isim', 'konum', 'gelecek_konum']);
+      const seedTokens = new Set(qWords);
+      // 1st hop seed entities
+      activeAll.forEach(f => {
+        const hay = trLower(`${f.relation} ${f.value} ${f.detail || ''}`);
+        if (qWords.some(w => hay.includes(w))) {
+          trLower(f.value).split(/\s+/).filter(t => t.length >= 3).forEach(t => seedTokens.add(t));
+          seedTokens.add(f.relation);
+        }
+      });
+      // 2nd hop associative activation score
       const scoredActive = activeAll.map(f => {
         const str = f.strength || computeHebbianStrength(f.accessCount || 1);
         const ret = computeWixtedRetention(f.updatedAt || Date.now(), str);
         const hay = trLower(`${f.relation} ${f.value} ${f.detail || ''}`);
-        let overlap = 0;
-        for (const w of qWords) if (hay.includes(w)) overlap += 1.5;
-        const score = (coreRels.has(f.relation) ? 10 : 0) + ret * (1 + 0.35 * str) + overlap;
+        let hop1 = 0, hop2 = 0;
+        for (const w of qWords) if (hay.includes(w)) hop1 += 1.6;
+        for (const t of seedTokens) if (!qWords.includes(t) && hay.includes(t)) hop2 += 0.65;
+        const score = (coreRels.has(f.relation) ? 10 : 0) + ret * (1 + 0.35 * str) + hop1 + hop2;
         return { fact: f, score };
       }).sort((a, b) => b.score - a.score).slice(0, 18).map(x => x.fact);
 
+      const somatic = computeSomaticSummary(activeAll);
       const lines = [];
       if (scoredActive.length) {
-        lines.push('AKTİF BİLGİLER (ACT-R & WIXTED-EBBINGHAUS SIRALI):');
+        lines.push(`AKTİF BİLGİLER (ACT-R 2-HOP & WIXTED-EBBINGHAUS | SOMATİK DURUM: ${somatic.label}, V=${somatic.valence}):`);
         scoredActive.forEach(f => lines.push(`- ${f.relation}: ${f.value}${f.detail ? ' (' + f.detail + ')' : ''}`));
       }
       if (archivedAll.length) {
@@ -1923,6 +2026,16 @@ _buf.getvalue()
       document.getElementById('memCountBadge').textContent = activeCount;
       document.getElementById('statNodes').textContent = `Düğüm: ${state.facts.length + 1}`;
       document.getElementById('statEdges').textContent = `Aktif: ${activeCount} • Arşiv: ${archCount}`;
+      const somEl = document.getElementById('statSomatic');
+      if (somEl) {
+        if (activeCount > 0) {
+          const som = computeSomaticSummary(state.facts);
+          somEl.textContent = `Somatik: ${som.label} (V ${som.valence})`;
+          somEl.style.display = 'inline-flex';
+        } else {
+          somEl.style.display = 'none';
+        }
+      }
 
       const q = (document.getElementById('factSearchInput')?.value || '').trim().toLowerCase();
       const filtered = state.facts.filter(f => {
@@ -2749,7 +2862,16 @@ _buf.getvalue()
         codeBlocks.push(`<div class="code-box-wrap">${label}<div class="code-actions">${previewBtn}${runBtn}<button type="button" class="code-copy-mini" onclick="openCanvasFromCodeBlock(this,'${cleanLang}')">Canvas</button><button type="button" class="code-copy-mini" onclick="downloadCodeBlock(this,'${cleanLang}')">İndir</button><button type="button" class="code-copy-mini" onclick="copyCodeBlock(this)">Kopyala</button></div><pre><code>${code.trim()}</code></pre></div>`);
         return `@@CODEBLOCK_${idx}@@`;
       });
-      // Headings
+      // Markdown Tables (| h1 | h2 | \n | --- | --- | \n | c1 | c2 |)
+      s = s.replace(/(?:^|\n)(\|.+\|\n\|[\s:|-]+\|\n(?:\|.+\|(?:\n|$))+)/g, (m, block) => {
+        const rows = block.trim().split('\n').map(r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+        if (rows.length < 2) return m;
+        const thead = '<thead><tr>' + rows[0].map(c => `<th>${c}</th>`).join('') + '</tr></thead>';
+        const tbody = '<tbody>' + rows.slice(2).map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+        return `\n<div class="md-table-wrap"><table class="md-table">${thead}${tbody}</table></div>\n`;
+      });
+      // Headings & Horizontal Rules
+      s = s.replace(/^---+$/gm, '<hr>');
       s = s.replace(/^### (.+)$/gm, '<h4>$1</h4>');
       s = s.replace(/^## (.+)$/gm, '<h3>$1</h3>');
       s = s.replace(/^# (.+)$/gm, '<h3>$1</h3>');
@@ -2757,10 +2879,16 @@ _buf.getvalue()
       s = s.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
       // Links [label](https://...)
       s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-      // Inline code, bold, italic
+      // Inline code, bold, italic, strikethrough
       s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
       s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
       s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+      s = s.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+      // Ordered list lines (1. 2. 3.)
+      s = s.replace(/(?:^|\n)((?:\d+\. .+(?:\n|$))+)/g, (m, block) => {
+        const items = block.trim().split('\n').map(l => `<li>${l.replace(/^\d+\. /, '')}</li>`).join('');
+        return `\n<ol>${items}</ol>\n`;
+      });
       // Bullet list lines
       s = s.replace(/(?:^|\n)((?:[-•] .+(?:\n|$))+)/g, (m, block) => {
         const items = block.trim().split('\n').map(l => `<li>${l.replace(/^[-•] /, '')}</li>`).join('');

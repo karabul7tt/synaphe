@@ -7,17 +7,14 @@
 //   - Signed HMAC-SHA256 session tokens (GET /api/auth?action=me)
 
 import crypto from 'node:crypto';
+import { applyCors, checkRateLimit, getSigningSecret } from './_guard.js';
 
 const DEFAULT_GOOGLE_CLIENT_ID =
   '756332574438-ahv5pb828q7jd1825epom7gvpmrr1kds.apps.googleusercontent.com';
 const DEFAULT_APPLE_CLIENT_ID = 'ai.synaphe.web';
 
 function getSecret() {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.GEMINI_API_KEY ||
-    'synaphe-fallback-signing-key-change-in-vercel'
-  );
+  return getSigningSecret();
 }
 
 function b64urlEncode(input) {
@@ -261,11 +258,9 @@ async function sendTwilioSms(toPhone, code) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  const cors = applyCors(req, res, 'GET, POST, OPTIONS', 'Content-Type, Authorization');
+  if (cors.handled) return;
+  if (req.method === 'POST' && !checkRateLimit(req, res, 'auth', 20, 60000)) return;
 
   const googleClientId = (process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim();
   const appleClientId = (process.env.APPLE_CLIENT_ID || DEFAULT_APPLE_CLIENT_ID).trim();

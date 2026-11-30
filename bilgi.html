@@ -763,19 +763,19 @@ Synaphe Bilişsel   : 120/120 (%100.0) [95% CI: [96.9, 100.0]]
 
         <div class="grid-3" style="margin-bottom:32px;">
           <div class="card">
-            <span class="card-num">YOĞUN VEKTÖR KARŞILAŞTIRMASI</span>
-            <h3>Vektör Çelişki Kanıtı</h3>
-            <p>Yoğun gömme tabanlı aramada <em>"Şu an nerede yaşıyorum?"</em> sorusu eski adrese (<strong>0.7559</strong>) yeni adresten (<strong>0.6814</strong>) daha yüksek benzerlik puanı vererek klasik yaklaşımın çelişki açığını ortaya koyar.</p>
+            <span class="card-num">ZAMAN AĞIRLIKLI RAG KARŞILAŞTIRMASI</span>
+            <h3>Recency RAG: %36.7 → Synaphe: %100</h3>
+            <p>30 sorguluk çoklu taban çizgisi testinde zaman ağırlıklı RAG güncel sorularda başarılı olsa da geçmiş tarihçe sorularında (<strong>0/10</strong>) ve çok adımlı çıkarımda (<strong>1/10</strong>) başarısız olur; Synaphe tüm kategorilerde <strong>30/30</strong> yapar.</p>
           </div>
           <div class="card">
-            <span class="card-num">TÜRKÇE ANLAM ÇIKARIMI</span>
-            <h3>Üçlü Çıkarım F1: %91.7</h3>
-            <p>Doğal Türkçe cümleler üzerinde kural tabanlı katman tek başına <strong>%91.7</strong> F1 başarımı üretir; hibrit dil modeli katmanı ise serbest ifadeleri tamamlar.</p>
+            <span class="card-num">50 CÜMLELİK TÜRKÇE ÇIKARIM &amp; GÜRÜLTÜ RED</span>
+            <h3>Precision %94+ • Gürültü Reddi %100</h3>
+            <p>40 doğal Türkçe olgu ve 10 gündelik sohbet gürültüsünde deterministik katman <strong>%100 gürültü reddi</strong> (sıfır yanlış pozitif) ile çalışır; hibrit dil modeli katmanı ise serbest ifadeleri tamamlar.</p>
           </div>
           <div class="card">
-            <span class="card-num">PARAMETRE KARARLILIĞI</span>
-            <h3>Duyarlılık ve Doygunluk</h3>
-            <p>Wixted-Ebbinghaus sönümlenmesi, logaritmik pekişme üst sınırı ve çoklu çeldirici altında aktivasyon yayılımı monotonik kararlılık testlerinden başarıyla geçmiştir.</p>
+            <span class="card-num">ÖLÇEKLENEBİLİRLİK &amp; MALİYET</span>
+            <h3>%91.2 Bellek Token Tasarrufu</h3>
+            <p>200 kayıtlı uzun vadeli hafızada tüm geçmişi modele aktarmak yerine ACT-R yayılan aktivasyonla yalnızca en ilgili bellek alt-grafı seçilir (<strong>4.095 → 359 token</strong>).</p>
           </div>
         </div>
 

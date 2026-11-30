@@ -5,6 +5,8 @@
 //      and immediately returns a direct Pollinations Flux HD URL for client-side progressive rendering
 //      (with turbo fallback URL), eliminating Vercel 502 timeouts completely.
 
+import { applyCors, checkRateLimit, getGeminiApiKeys } from './_guard.js';
+
 async function enhancePromptToEnglish(apiKey, rawPrompt) {
   if (!apiKey) return rawPrompt;
   for (const m of ['gemini-2.5-flash-lite', 'gemini-3-flash-preview']) {
@@ -48,14 +50,12 @@ async function enhancePromptToEnglish(apiKey, rawPrompt) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  const cors = applyCors(req, res, 'GET, POST, OPTIONS', 'Content-Type, Authorization');
+  if (cors.handled) return;
 
   // Same-origin image proxy for firewalled school/cafe Wi-Fi networks that block *.pollinations.ai
   if (req.method === 'GET' && req.query && req.query.proxy === '1') {
+    if (!checkRateLimit(req, res, 'img_proxy', 20, 60000)) return;
     const rawP = String(req.query.p || '').trim().slice(0, 420);
     const seed = parseInt(String(req.query.s || '1'), 10) || Math.floor(Math.random() * 999999);
     if (!rawP) return res.status(400).end('Missing prompt');
@@ -86,8 +86,10 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!checkRateLimit(req, res, 'image', 12, 60000)) return;
 
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const apiKeys = getGeminiApiKeys();
+  const apiKey = apiKeys[0] || '';
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
@@ -202,7 +204,6 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       model: 'synaphe-flux-hd',
-      cfStatus,
       imageUrl,
       fallbackUrl,
       enhancedPrompt: englishPrompt,

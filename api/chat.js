@@ -7,6 +7,8 @@
 //   - Multimodal Vision & Multi-File Analysis (up to 6 images/code/data files)
 //   - Self-contained Live HTML Artifact generation + Eidetis AGM Memory Graph
 
+import { applyCors, checkRateLimit, getGeminiApiKeys } from './_guard.js';
+
 const BALANCED_MODELS = [
   'gemini-3-flash-preview',
   'gemini-2.5-flash',
@@ -228,25 +230,25 @@ async function callGeminiModel({ apiKey, model, systemInstruction, contents, use
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  const cors = applyCors(req, res, 'GET, POST, OPTIONS', 'Content-Type, Authorization');
+  if (cors.handled) return;
 
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const apiKeys = getGeminiApiKeys();
+  const apiKey = apiKeys[0] || '';
 
   if (req.method === 'GET') {
     return res.status(200).json({
       ok: true,
-      service: 'Synaphe Eidetis Agentic AI v4',
-      configured: Boolean(apiKey)
+      service: 'Synaphe Eidetis Agentic AI v8',
+      configured: Boolean(apiKey),
+      keyPoolSize: apiKeys.length
     });
   }
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+  if (!checkRateLimit(req, res, 'chat', 30, 60000)) return;
 
   if (!apiKey) {
     return res.status(503).json({
@@ -384,8 +386,8 @@ export default async function handler(req, res) {
         };
         if (liveSearch && !deepResearch) reqBody.tools = [{ googleSearch: {} }];
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
-        const fetchWithTimeout = async (payload) => {
+        const fetchWithTimeout = async (keyVal, payload) => {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(keyVal)}`;
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 14000);
           try {
@@ -402,12 +404,16 @@ export default async function handler(req, res) {
             return null;
           }
         };
-        let resp = await fetchWithTimeout(reqBody);
 
-        if ((!resp || !resp.ok) && (liveSearch || deep)) {
-          delete reqBody.tools;
-          delete reqBody.generationConfig.thinkingConfig;
-          resp = await fetchWithTimeout(reqBody);
+        let resp = null;
+        for (const k of apiKeys) {
+          resp = await fetchWithTimeout(k, reqBody);
+          if ((!resp || !resp.ok) && resp?.status !== 429 && (liveSearch || deep)) {
+            delete reqBody.tools;
+            delete reqBody.generationConfig.thinkingConfig;
+            resp = await fetchWithTimeout(k, reqBody);
+          }
+          if (resp && resp.ok && resp.body) break;
         }
 
         if (!resp || !resp.ok || !resp.body) continue;
