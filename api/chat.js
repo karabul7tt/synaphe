@@ -8,6 +8,7 @@
 //   - Self-contained Live HTML Artifact generation + Eidetis AGM Memory Graph
 
 import { applyCors, checkRateLimit, getGeminiApiKeys } from './_guard.js';
+import { fetchUrlClean } from './fetch.js';
 
 const BALANCED_MODELS = [
   'gemini-3-flash-preview',
@@ -41,42 +42,69 @@ function needsDeepResearch(msg, flag) {
   return /\b(derin araştır|derin araştırma|kapsamlı rapor|araştır ve raporla|detaylı araştır|karşılaştırmalı rapor|literatür taraması|deep research)\b/i.test(s);
 }
 
-// Safely fetch & extract readable text from up to 2 URLs mentioned in user's message
+function needsSpecialistCouncil(msg, flag) {
+  if (flag) return true;
+  const s = msg.toLowerCase();
+  return /\b(uzman konseyi|konsey|hangi kararı|hangisini seçmeliyim|artı eksi|artıları ve eksileri|karar analizi|stratejik karar|risk analizi|şeytanın avukatı|çoklu perspektif|iki seçenek|kararsızım)\b/i.test(s);
+}
+
+// Safely fetch & extract readable text from up to 3 URLs mentioned in user's message
 async function fetchReferencedUrls(msg) {
-  const urls = (msg.match(/https?:\/\/[^\s<>"')]+/gi) || []).slice(0, 2);
-  if (!urls.length) return '';
+  const urls = [...new Set(msg.match(/https?:\/\/[^\s<>"')]+/gi) || [])].slice(0, 3);
+  if (!urls.length) return { urlContext: '', urlSources: [] };
+  const results = await Promise.allSettled(urls.map(u => fetchUrlClean(u, 6500)));
   const blocks = [];
-  for (const rawUrl of urls) {
-    try {
-      const u = new URL(rawUrl);
-      // Block private/local hosts for SSRF safety
-      if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0)/i.test(u.hostname)) continue;
-      const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 5000);
-      const resp = await fetch(u.toString(), {
-        headers: { 'User-Agent': 'SynapheBot/4.0 (+https://www.synapheai.com.tr)' },
-        signal: controller.signal
-      });
-      clearTimeout(t);
-      if (!resp.ok) continue;
-      const ctype = resp.headers.get('content-type') || '';
-      if (!ctype.includes('text') && !ctype.includes('json') && !ctype.includes('xml')) continue;
-      let html = await resp.text();
-      html = html
-        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 5000);
-      if (html) {
-        blocks.push(`--- CANLI WEB SAYFASI İÇERİĞİ (${u.toString()}) ---\n${html}`);
-      }
-    } catch (_) {
-      continue;
-    }
+  const urlSources = [];
+  for (const r of results) {
+    if (r.status !== 'fulfilled' || !r.value?.content) continue;
+    const { url, title, description, content } = r.value;
+    urlSources.push({ title: String(title || url).slice(0, 60), url });
+    blocks.push(
+      `--- CANLI WEB SAYFASI / BELGE OKUNDU ---\nBaşlık: ${title}\nAdres: ${url}${description ? `\nÖzet: ${description}` : ''}\nİçerik:\n${content}`
+    );
   }
-  return blocks.join('\n\n');
+  return { urlContext: blocks.join('\n\n'), urlSources };
+}
+
+// Multi-Agent 3-Perspective Specialist Council (Parallel Execution)
+async function runSpecialistCouncil({ apiKey, message, memoryContext }) {
+  const roles = [
+    {
+      role: 'Stratejist',
+      prompt: 'Sen Kıdemli Stratejist ve Ürün Liderisin. Kullanıcının sorusunu uzun vadeli değer, büyüme, fırsat maliyeti ve rekabet avantajı açısından değerlendir. Kısa, keskin ve somut 3-4 cümle yaz.'
+    },
+    {
+      role: 'Eleştirmen & Risk Analisti',
+      prompt: 'Sen Şeytanın Avukatı ve Risk Analistisin. Gizli varsayımları, olası başarısızlık senaryolarını, kör noktaları ve maliyet/zaman tuzaklarını acımasızca ama yapıcı biçimde tespit et. Kısa ve somut 3-4 cümle yaz.'
+    },
+    {
+      role: 'Mühendis & Uygulayıcı',
+      prompt: 'Sen Kıdemli Sistem Mühendisi ve Uygulayıcısın. En pratik, hemen hayata geçirilebilir, ölçülebilir ilk adımı ve teknik/operasyonel gerçekçiliği değerlendir. Kısa ve somut 3-4 cümle yaz.'
+    }
+  ];
+
+  const userPrompt = `Kullanıcı Bağlamı:\n${String(memoryContext || '').slice(0, 1400)}\n\nKarar / Soru:\n${message}`;
+  const calls = roles.map(async (r) => {
+    const res = await callGeminiModel({
+      apiKey,
+      model: 'gemini-2.5-flash',
+      systemInstruction: r.prompt,
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      useSearch: false,
+      useThinking: false,
+      thinkingBudget: 0,
+      timeoutMs: 8500
+    });
+    return {
+      role: r.role,
+      verdict: res.ok && res.text ? res.text.trim().slice(0, 900) : ''
+    };
+  });
+
+  const settled = await Promise.allSettled(calls);
+  return settled
+    .filter(s => s.status === 'fulfilled' && s.value.verdict)
+    .map(s => s.value);
 }
 
 function extractMetaTags(rawText) {
@@ -159,9 +187,15 @@ ${memoryContext}
    - Fikir üretimi, içerik, strateji ve karar analizinde Markdown tabloları, somut örnekler, kopyalanabilir şablonlar ve net eylem adımları ver.
    - Dil öğrenimi ve çeviride doğal (native) alternatifler ve kısa açıklamalar sun.
 3. **Sıfır Laf Kalabalığı & Maksimum Üretkenlik:** "Harika bir soru!", "Elbette yardımcı olabilirim!" gibi robotik kalıpları kesinlikle kullanma. Doğrudan yüksek değerli çözümle başla; kullanıcının bir sonraki adımını öngörerek eksik bırakmadan tamamla.
-4. **İnteraktif Uygulama / Web / Oyun / Grafik (Otomatik Canlı Canvas):**
-   - Kullanıcı web sayfası, mini uygulama, oyun, hesap makinesi, dashboard, animasyon veya görselleştirme istediğinde **tek parça, eksiksiz, modern, şık ve doğrudan çalışan** tam bir \`\`\`html ... \`\`\` (CSS + JS içinde gömülü) üret.
-   - Arayüz bunu otomatik olarak **Canlı Canvas** panelinde açıp çalıştırır; bu yüzden kodun sıfır dış hata ile kusursuz çalışmasına özen göster.
+4. **İnteraktif Uygulama / Web / Diyagram / Grafik / Matematik (Zengin Görsel Çıktı):**
+   - **Canlı Canvas:** Kullanıcı web sayfası, mini uygulama, oyun, hesap makinesi veya tam ekran dashboard istediğinde **tek parça, eksiksiz, çalışan** tam bir \`\`\`html ... \`\`\` (CSS + JS içinde gömülü) üret.
+   - **Matematik (KaTeX):** Matematiksel denklemleri satır içi \`$...$\` veya blok \`$$...$$\` LaTeX formatında yaz; arayüz bunları kusursuz tipografiyle işler.
+   - **Diyagramlar (Mermaid):** Akış şeması, sistem mimarisi, zaman çizelgesi, sıra diyagramı veya zihin haritası açıklarken doğrudan \`\`\`mermaid ... \`\`\` bloğu üret; arayüz bunu canlı SVG diyagrama dönüştürür.
+   - **İnteraktif Grafikler (Chart.js):** Sayısal veri, karşılaştırma, bütçe veya istatistik sunarken uygun yerlerde şu JSON biçiminde \`\`\`chart ... \`\`\` bloğu üret (arayüz bunu etkileşimli grafik olarak çizer):
+     \`\`\`chart
+     {"type":"bar","title":"Başlık","labels":["A","B","C"],"datasets":[{"label":"Değer","data":[10,25,18]}]}
+     \`\`\`
+   - **Çalıştırılabilir Python:** Sayısal hesaplama, CSV/veri analizi veya algoritma sorularında doğrudan tarayıcıda (Pyodide ile) çalıştırılabilir temiz \`\`\`python ... \`\`\` kodu ver.
 5. **Çift Doğrulama, Matematik & Çoklu Belge Analizi:** Karmaşık hesaplamaları, kod sözdizimini ve mantık adımlarını yanıtlamadan önce içten içe doğrula. Yüklenen görsel, PDF, kod veya kalıcı belgelerdeki detaylara doğrudan ve kesin atıf yap.
 6. **Canlı Web & URL Okuma:** Paylaşılan URL içeriğini ve canlı web arama bulgularını temel al; doğrulanmayan veya bilmediğin bilgiyi asla uydurma.
 7. **Eidetis Zamansal & Çelişki Muhakemesi:**
@@ -279,8 +313,9 @@ export default async function handler(req, res) {
       timeStyle: 'short'
     });
     const deepResearch = needsDeepResearch(message, Boolean(body.deepResearch));
-    const deep = deepResearch || needsDeepReasoning(message, thinkingMode, attachments.length);
-    const urlContext = await fetchReferencedUrls(message);
+    const useCouncil = needsSpecialistCouncil(message, Boolean(body.council));
+    const deep = deepResearch || useCouncil || needsDeepReasoning(message, thinkingMode, attachments.length);
+    const { urlContext, urlSources } = await fetchReferencedUrls(message);
     const liveSearch = deepResearch || (!attachments.length && !urlContext && needsLiveSearch(message));
     const systemInstruction = buildSystemInstruction(userName, memoryContext, nowStr, deep);
 
@@ -333,9 +368,11 @@ export default async function handler(req, res) {
 
     // REAL-TIME SSE STREAMING MODE (Supports Multi-Step Deep Research + Thought Trace)
     if (wantStream) {
-      // Multi-step Deep Research Agentic Pipeline
+      // Multi-step Autonomous Agentic Pipeline (URL Read -> Research -> 3-Agent Council -> Synthesize)
       let researchNotes = '';
-      let researchSources = [];
+      let researchSources = [...urlSources];
+      let councilDebate = [];
+      const agentSteps = [];
       let streamHeadersSent = false;
       const ensureSseHeaders = () => {
         if (streamHeadersSent) return;
@@ -346,11 +383,18 @@ export default async function handler(req, res) {
         res.setHeader('X-Accel-Buffering', 'no');
         res.write(': synaphe-stream-open\n\n');
       };
-
-      if (deepResearch) {
+      const emitStep = (stepText) => {
+        agentSteps.push(stepText);
         ensureSseHeaders();
-        res.write(`data: ${JSON.stringify({ type: 'status', text: 'Araştırma planı ve sorgular hazırlanıyor...' })}\n\n`);
-        res.write(`data: ${JSON.stringify({ type: 'status', text: 'Güncel web kaynakları taranıyor ve doğrulanıyor...' })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'status', text: stepText })}\n\n`);
+      };
+
+      if (urlSources.length) {
+        emitStep(`Bağlantı okundu: ${urlSources.map(s => s.title).join(', ')}`);
+      }
+      if (deepResearch) {
+        emitStep('Araştırma planı ve sorgular hazırlanıyor...');
+        emitStep('Güncel web kaynakları taranıyor ve doğrulanıyor...');
         const scout = await callGeminiModel({
           apiKey,
           model: 'gemini-2.5-flash',
@@ -363,11 +407,21 @@ export default async function handler(req, res) {
         });
         if (scout.ok && scout.text) {
           researchNotes = scout.text.slice(0, 6000);
-          researchSources = scout.sources || [];
+          researchSources = [...researchSources, ...(scout.sources || [])];
           contents[contents.length - 1].parts[0].text +=
             `\n\n--- DERİN ARAŞTIRMA KAYNAK BULGULARI ---\n${researchNotes}\n\nGÖREV: Bu bulguları ve kendi uzmanlığını sentezleyerek başlıklar, karşılaştırma tablosu, kritik çıkarımlar ve somut öneriler içeren kapsamlı, profesyonel bir araştırma raporu yaz.`;
         }
-        res.write(`data: ${JSON.stringify({ type: 'status', text: 'Bulgular sentezleniyor ve rapor oluşturuluyor...' })}\n\n`);
+        emitStep('Araştırma bulguları sentezleniyor...');
+      }
+      if (useCouncil) {
+        emitStep('Uzman Konseyi (Stratejist, Eleştirmen, Mühendis) paralel çalışıyor...');
+        councilDebate = await runSpecialistCouncil({ apiKey, message, memoryContext });
+        if (councilDebate.length) {
+          const councilBlock = councilDebate.map(c => `[${c.role}]: ${c.verdict}`).join('\n\n');
+          contents[contents.length - 1].parts[0].text +=
+            `\n\n--- UZMAN KONSEYİ TARTIŞMA NOTLARI ---\n${councilBlock}\n\nGÖREV: Bu üç uzman bakış açısını tart, çelişkileri çöz ve kullanıcıya net, dengeli, uygulanabilir nihai bir karar ve eylem planı sun.`;
+          emitStep('3 uzman görüşü sentezlendi, nihai karar hazırlanıyor...');
+        }
       }
 
       for (const model of modelQueue) {
@@ -471,7 +525,7 @@ export default async function handler(req, res) {
         if (reply.length > emittedLen) {
           res.write(`data: ${JSON.stringify({ type: 'delta', text: reply.slice(emittedLen) })}\n\n`);
         }
-        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), council: councilDebate, agentSteps, usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
         return res.end();
       }
       if (streamHeadersSent) {
@@ -479,6 +533,15 @@ export default async function handler(req, res) {
         return res.end();
       }
       return res.status(502).json({ error: 'Akış başlatılamadı.' });
+    }
+
+    let jsonCouncil = [];
+    if (useCouncil) {
+      jsonCouncil = await runSpecialistCouncil({ apiKey, message, memoryContext });
+      if (jsonCouncil.length) {
+        const councilBlock = jsonCouncil.map(c => `[${c.role}]: ${c.verdict}`).join('\n\n');
+        contents[contents.length - 1].parts[0].text += `\n\n--- UZMAN KONSEYİ TARTIŞMA NOTLARI ---\n${councilBlock}\n\nGÖREV: Bu üç uzman bakış açısını sentezleyip nihai bir karar ve eylem planı sun.`;
+      }
     }
 
     let lastStatus = 0;
@@ -518,7 +581,8 @@ export default async function handler(req, res) {
             usedDeep: deep,
             facts,
             imagePrompt,
-            sources: result.sources || [],
+            council: jsonCouncil,
+            sources: [...urlSources, ...(result.sources || [])],
             reply: reply || 'Görselin hazır.'
           });
         }

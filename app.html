@@ -18,6 +18,10 @@
   <meta name="theme-color" content="#06070b">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js" async defer></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" crossorigin="anonymous"></script>
 
   <style>
     :root {
@@ -937,6 +941,74 @@
       color: var(--text-soft); white-space: pre-wrap; max-height: 220px; overflow-y: auto;
       border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;
     }
+
+    /* RICH GENERATIVE UI: MERMAID, CHART.JS, KATEX, COUNCIL, AGENT STEPS, CONTRADICTION & EXPORT */
+    .mermaid-wrap, .chart-wrap {
+      margin: 12px 0; border-radius: 13px; overflow: hidden;
+      background: #080a10; border: 1px solid var(--border-strong);
+    }
+    .mermaid-head, .chart-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+      font-size: 11px; font-family: var(--mono); color: var(--gold); text-transform: uppercase;
+    }
+    .mermaid-render { padding: 14px; overflow-x: auto; display: flex; justify-content: center; }
+    .mermaid-render svg { max-width: 100%; height: auto; }
+    .chart-canvas-box { position: relative; height: 270px; padding: 12px 14px; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; padding: 6px 0; }
+    .council-box, .agent-steps-box {
+      margin: 4px 0 10px; border: 1px solid rgba(60, 174, 163, 0.30);
+      border-radius: 12px; background: rgba(42, 123, 118, 0.08); overflow: hidden;
+    }
+    .council-box summary, .agent-steps-box summary {
+      cursor: pointer; list-style: none; padding: 8px 12px;
+      font-size: 12px; font-weight: 600; color: #5eead4;
+      display: flex; align-items: center; gap: 6px; user-select: none;
+    }
+    .council-box summary::-webkit-details-marker, .agent-steps-box summary::-webkit-details-marker { display: none; }
+    .council-grid { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .council-card { padding: 8px 10px; border-radius: 9px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.06); }
+    .council-role { font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 3px; letter-spacing: 0.02em; }
+    .council-txt { font-size: 12px; color: #e2e8f0; line-height: 1.5; }
+    .agent-step-list { padding: 8px 12px 11px; display: flex; flex-direction: column; gap: 5px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 11.5px; color: #cbd5e1; }
+    .agent-step-row { display: flex; align-items: center; gap: 7px; }
+    .agent-step-check { color: #34d399; font-weight: 700; }
+    .reasoning-jump-btn {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px;
+      border: 1px solid rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.10);
+      color: var(--gold); font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.14s;
+    }
+    .reasoning-jump-btn:hover { background: rgba(251, 191, 36, 0.22); color: #fff; }
+    .contradiction-banner {
+      display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 8px; padding: 9px 13px; border-radius: 12px;
+      background: rgba(217, 119, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.42);
+      font-size: 12px; color: #fef3c7;
+    }
+    .contradiction-banner.open { display: flex; }
+    .export-dd-wrap { position: relative; display: inline-flex; }
+    .export-dd-menu {
+      display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 148px;
+      background: #0d1019; border: 1px solid var(--border-strong); border-radius: 10px; padding: 4px;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.75); flex-direction: column; gap: 2px;
+    }
+    .export-dd-wrap.open .export-dd-menu { display: flex; }
+    .export-dd-item {
+      border: none; background: transparent; color: #e2e8f0; text-align: left; font-size: 11.5px;
+      padding: 6px 9px; border-radius: 7px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .export-dd-item:hover { background: rgba(251,191,36,0.14); color: var(--gold); }
+    .camera-modal-bg {
+      display: none; position: fixed; inset: 0; z-index: 950; background: rgba(4, 6, 11, 0.86);
+      backdrop-filter: blur(14px); align-items: center; justify-content: center; padding: 18px;
+    }
+    .camera-modal-bg.open { display: flex; }
+    .camera-modal-card {
+      width: min(520px, 100%); background: #0c0f18; border: 1px solid var(--gold-border);
+      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+    .camera-modal-card video { width: 100%; max-height: 55vh; border-radius: 12px; background: #000; object-fit: cover; }
     .research-status-bar {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: 12.5px; color: var(--gold); padding: 6px 12px;
@@ -1125,7 +1197,10 @@
         <!-- EIDETIS DAILY BRIEF (PROACTIVE REMINDERS FROM MEMORY GRAPH) -->
         <div class="daily-brief-card" id="dailyBriefCard">
           <div class="daily-brief-text" id="dailyBriefText"></div>
-          <button type="button" class="tb-btn" onclick="quickSend('Hafızamdaki aktif plan ve hedeflerime göre bugün için net bir öncelik listesi çıkar.')">Bugünü Planla</button>
+          <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="tb-btn" onclick="quickSend('Hafızamdaki aktif plan ve hedeflerime göre bugün için net bir öncelik listesi çıkar.')">Bugünü Planla</button>
+            <button type="button" class="tb-btn" style="padding:4px 8px;" title="Gizle" onclick="dismissDailyBrief()">×</button>
+          </div>
         </div>
 
         <!-- MESSAGES FEED -->
@@ -1133,12 +1208,20 @@
 
         <!-- FLOATING GLASS COMPOSER -->
         <div class="composer-wrap">
+          <div class="contradiction-banner" id="contradictionBanner"></div>
           <div class="attach-preview" id="attachPreview"></div>
           <div class="composer">
             <input type="file" id="fileInput" accept="image/*,application/pdf,.pdf,.txt,.md,.py,.js,.ts,.json,.html,.css,.swift,.sql,.csv" multiple style="display:none;" onchange="handleFileSelect(this.files)">
-            <button type="button" class="icon-btn" title="Görsel, PDF veya Kod Dosyası Ekle" onclick="document.getElementById('fileInput').click()">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-            </button>
+            <div class="export-dd-wrap" id="attachMenuWrap">
+              <button type="button" class="icon-btn" title="Dosya, Kamera veya Ekran Ekle" onclick="toggleAttachMenu(event)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <div class="export-dd-menu" style="left:0; right:auto; top:auto; bottom:calc(100% + 8px); min-width:185px;">
+                <button type="button" class="export-dd-item" onclick="closeAttachMenu(); document.getElementById('fileInput').click()"><span>Dosya / PDF / CSV</span><span>📎</span></button>
+                <button type="button" class="export-dd-item" onclick="closeAttachMenu(); openCameraCapture()"><span>Kamera ile Çek</span><span>📷</span></button>
+                <button type="button" class="export-dd-item" onclick="closeAttachMenu(); captureScreenSnapshot()"><span>Ekran Görüntüsü Al</span><span>🖥</span></button>
+              </div>
+            </div>
             <textarea id="inputBox" rows="1" placeholder="Synaphe'ye herhangi bir şey sor..."></textarea>
             <button type="button" class="icon-btn" id="micBtn" title="Sesli Mesaj / Dikte" onclick="toggleVoice()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
@@ -1302,15 +1385,30 @@
     </div>
   </div>
 
+  <!-- LIVE CAMERA VISION MODAL -->
+  <div class="camera-modal-bg" id="cameraModal" onclick="if(event.target===this) closeCameraCapture()">
+    <div class="camera-modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:14px; color:#fff;">Kamera ile Görsel Yakala</strong>
+        <button type="button" class="tb-btn" style="padding:4px 9px;" onclick="closeCameraCapture()">Kapat</button>
+      </div>
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="tb-btn" onclick="closeCameraCapture()">İptal</button>
+        <button type="button" class="btn-primary" onclick="snapCameraFrame()" style="padding:8px 18px;">Çek ve Ekle</button>
+      </div>
+    </div>
+  </div>
+
   <!-- HANDS-FREE LIVE VOICE CONVERSATION OVERLAY -->
   <div class="voice-live-bg" id="voiceLiveModal">
-    <div class="voice-orb" id="voiceOrb">
+    <div class="voice-orb" id="voiceOrb" onclick="interruptVoiceAndListen()" title="Sözü kes ve şimdi dinle" style="cursor:pointer;">
       <img src="/static/synaphe-butterfly.png" alt="Synaphe">
     </div>
     <div class="voice-live-status" id="voiceLiveStatus">Dinliyorum...</div>
-    <div class="voice-live-caption" id="voiceLiveCaption">Konuşmaya başla — yanıtım bitince otomatik tekrar dinlerim.</div>
+    <div class="voice-live-caption" id="voiceLiveCaption">Eller serbest mod aktif — konuşmaya başla, yanıtım bitince otomatik tekrar dinlerim.</div>
     <div style="display:flex; gap:12px;">
-      <button type="button" class="tb-btn" onclick="restartVoiceLiveTurn()" style="padding:10px 18px;">Tekrar Dinle</button>
+      <button type="button" class="tb-btn" onclick="interruptVoiceAndListen()" style="padding:10px 18px;">Şimdi Dinle</button>
       <button type="button" class="btn-primary" onclick="closeVoiceLive()" style="padding:10px 24px; background:rgba(248,113,113,0.22); color:#fecaca; border:1px solid rgba(248,113,113,0.45);">Bitir</button>
     </div>
   </div>
@@ -1518,6 +1616,19 @@
       outBox.textContent = pyodideReadyPromise ? 'Python çalıştırılıyor...' : 'Python motoru (Pyodide) ilk kez yükleniyor (~3-5 sn)...';
       try {
         const py = await loadPyodideEngine();
+        // Auto-load imported scientific packages (numpy, scipy, pandas, sympy, etc.)
+        if (/^\s*(import|from)\s+(numpy|pandas|scipy|sympy|matplotlib|micropip)/m.test(code)) {
+          outBox.textContent = 'Bilimsel Python paketleri hazırlanıyor...';
+          try { await py.loadPackagesFromImports(code); } catch (_) {}
+        }
+        // Mount active Document Library text/CSV/JSON files into Pyodide virtual filesystem
+        try {
+          for (const doc of (state.library || []).slice(0, 6)) {
+            if (!doc || doc.enabled === false || !doc.name || !Array.isArray(doc.chunks)) continue;
+            const safeName = doc.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            py.FS.writeFile(safeName, doc.chunks.join('\n'));
+          }
+        } catch (_) {}
         py.globals.set('_syn_code', code);
         const out = await py.runPythonAsync(`
 import sys, io, traceback
@@ -1532,10 +1643,153 @@ finally:
     sys.stdout, sys.stderr = _old_out, _old_err
 _buf.getvalue()
 `);
-        outBox.textContent = (out || '').trim() || '(Çıktı yok — Python başarıyla çalıştı)';
+        const finalOut = (out || '').trim() || '(Çıktı yok — Python başarıyla çalıştı)';
+        const isErr = /Traceback \(most recent call last\)|Error:/i.test(finalOut);
+        outBox.classList.toggle('is-err', isErr);
+        outBox.innerHTML = '';
+        const pre = document.createElement('pre');
+        pre.style.cssText = 'margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;';
+        pre.textContent = finalOut;
+        outBox.appendChild(pre);
+        const followBtn = document.createElement('button');
+        followBtn.type = 'button';
+        followBtn.className = 'gnp-btn ghost';
+        followBtn.style.marginTop = '8px';
+        followBtn.textContent = isErr ? '✦ Hatayı Synaphe ile Düzelt' : '✦ Sonucu Synaphe ile Yorumla';
+        followBtn.onclick = () => {
+          const box = document.getElementById('inputBox');
+          box.value = isErr
+            ? `Şu Python kodunu tarayıcıda çalıştırdım ve bu hatayı aldım, düzelt:\n\`\`\`\n${finalOut.slice(0, 1200)}\n\`\`\``
+            : `Python çalıştırma çıktısı şöyle geldi, bunu kısaca yorumla ve bir sonraki adımı öner:\n\`\`\`\n${finalOut.slice(0, 1200)}\n\`\`\``;
+          box.focus();
+        };
+        outBox.appendChild(followBtn);
       } catch (err) {
         outBox.classList.add('is-err');
         outBox.textContent = String(err);
+      }
+    }
+
+    // =========================================================================
+    // 1-CLICK REAL DOCUMENT EXPORTS (PDF / WORD .DOC / EXCEL .XLS / PPTX)
+    // =========================================================================
+    function toggleMsgExportMenu(btn, ev) {
+      if (ev) ev.stopPropagation();
+      const wrap = btn.closest('.export-dd-wrap');
+      const wasOpen = wrap?.classList.contains('open');
+      document.querySelectorAll('.export-dd-wrap.open').forEach(w => w.classList.remove('open'));
+      if (wrap && !wasOpen) wrap.classList.add('open');
+    }
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.export-dd-wrap.open').forEach(w => w.classList.remove('open'));
+    });
+
+    let pptxLibPromise = null;
+    function loadPptxGen() {
+      if (window.PptxGenJS) return Promise.resolve(window.PptxGenJS);
+      if (pptxLibPromise) return pptxLibPromise;
+      pptxLibPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+        s.onload = () => window.PptxGenJS ? resolve(window.PptxGenJS) : reject(new Error('PptxGenJS yok'));
+        s.onerror = () => reject(new Error('PptxGenJS yüklenemedi'));
+        document.head.appendChild(s);
+      });
+      return pptxLibPromise;
+    }
+
+    async function exportMessageAs(idx, fmt) {
+      document.querySelectorAll('.export-dd-wrap.open').forEach(w => w.classList.remove('open'));
+      const sess = getActiveSession();
+      const msg = sess.messages[idx];
+      if (!msg || !msg.text) return;
+      const title = (sess.title || 'Synaphe Belgesi').replace(/[\\/:*?"<>|]/g, '').slice(0, 48);
+      const renderedHtml = renderMarkdown(msg.text);
+
+      if (fmt === 'pdf') {
+        const w = window.open('', '_blank');
+        if (!w) return;
+        w.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${escapeHtml(title)} — Synaphe</title><style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:780px;margin:34px auto;padding:0 22px;color:#0f172a;line-height:1.65;}h1{border-bottom:2px solid #d97706;padding-bottom:10px;font-size:22px;}h3,h4{color:#92400e;margin-top:20px;}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;}th,td{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;}th{background:#fef3c7;}pre{background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:8px;overflow:auto;font-size:12px;}blockquote{border-left:3px solid #d97706;padding-left:12px;color:#475569;}</style></head><body><h1>${escapeHtml(title)}</h1>${renderedHtml}<p style="margin-top:28px;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px;">Synaphe AI tarafından oluşturuldu • ${new Date().toLocaleDateString('tr-TR')}</p></body></html>`);
+        w.document.close();
+        setTimeout(() => w.print(), 280);
+        return;
+      }
+
+      if (fmt === 'docx') {
+        const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#111827;line-height:1.55;}h1{color:#92400e;border-bottom:1.5pt solid #d97706;padding-bottom:6pt;}h3,h4{color:#b45309;}table{border-collapse:collapse;width:100%;margin:10pt 0;}th,td{border:1pt solid #cbd5e1;padding:5pt 8pt;}th{background:#fef3c7;}</style></head><body><h1>${escapeHtml(title)}</h1>${renderedHtml}</body></html>`;
+        const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${title || 'synaphe'}.doc`;
+        a.click();
+        return;
+      }
+
+      if (fmt === 'xlsx') {
+        // Extract Markdown tables if present, otherwise export lines/sections as structured rows
+        const tableMatches = [...msg.text.matchAll(/(\|.+\|\n\|[\s:|-]+\|\n(?:\|.+\|(?:\n|$))+)/g)];
+        let tableHtml = '';
+        if (tableMatches.length) {
+          tableMatches.forEach((tm) => {
+            const rows = tm[1].trim().split('\n').map(r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+            tableHtml += '<table><tr>' + rows[0].map(c => `<th style="background:#fef3c7;font-weight:bold;">${escapeHtml(c)}</th>`).join('') + '</tr>';
+            rows.slice(2).forEach(r => {
+              tableHtml += '<tr>' + r.map(c => `<td>${escapeHtml(c)}</td>`).join('') + '</tr>';
+            });
+            tableHtml += '</table><br/>';
+          });
+        } else {
+          const lines = msg.text.split('\n').map(l => l.trim()).filter(Boolean);
+          tableHtml = '<table><tr><th style="background:#fef3c7;">Satır</th><th style="background:#fef3c7;">İçerik</th></tr>' +
+            lines.map((l, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(l.replace(/^[-*#\d.]+\s*/, ''))}</td></tr>`).join('') + '</table>';
+        }
+        const xlsHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>${tableHtml}</body></html>`;
+        const blob = new Blob(['\ufeff', xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${title || 'synaphe_tablo'}.xls`;
+        a.click();
+        return;
+      }
+
+      if (fmt === 'pptx') {
+        try {
+          const PptxGenJS = await loadPptxGen();
+          const pptx = new PptxGenJS();
+          pptx.layout = 'LAYOUT_16x9';
+          pptx.author = 'Synaphe AI';
+          pptx.title = title;
+
+          // Cover slide (Obsidian + Synaphe Gold)
+          const cover = pptx.addSlide();
+          cover.background = { color: '07090F' };
+          cover.addText(title, { x: 0.7, y: 1.9, w: 8.6, h: 1.4, fontSize: 32, bold: true, color: 'FBBF24' });
+          cover.addText('Synaphe AI — Otomatik Sunum', { x: 0.7, y: 3.4, w: 8.6, h: 0.5, fontSize: 14, color: '94A3B8' });
+
+          // Split markdown by headings into slides
+          const sections = msg.text.split(/\n(?=#{1,3}\s+)/).map(s => s.trim()).filter(Boolean);
+          const slideChunks = sections.length > 1 ? sections : msg.text.split(/\n\n+/).filter(Boolean);
+          slideChunks.slice(0, 14).forEach((sec, si) => {
+            const lines = sec.split('\n').map(l => l.trim()).filter(Boolean);
+            const heading = lines[0].replace(/^#{1,4}\s*/, '').replace(/\*\*/g, '').slice(0, 80);
+            const bullets = lines.slice(1)
+              .filter(l => !l.startsWith('```') && !/^\|[\s:|-]+\|$/.test(l))
+              .map(l => l.replace(/^[-*•\d.]+\s*/, '').replace(/\*\*/g, '').slice(0, 180))
+              .filter(Boolean)
+              .slice(0, 7);
+            const sl = pptx.addSlide();
+            sl.background = { color: '0B0E17' };
+            sl.addText(heading || `Slayt ${si + 2}`, { x: 0.6, y: 0.45, w: 8.8, h: 0.7, fontSize: 22, bold: true, color: 'FBBF24' });
+            const bodyText = bullets.length ? bullets.map(b => ({ text: b, options: { bullet: true, breakLine: true } })) : [{ text: sec.replace(/\*\*/g, '').slice(0, 500) }];
+            sl.addText(bodyText, { x: 0.65, y: 1.35, w: 8.7, h: 3.8, fontSize: 14, color: 'E2E8F0', valign: 'top', paraSpaceAfter: 8 });
+            sl.addText(`Synaphe • ${si + 2}`, { x: 8.2, y: 5.2, w: 1.4, h: 0.3, fontSize: 9, color: '64748B', align: 'right' });
+          });
+
+          await pptx.writeFile({ fileName: `${title || 'synaphe_sunum'}.pptx` });
+        } catch (err) {
+          alert('Sunum oluşturulamadı, PDF olarak indiriliyor.');
+          exportMessageAs(idx, 'pdf');
+        }
       }
     }
 
@@ -1678,18 +1932,111 @@ _buf.getvalue()
         }
       } catch (_) {}
     }
+    let dailyBriefDismissed = false;
+    function dismissDailyBrief() {
+      dailyBriefDismissed = true;
+      document.getElementById('dailyBriefCard')?.classList.remove('has-brief');
+    }
     function renderDailyBrief() {
       const card = document.getElementById('dailyBriefCard');
       const txt = document.getElementById('dailyBriefText');
       if (!card || !txt) return;
-      const items = state.facts.filter(f => f.status === 'active' && ['plan', 'hedef', 'gelecek_konum', 'proje', 'sınav_notu'].includes(f.relation));
-      if (!items.length) {
+      if (dailyBriefDismissed) { card.classList.remove('has-brief'); return; }
+      const sess = getActiveSession();
+      const items = state.facts.filter(f => f.status === 'active' && ['plan', 'hedef', 'gelecek_konum', 'proje', 'sınav_notu', 'toplantı', 'etkinlik'].includes(f.relation));
+      if (!items.length || sess.messages.length > 0) {
         card.classList.remove('has-brief');
         return;
       }
+      const hr = new Date().getHours();
+      const greet = hr < 11 ? 'Günaydın' : (hr < 18 ? 'İyi günler' : (hr < 22 ? 'İyi akşamlar' : 'İyi geceler'));
+      const firstName = (authUser?.name || profile.name || '').split(' ')[0];
       const summary = items.slice(0, 3).map(f => `${escapeHtml(f.relation)}: <strong>${escapeHtml(f.value)}</strong>`).join(' • ');
-      txt.innerHTML = `<strong>Eidetis Özeti:</strong> ${summary}`;
+      txt.innerHTML = `<strong>${greet}${firstName ? ' ' + escapeHtml(firstName) : ''} — Günlük Brifing:</strong> ${summary}`;
       card.classList.add('has-brief');
+    }
+
+    // Live Camera & Screen Vision Capture
+    let activeCameraStream = null;
+    function toggleAttachMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const w = document.getElementById('attachMenuWrap');
+      const wasOpen = w?.classList.contains('open');
+      document.querySelectorAll('.export-dd-wrap.open').forEach(x => x.classList.remove('open'));
+      if (w && !wasOpen) w.classList.add('open');
+    }
+    function closeAttachMenu() {
+      document.getElementById('attachMenuWrap')?.classList.remove('open');
+    }
+    async function openCameraCapture() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        alert('Tarayıcınız canlı kamera erişimini desteklemiyor.');
+        return;
+      }
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        const vid = document.getElementById('cameraVideo');
+        if (vid) vid.srcObject = activeCameraStream;
+        document.getElementById('cameraModal')?.classList.add('open');
+      } catch (_) {
+        alert('Kamera izni alınamadı.');
+      }
+    }
+    function closeCameraCapture() {
+      if (activeCameraStream) {
+        activeCameraStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+        activeCameraStream = null;
+      }
+      const vid = document.getElementById('cameraVideo');
+      if (vid) vid.srcObject = null;
+      document.getElementById('cameraModal')?.classList.remove('open');
+    }
+    function snapCameraFrame() {
+      const vid = document.getElementById('cameraVideo');
+      if (!vid || !vid.videoWidth) return;
+      const cv = document.createElement('canvas');
+      const maxW = 1280;
+      const scale = Math.min(1, maxW / vid.videoWidth);
+      cv.width = Math.round(vid.videoWidth * scale);
+      cv.height = Math.round(vid.videoHeight * scale);
+      cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
+      const dataUrl = cv.toDataURL('image/jpeg', 0.86);
+      pendingAttachments.push({ name: `kamera_${Date.now().toString().slice(-4)}.jpg`, mimeType: 'image/jpeg', data: dataUrl });
+      renderAttachments();
+      closeCameraCapture();
+      const box = document.getElementById('inputBox');
+      if (box && !box.value.trim()) box.value = 'Bu fotoğraftakini incele ve detaylıca açıkla.';
+      box?.focus();
+    }
+    async function captureScreenSnapshot() {
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        alert('Bu tarayıcıda ekran yakalama desteklenmiyor.');
+        return;
+      }
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' }, audio: false });
+        const vid = document.createElement('video');
+        vid.srcObject = stream;
+        vid.muted = true;
+        await vid.play();
+        await new Promise(r => setTimeout(r, 220));
+        const cv = document.createElement('canvas');
+        const maxW = 1440;
+        const scale = Math.min(1, maxW / (vid.videoWidth || 1280));
+        cv.width = Math.round((vid.videoWidth || 1280) * scale);
+        cv.height = Math.round((vid.videoHeight || 720) * scale);
+        cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
+        const dataUrl = cv.toDataURL('image/jpeg', 0.86);
+        stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+        pendingAttachments.push({ name: `ekran_${Date.now().toString().slice(-4)}.jpg`, mimeType: 'image/jpeg', data: dataUrl });
+        renderAttachments();
+        const box = document.getElementById('inputBox');
+        if (box && !box.value.trim()) box.value = 'Ekranımdaki bu görüntüyü incele ve yardımcı ol.';
+        box?.focus();
+      } catch (_) {
+        if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      }
     }
 
     function renderAttachments() {
@@ -1836,17 +2183,53 @@ _buf.getvalue()
       return Math.max(0.05, Math.min(1.0, r));
     }
 
+    let lastContradictionInfo = null;
+    function showContradictionBanner(oldFact, newFact) {
+      const el = document.getElementById('contradictionBanner');
+      if (!el || !oldFact || !newFact) return;
+      lastContradictionInfo = { oldId: oldFact.id, newId: newFact.id };
+      el.innerHTML = `
+        <span>⚡ <strong>Bellek Çelişkisi Çözüldü:</strong> <code>${escapeHtml(newFact.relation)}</code> "${escapeHtml(oldFact.value)}" arşivlendi → <strong>"${escapeHtml(newFact.value)}"</strong> aktif oldu.</span>
+        <div style="display:inline-flex;gap:6px;">
+          <button type="button" class="gnp-btn ghost" onclick="resolveContradictionChoice('undo')">Geri Al</button>
+          <button type="button" class="gnp-btn ghost" onclick="resolveContradictionChoice('keep_both')">İkisini de Tut</button>
+          <button type="button" class="gnp-btn" onclick="resolveContradictionChoice('ok')">Tamam</button>
+        </div>`;
+      el.classList.add('open');
+    }
+    function resolveContradictionChoice(action) {
+      const el = document.getElementById('contradictionBanner');
+      if (el) el.classList.remove('open');
+      if (!lastContradictionInfo) return;
+      const { oldId, newId } = lastContradictionInfo;
+      lastContradictionInfo = null;
+      if (action === 'undo') {
+        const oldF = state.facts.find(f => f.id === oldId);
+        if (oldF) oldF.status = 'active';
+        state.facts = state.facts.filter(f => f.id !== newId);
+        gSimSig = '';
+        persist(); renderAll();
+      } else if (action === 'keep_both') {
+        const oldF = state.facts.find(f => f.id === oldId);
+        if (oldF) oldF.status = 'active';
+        gSimSig = '';
+        persist(); renderAll();
+      }
+    }
+
     function upsertFact(relation, value, detail = '') {
       const cleanVal = value.trim();
       if (!cleanVal) return null;
-      const singular = ['isim', 'konum', 'gelecek_konum', 'sevgilisi'];
+      const singular = ['isim', 'konum', 'gelecek_konum', 'sevgilisi', 'iş', 'okul', 'bölüm'];
       let conflictResolved = false;
+      let archivedOldFact = null;
 
       if (singular.includes(relation)) {
         state.facts.forEach(f => {
           if (f.relation === relation && f.status === 'active' && trLower(f.value) !== trLower(cleanVal)) {
             f.status = 'archived';
             conflictResolved = true;
+            archivedOldFact = f;
           }
         });
       }
@@ -1872,6 +2255,9 @@ _buf.getvalue()
       };
       state.facts.unshift(fact);
       if (relation === 'isim' && !profile.name) profile.name = cleanVal;
+      if (conflictResolved && archivedOldFact) {
+        showContradictionBanner(archivedOldFact, fact);
+      }
       return { fact, conflictResolved, isNew: true };
     }
 
@@ -1928,34 +2314,49 @@ _buf.getvalue()
       const lib = retrieveLibraryContext(queryText);
       if (!activeAll.length && !archivedAll.length && !lib.context) return 'Henüz kayıtlı bilgi yok.';
 
-      // ACT-R + Wixted-Ebbinghaus + Hebbian LTP + 2-Hop Associative Spread
+      // ACT-R + Wixted-Ebbinghaus + Hebbian LTP + 3-Hop Associative Spread
       const qWords = trLower(String(queryText || '')).replace(/[^a-z0-9ğüşıöç\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
       const coreRels = new Set(['isim', 'konum', 'gelecek_konum']);
-      const seedTokens = new Set(qWords);
+      const hop1Tokens = new Set(qWords);
+      const hop2Tokens = new Set();
       // 1st hop seed entities
       activeAll.forEach(f => {
         const hay = trLower(`${f.relation} ${f.value} ${f.detail || ''}`);
         if (qWords.some(w => hay.includes(w))) {
-          trLower(f.value).split(/\s+/).filter(t => t.length >= 3).forEach(t => seedTokens.add(t));
-          seedTokens.add(f.relation);
+          trLower(f.value).split(/\s+/).filter(t => t.length >= 3).forEach(t => hop1Tokens.add(t));
+          hop1Tokens.add(f.relation);
         }
       });
-      // 2nd hop associative activation score
-      const scoredActive = activeAll.map(f => {
+      // 2nd hop expansion -> fuels 3rd hop spread
+      activeAll.forEach(f => {
+        const hay = trLower(`${f.relation} ${f.value} ${f.detail || ''}`);
+        for (const t of hop1Tokens) {
+          if (!qWords.includes(t) && hay.includes(t)) {
+            trLower(f.value).split(/\s+/).filter(w => w.length >= 3).forEach(w => hop2Tokens.add(w));
+            hop2Tokens.add(f.relation);
+            break;
+          }
+        }
+      });
+      // 3-hop associative activation score
+      const scoredMeta = activeAll.map(f => {
         const str = f.strength || computeHebbianStrength(f.accessCount || 1);
         const ret = computeWixtedRetention(f.updatedAt || Date.now(), str);
         const hay = trLower(`${f.relation} ${f.value} ${f.detail || ''}`);
-        let hop1 = 0, hop2 = 0;
+        let hop1 = 0, hop2 = 0, hop3 = 0;
         for (const w of qWords) if (hay.includes(w)) hop1 += 1.6;
-        for (const t of seedTokens) if (!qWords.includes(t) && hay.includes(t)) hop2 += 0.65;
-        const score = (coreRels.has(f.relation) ? 10 : 0) + ret * (1 + 0.35 * str) + hop1 + hop2;
-        return { fact: f, score };
-      }).sort((a, b) => b.score - a.score).slice(0, 18).map(x => x.fact);
+        for (const t of hop1Tokens) if (!qWords.includes(t) && hay.includes(t)) hop2 += 0.72;
+        for (const t of hop2Tokens) if (!hop1Tokens.has(t) && hay.includes(t)) hop3 += 0.34;
+        const score = (coreRels.has(f.relation) ? 10 : 0) + ret * (1 + 0.35 * str) + hop1 + hop2 + hop3;
+        return { fact: f, score, activated: (hop1 + hop2 + hop3) > 0 };
+      }).sort((a, b) => b.score - a.score);
+      const scoredActive = scoredMeta.slice(0, 18).map(x => x.fact);
+      window._lastReasoningIds = scoredMeta.filter(x => x.activated).slice(0, 8).map(x => x.fact.id);
 
       const somatic = computeSomaticSummary(activeAll);
       const lines = [];
       if (scoredActive.length) {
-        lines.push(`AKTİF BİLGİLER (ACT-R 2-HOP & WIXTED-EBBINGHAUS | SOMATİK DURUM: ${somatic.label}, V=${somatic.valence}):`);
+        lines.push(`AKTİF BİLGİLER (ACT-R 3-HOP & WIXTED-EBBINGHAUS | SOMATİK DURUM: ${somatic.label}, V=${somatic.valence}):`);
         scoredActive.forEach(f => lines.push(`- ${f.relation}: ${f.value}${f.detail ? ' (' + f.detail + ')' : ''}`));
       }
       if (archivedAll.length) {
@@ -2140,18 +2541,35 @@ _buf.getvalue()
           if (m.thoughtSummary) {
             thoughtHtml = `<details class="thought-box"><summary>✦ Düşünce Süreci</summary><div class="thought-content">${escapeHtml(m.thoughtSummary)}</div></details>`;
           }
+          let agentStepsHtml = '';
+          if (Array.isArray(m.agentSteps) && m.agentSteps.length) {
+            agentStepsHtml = `<details class="agent-steps-box"><summary>⚡ Ajan Adımları (${m.agentSteps.length})</summary><div class="agent-step-list">${m.agentSteps.map(st => `<div class="agent-step-row"><span class="agent-step-check">✓</span><span>${escapeHtml(st)}</span></div>`).join('')}</div></details>`;
+          }
+          let councilHtml = '';
+          if (Array.isArray(m.council) && m.council.length) {
+            councilHtml = `<details class="council-box"><summary>✦ Uzman Konseyi Tartışması (${m.council.length} Perspektif)</summary><div class="council-grid">${m.council.map(c => `<div class="council-card"><div class="council-role">${escapeHtml(c.role)}</div><div class="council-txt">${escapeHtml(c.verdict)}</div></div>`).join('')}</div></details>`;
+          }
+          let reasoningBtnHtml = '';
+          if (Array.isArray(m.reasoningIds) && m.reasoningIds.length) {
+            const idsJson = escapeHtml(JSON.stringify(m.reasoningIds));
+            reasoningBtnHtml = `<div style="margin-top:8px;"><button type="button" class="reasoning-jump-btn" onclick="inspectReasoningInGraph(${idsJson})">⚡ ${m.reasoningIds.length} bellek düğümüyle çıkarım yapıldı — Ağda Gör</button></div>`;
+          }
           const isImageMsg = Boolean(m.imageUrl);
           const showCanvasBtn = !isImageMsg && (String(m.text || '').length > 320 || String(m.text || '').includes('```'));
+          const exportDdHtml = !isImageMsg
+            ? `<div class="export-dd-wrap"><button type="button" class="msg-copy-btn" onclick="toggleMsgExportMenu(this, event)">Dışa Aktar ▾</button><div class="export-dd-menu"><button type="button" class="export-dd-item" onclick="exportMessageAs(${idx},'pdf')"><span>PDF Belgesi</span><span>.pdf</span></button><button type="button" class="export-dd-item" onclick="exportMessageAs(${idx},'docx')"><span>Word Belgesi</span><span>.doc</span></button><button type="button" class="export-dd-item" onclick="exportMessageAs(${idx},'xlsx')"><span>Excel Tablosu</span><span>.xls</span></button><button type="button" class="export-dd-item" onclick="exportMessageAs(${idx},'pptx')"><span>Sunum</span><span>.pptx</span></button></div></div>`
+            : '';
           const actionsHtml = isImageMsg
             ? `<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button>`
-            : `${showCanvasBtn ? `<button type="button" class="msg-copy-btn" onclick="openCanvasFromMessage(${idx})">Canvas</button>` : ''}<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button><button type="button" class="msg-copy-btn" onclick="speakText(this.dataset.raw)">Dinle</button><button type="button" class="msg-copy-btn" onclick="copyMessageText(this)">Kopyala</button>`;
-          el.innerHTML = `<div class="bubble"><div class="ai-meta"><span class="ai-meta-left"><span class="ai-dots-mark" aria-hidden="true"><span></span><span></span><span></span></span></span><div style="display:inline-flex; gap:6px; flex-wrap:wrap;">${actionsHtml}</div></div>${thoughtHtml}<div class="msg-body">${renderMarkdown(m.text)}</div>${imgHtml}${sourcesHtml}${traceHtml}</div>`;
+            : `${showCanvasBtn ? `<button type="button" class="msg-copy-btn" onclick="openCanvasFromMessage(${idx})">Canvas</button>` : ''}${exportDdHtml}<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button><button type="button" class="msg-copy-btn" onclick="speakText(this.dataset.raw)">Dinle</button><button type="button" class="msg-copy-btn" onclick="copyMessageText(this)">Kopyala</button>`;
+          el.innerHTML = `<div class="bubble"><div class="ai-meta"><span class="ai-meta-left"><span class="ai-dots-mark" aria-hidden="true"><span></span><span></span><span></span></span></span><div style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">${actionsHtml}</div></div>${agentStepsHtml}${councilHtml}${thoughtHtml}<div class="msg-body">${renderMarkdown(m.text)}</div>${imgHtml}${sourcesHtml}${reasoningBtnHtml}${traceHtml}</div>`;
           el.querySelectorAll('.msg-copy-btn').forEach(b => { b.dataset.raw = m.text; });
         } else {
           el.innerHTML = `<div class="bubble">${escapeHtml(m.text)}</div><div class="user-msg-actions"><button type="button" class="msg-copy-btn" onclick="editMessageAt(${idx})">Düzenle</button></div>`;
         }
         box.appendChild(el);
       });
+      hydrateRichWidgets(box);
       box.scrollTop = box.scrollHeight;
     }
 
@@ -2218,6 +2636,36 @@ _buf.getvalue()
     let gPanning = false, gDragNode = null, gSelectedNodeId = null, gHoverNodeId = null, gNodeFormMode = null;
     let gLastPtrX = 0, gLastPtrY = 0, gPtrDownX = 0, gPtrDownY = 0;
     let gSimNodes = [], gSimEdges = [], gSimSig = '', gSimRaf = null;
+    let gReasoningNodeIds = new Set(), gPulseEndAt = 0, gPulseRaf = null;
+
+    function triggerSpiderwebReasoningPulse(ids = []) {
+      const valid = (Array.isArray(ids) ? ids : []).filter(Boolean);
+      if (!valid.length) return;
+      gReasoningNodeIds = new Set(['root_user', ...valid]);
+      gPulseEndAt = Date.now() + 8500;
+      if (gPulseRaf) cancelAnimationFrame(gPulseRaf);
+      const loop = () => {
+        if (Date.now() > gPulseEndAt) {
+          gReasoningNodeIds.clear();
+          gPulseRaf = null;
+          if (graphDimMode === '2d') renderGraph2DFrame();
+          return;
+        }
+        if (graphDimMode === '2d') renderGraph2DFrame();
+        gPulseRaf = requestAnimationFrame(loop);
+      };
+      gPulseRaf = requestAnimationFrame(loop);
+    }
+
+    function inspectReasoningInGraph(ids = []) {
+      if (currentViewMode === 'chat') {
+        setViewMode(window.innerWidth >= 960 ? 'split' : 'memory');
+      }
+      setTimeout(() => {
+        rebuildGraphTopology();
+        triggerSpiderwebReasoningPulse(ids);
+      }, 90);
+    }
 
     function updateMemoryDrawerLabel() {
       const gp = document.getElementById('graphPanel');
@@ -2859,14 +3307,29 @@ _buf.getvalue()
         });
       }
 
-      // 1. Draw spiderweb directed arrows
+      // 1. Draw spiderweb directed arrows (with animated reasoning energy pulse when active!)
+      const pulseNow = Date.now();
+      const pulseActive = gReasoningNodeIds.size > 1 && pulseNow < gPulseEndAt;
+      const pulseT = ((pulseNow % 1400) / 1400);
       gSimEdges.forEach(e => {
         const a = nodeMap.get(e.from), b = nodeMap.get(e.to);
         if (!a || !b) return;
         const inEgo = !gSelectedNodeId || (egoSet.has(a.id) && egoSet.has(b.id));
+        const isReasoningEdge = pulseActive && gReasoningNodeIds.has(a.id) && gReasoningNodeIds.has(b.id);
         ctx.save();
-        ctx.globalAlpha = inEgo ? 1.0 : 0.14;
-        drawGraphArrowEdge(ctx, a, b, e, gCamZoom >= 0.72);
+        ctx.globalAlpha = inEgo ? (pulseActive && !isReasoningEdge ? 0.28 : 1.0) : 0.14;
+        drawGraphArrowEdge(ctx, a, b, isReasoningEdge ? { ...e, color: '#fbbf24' } : e, gCamZoom >= 0.72);
+        if (isReasoningEdge) {
+          const px = a.x + (b.x - a.x) * pulseT;
+          const py = a.y + (b.y - a.y) * pulseT;
+          ctx.beginPath();
+          ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#fef9c3';
+          ctx.shadowColor = '#fbbf24';
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
         ctx.restore();
       });
 
@@ -2876,8 +3339,19 @@ _buf.getvalue()
         const inEgo = !gSelectedNodeId || egoSet.has(n.id);
         const isSel = n.id === gSelectedNodeId;
         const isHov = n.id === gHoverNodeId;
+        const isReasoningNode = pulseActive && gReasoningNodeIds.has(n.id);
         ctx.save();
-        ctx.globalAlpha = inEgo ? 1.0 : 0.2;
+        ctx.globalAlpha = inEgo ? (pulseActive && !isReasoningNode ? 0.34 : 1.0) : 0.2;
+
+        // Animated pulsing reasoning ring
+        if (isReasoningNode) {
+          const ringR = n.r + 5 + Math.sin(pulseNow * 0.009) * 3.5;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, ringR, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
 
         // Subtle luminous halo for root, selected, or hovered node
         if (n.kind === 'center' || isSel || isHov) {
@@ -3159,6 +3633,8 @@ _buf.getvalue()
               let finalUsedDeep = false;
               let finalUsedResearch = false;
               let finalThoughtSummary = '';
+              let finalCouncil = [];
+              let finalAgentSteps = [];
 
               const renderLiveStream = () => {
                 let html = '';
@@ -3205,6 +3681,8 @@ _buf.getvalue()
                       if (ev.usedDeep) finalUsedDeep = true;
                       if (ev.usedDeepResearch) finalUsedResearch = true;
                       if (ev.thoughtSummary) finalThoughtSummary = String(ev.thoughtSummary);
+                      if (Array.isArray(ev.council)) finalCouncil = ev.council;
+                      if (Array.isArray(ev.agentSteps)) finalAgentSteps = ev.agentSteps;
                     }
                   } catch (_) {}
                 }
@@ -3212,6 +3690,7 @@ _buf.getvalue()
 
               if (accText.trim() || finalImagePrompt) {
                 const traces = [];
+                if (finalCouncil.length) traces.push('✦ Uzman Konseyi (3 Perspektif)');
                 if (finalUsedResearch) traces.push('✦ Derin Araştırma');
                 else if (finalUsedDeep) traces.push('✦ Derin Düşünme');
                 if (libHit.matchedDocs.length) traces.push(`✦ Kütüphane: ${libHit.matchedDocs[0]}`);
@@ -3249,16 +3728,21 @@ _buf.getvalue()
 
                 liveEl.remove();
                 const finalText = accText.trim() || (autoImageUrl ? 'Görselin hazır.' : 'Yanıt durduruldu.');
+                const usedReasoningIds = Array.isArray(window._lastReasoningIds) ? [...window._lastReasoningIds] : [];
                 sess.messages.push({
                   role: 'ai',
                   text: finalText,
                   thoughtSummary: finalThoughtSummary || accThought.trim().slice(0, 3500),
+                  council: finalCouncil,
+                  agentSteps: finalAgentSteps,
+                  reasoningIds: usedReasoningIds,
                   imageUrl: autoImageUrl,
                   fallbackUrl: autoFallbackUrl,
                   traces,
                   sources: finalSources
                 });
                 persist(); renderAll();
+                if (usedReasoningIds.length) triggerSpiderwebReasoningPulse(usedReasoningIds);
                 // Auto-open interactive HTML artifacts in Live Canvas on desktop (Claude Artifacts style)
                 const autoHtml = finalText.match(/```(?:html|svg)\n?([\s\S]*?)```/i);
                 if (autoHtml && autoHtml[1].trim().length > 180 && window.innerWidth >= 1080) {
@@ -3705,11 +4189,24 @@ _buf.getvalue()
 
     function renderMarkdown(str) {
       const codeBlocks = [];
+      const mathBlocks = [];
       let s = escapeHtml(str);
-      // Extract fenced code blocks first so inner markdown isn't touched
+      // 1. Extract fenced code blocks first so inner markdown/math isn't touched
       s = s.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
         const idx = codeBlocks.length;
         const cleanLang = (lang || '').toLowerCase();
+        const rawDecoded = code.trim()
+          .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+        if (cleanLang === 'mermaid') {
+          const encoded = encodeURIComponent(rawDecoded);
+          codeBlocks.push(`<div class="mermaid-wrap"><div class="mermaid-head"><span>✦ Diyagram (Mermaid)</span><div style="display:flex;gap:6px;"><button type="button" class="code-copy-mini" onclick="downloadMermaidSvg(this)">SVG İndir</button></div></div><div class="mermaid-render" data-mermaid="${encoded}"><span style="font-size:11.5px;color:var(--text-faint);">Diyagram çiziliyor...</span></div></div>`);
+          return `@@CODEBLOCK_${idx}@@`;
+        }
+        if (cleanLang === 'chart') {
+          const encoded = encodeURIComponent(rawDecoded);
+          codeBlocks.push(`<div class="chart-wrap"><div class="chart-head"><span>✦ İnteraktif Grafik</span><button type="button" class="code-copy-mini" onclick="downloadChartPng(this)">PNG İndir</button></div><div class="chart-canvas-box"><canvas class="syn-chart-canvas" data-chart="${encoded}"></canvas></div></div>`);
+          return `@@CODEBLOCK_${idx}@@`;
+        }
         const label = lang ? `<span class="code-lang">${lang}</span>` : '';
         const isHtml = cleanLang === 'html' || cleanLang === 'svg' || code.trim().startsWith('&lt;!DOCTYPE') || code.trim().startsWith('&lt;html');
         const isJs = cleanLang === 'js' || cleanLang === 'javascript';
@@ -3720,6 +4217,38 @@ _buf.getvalue()
           : (isPy ? `<button type="button" class="code-preview-mini" onclick="runPythonSandbox(this)">▶ Python Çalıştır</button>` : '');
         codeBlocks.push(`<div class="code-box-wrap">${label}<div class="code-actions">${previewBtn}${runBtn}<button type="button" class="code-copy-mini" onclick="openCanvasFromCodeBlock(this,'${cleanLang}')">Canvas</button><button type="button" class="code-copy-mini" onclick="downloadCodeBlock(this,'${cleanLang}')">İndir</button><button type="button" class="code-copy-mini" onclick="copyCodeBlock(this)">Kopyala</button></div><pre><code>${code.trim()}</code></pre></div>`);
         return `@@CODEBLOCK_${idx}@@`;
+      });
+      // 2. Extract LaTeX math ($$...$$, \[...\], $...$, \(...\)) and render via KaTeX when available
+      const renderLatex = (tex, displayMode) => {
+        const cleanTex = tex.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim();
+        if (!cleanTex) return '';
+        try {
+          if (window.katex && typeof window.katex.renderToString === 'function') {
+            return window.katex.renderToString(cleanTex, { displayMode, throwOnError: false, strict: false });
+          }
+        } catch (_) {}
+        return displayMode ? `<div class="code-box-wrap"><pre><code>${escapeHtml(cleanTex)}</code></pre></div>` : `<code>${escapeHtml(cleanTex)}</code>`;
+      };
+      s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push(renderLatex(tex, true));
+        return `@@MATHBLOCK_${idx}@@`;
+      });
+      s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push(renderLatex(tex, true));
+        return `@@MATHBLOCK_${idx}@@`;
+      });
+      s = s.replace(/\\\((.+?)\\\)/g, (_, tex) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push(renderLatex(tex, false));
+        return `@@MATHBLOCK_${idx}@@`;
+      });
+      s = s.replace(/(^|[^\\$])\$([^\n$]{1,180}?)\$(?!\d)/g, (m, pre, tex) => {
+        if (/^\s*[\d.,]+\s*$/.test(tex)) return m;
+        const idx = mathBlocks.length;
+        mathBlocks.push(renderLatex(tex, false));
+        return `${pre}@@MATHBLOCK_${idx}@@`;
       });
       // Markdown Tables (| h1 | h2 | \n | --- | --- | \n | c1 | c2 |)
       s = s.replace(/(?:^|\n)(\|.+\|\n\|[\s:|-]+\|\n(?:\|.+\|(?:\n|$))+)/g, (m, block) => {
@@ -3753,9 +4282,112 @@ _buf.getvalue()
         const items = block.trim().split('\n').map(l => `<li>${l.replace(/^[-•] /, '')}</li>`).join('');
         return `\n<ul>${items}</ul>\n`;
       });
-      // Restore code blocks
+      // Restore math & code blocks
+      mathBlocks.forEach((html, idx) => { s = s.replace(`@@MATHBLOCK_${idx}@@`, html); });
       codeBlocks.forEach((html, idx) => { s = s.replace(`@@CODEBLOCK_${idx}@@`, html); });
       return s;
+    }
+
+    let mermaidInitialized = false;
+    function hydrateRichWidgets(rootEl) {
+      if (!rootEl) return;
+      // 1. Hydrate Mermaid Diagrams
+      const mEls = rootEl.querySelectorAll('.mermaid-render[data-mermaid]:not([data-done="1"])');
+      if (mEls.length && window.mermaid) {
+        if (!mermaidInitialized) {
+          mermaidInitialized = true;
+          try {
+            window.mermaid.initialize({
+              startOnLoad: false,
+              theme: 'dark',
+              themeVariables: {
+                darkMode: true,
+                background: '#080a10',
+                primaryColor: '#1a1f2e',
+                primaryTextColor: '#f8fafc',
+                primaryBorderColor: '#fbbf24',
+                lineColor: '#3caea3',
+                secondaryColor: '#132625',
+                tertiaryColor: '#1e1912'
+              }
+            });
+          } catch (_) {}
+        }
+        mEls.forEach(async (el, i) => {
+          el.dataset.done = '1';
+          const code = decodeURIComponent(el.dataset.mermaid || '');
+          const uid = 'syn_mmd_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5);
+          try {
+            const { svg } = await window.mermaid.render(uid, code);
+            el.innerHTML = svg;
+          } catch (e) {
+            el.innerHTML = `<pre style="font-size:11.5px;color:#cbd5e1;white-space:pre-wrap;margin:0;">${escapeHtml(code)}</pre>`;
+          }
+        });
+      }
+      // 2. Hydrate Interactive Chart.js Graphs
+      const cEls = rootEl.querySelectorAll('canvas.syn-chart-canvas[data-chart]:not([data-done="1"])');
+      if (cEls.length && window.Chart) {
+        const butterflyColors = ['#fbbf24', '#3caea3', '#d97724', '#ead29c', '#2a7b76', '#eab308'];
+        cEls.forEach((cv) => {
+          cv.dataset.done = '1';
+          try {
+            const spec = JSON.parse(decodeURIComponent(cv.dataset.chart || '{}'));
+            const chartType = ['bar', 'line', 'doughnut', 'pie', 'radar', 'polarArea'].includes(spec.type) ? spec.type : 'bar';
+            const datasets = (spec.datasets || []).map((ds, di) => {
+              const col = butterflyColors[di % butterflyColors.length];
+              return {
+                label: ds.label || `Seri ${di + 1}`,
+                data: Array.isArray(ds.data) ? ds.data : [],
+                backgroundColor: (chartType === 'pie' || chartType === 'doughnut' || chartType === 'polarArea')
+                  ? butterflyColors.map(c => c + 'cc')
+                  : col + '88',
+                borderColor: col,
+                borderWidth: 2,
+                tension: 0.34,
+                borderRadius: chartType === 'bar' ? 6 : 0
+              };
+            });
+            new window.Chart(cv.getContext('2d'), {
+              type: chartType,
+              data: { labels: spec.labels || [], datasets },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+                  title: spec.title ? { display: true, text: spec.title, color: '#fbbf24', font: { size: 13, weight: '600' } } : { display: false }
+                },
+                scales: (chartType === 'bar' || chartType === 'line') ? {
+                  x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                  y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+                } : undefined
+              }
+            });
+          } catch (_) {
+            cv.parentElement.innerHTML = '<div style="font-size:12px;color:var(--text-faint);padding:12px;">Grafik verisi okunamadı.</div>';
+          }
+        });
+      }
+    }
+
+    function downloadMermaidSvg(btn) {
+      const svg = btn.closest('.mermaid-wrap')?.querySelector('svg');
+      if (!svg) return;
+      const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'synaphe_diyagram.svg';
+      a.click();
+    }
+
+    function downloadChartPng(btn) {
+      const cv = btn.closest('.chart-wrap')?.querySelector('canvas');
+      if (!cv) return;
+      const a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = 'synaphe_grafik.png';
+      a.click();
     }
 
     function escapeHtml(str) {
@@ -3772,7 +4404,7 @@ _buf.getvalue()
     });
     window.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewSession(); }
-      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeMobilePanels(); }
+      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeCameraCapture(); closeMobilePanels(); }
     });
     // Clipboard screenshot paste (Cmd+V / Ctrl+V) + Drag & Drop files
     document.addEventListener('paste', (e) => {
@@ -3948,41 +4580,71 @@ _buf.getvalue()
       document.getElementById('voiceLiveModal').classList.remove('open');
       document.getElementById('voiceOrb')?.classList.remove('speaking');
     }
+    function interruptVoiceAndListen() {
+      stopAllSpeech();
+      document.getElementById('voiceOrb')?.classList.remove('speaking');
+      restartVoiceLiveTurn();
+    }
     function restartVoiceLiveTurn() {
       if (!voiceLiveActive) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return;
-      if (voiceLiveRec) { try { voiceLiveRec.stop(); } catch (_) {} }
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (voiceLiveRec) { try { voiceLiveRec.abort(); } catch (_) {} }
+      stopAllSpeech();
       document.getElementById('voiceOrb')?.classList.remove('speaking');
       document.getElementById('voiceLiveStatus').textContent = 'Dinliyorum...';
 
       voiceLiveRec = new SR();
       voiceLiveRec.lang = 'tr-TR';
-      voiceLiveRec.interimResults = false;
+      voiceLiveRec.interimResults = true;
+      voiceLiveRec.continuous = false;
+      let handledFinal = false;
+
       voiceLiveRec.onresult = async (e) => {
-        const spoken = e.results[0][0].transcript.trim();
-        if (!spoken || !voiceLiveActive) return;
+        if (!voiceLiveActive || handledFinal) return;
+        let interim = '', finalTxt = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const chunk = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalTxt += chunk;
+          else interim += chunk;
+        }
+        if (interim) {
+          document.getElementById('voiceLiveCaption').textContent = `“${interim.trim()}…”`;
+        }
+        const spoken = finalTxt.trim();
+        if (!spoken) return;
+        handledFinal = true;
+        try { voiceLiveRec.stop(); } catch (_) {}
         document.getElementById('voiceLiveCaption').textContent = `“${spoken}”`;
         document.getElementById('voiceLiveStatus').textContent = 'Düşünüyor...';
         const sess = getActiveSession();
         sess.messages.push({ role: 'user', text: spoken });
         const reply = await generateReply(spoken, []);
         if (!voiceLiveActive) return;
-        sess.messages.push({ role: 'ai', text: reply.text, traces: reply.traces, sources: reply.sources || [] });
+        sess.messages.push({ role: 'ai', text: reply.text, traces: reply.traces, sources: reply.sources || [], council: reply.council || [] });
         persist(); renderAll();
         document.getElementById('voiceLiveCaption').textContent = reply.text.slice(0, 260) + (reply.text.length > 260 ? '…' : '');
-        document.getElementById('voiceLiveStatus').textContent = 'Konuşuyor...';
+        document.getElementById('voiceLiveStatus').textContent = 'Konuşuyor... (Sözü kesmek için kelebeğe bas)';
         document.getElementById('voiceOrb')?.classList.add('speaking');
         speakText(reply.text, () => {
           document.getElementById('voiceOrb')?.classList.remove('speaking');
-          if (voiceLiveActive) restartVoiceLiveTurn();
+          if (voiceLiveActive) setTimeout(() => restartVoiceLiveTurn(), 220);
         });
       };
-      voiceLiveRec.onerror = () => {
-        if (voiceLiveActive) document.getElementById('voiceLiveStatus').textContent = 'Ses alınamadı — Tekrar Dinle’ye bas';
+      voiceLiveRec.onerror = (ev) => {
+        if (!voiceLiveActive || handledFinal) return;
+        if (ev?.error === 'no-speech' || ev?.error === 'aborted') {
+          setTimeout(() => { if (voiceLiveActive && !handledFinal) restartVoiceLiveTurn(); }, 350);
+        } else {
+          document.getElementById('voiceLiveStatus').textContent = 'Ses alınamadı — Şimdi Dinle’ye bas';
+        }
       };
-      voiceLiveRec.start();
+      voiceLiveRec.onend = () => {
+        if (voiceLiveActive && !handledFinal && !document.getElementById('voiceOrb')?.classList.contains('speaking')) {
+          setTimeout(() => { if (voiceLiveActive && !handledFinal) restartVoiceLiveTurn(); }, 350);
+        }
+      };
+      try { voiceLiveRec.start(); } catch (_) {}
     }
 
     // =========================================================================
@@ -4063,6 +4725,7 @@ _buf.getvalue()
         mdv.innerHTML = canvasState.type === 'code'
           ? `<pre style="background:rgba(255,255,255,0.04);padding:16px;border-radius:12px;overflow:auto;"><code>${escapeHtml(canvasState.content)}</code></pre>`
           : renderMarkdown(canvasState.content);
+        hydrateRichWidgets(mdv);
       }
     }
     function openCanvasFromMessage(idx) {
