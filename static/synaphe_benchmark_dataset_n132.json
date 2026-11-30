@@ -1,0 +1,4278 @@
+{
+  "metadata": {
+    "name": "Synaphe-TR-132: Turkish Long-Term Cognitive Memory Benchmark",
+    "version": "1.0.0",
+    "license": "MIT",
+    "language": "tr",
+    "taxonomy_alignment": [
+      "LoCoMo (ACL 2024)",
+      "LongMemEval (ICLR 2025)"
+    ],
+    "author": "Mehmet Karabulut (Synaphe / Eidetis Cognitive Architecture)",
+    "total_scenarios": 132,
+    "query_scenarios": 132,
+    "cognitive_unit_tests": 0,
+    "distractor_documents_per_scenario": 50,
+    "distractor_triplets_per_scenario": 60,
+    "verified_results": {
+      "baseline_tfidf_rag_pct": null,
+      "synaphe_eidetis_pct": null,
+      "conflict_reduction_pct": null,
+      "multihop_gain_pct": null,
+      "mcnemar_p": null
+    }
+  },
+  "distractor_documents": [
+    "Deniz İzmir'de mimarlık ofisinde çalışıyor.",
+    "Kaan hafta sonları basketbol oynuyor.",
+    "Melis İspanyolca öğrenmek için kursa gidiyor.",
+    "Tolga elektrikli bisiklet ile işe gidip geliyor.",
+    "Ceren fotoğrafçılık kulübüne üye oldu.",
+    "Oğuz veri tabanı optimizasyonu üzerine makale okuyor.",
+    "Nazlı piyano çalmayı çok seviyor.",
+    "Barış Bursa'da otomotiv fabrikasında mühendis olarak çalışıyor.",
+    "Seda organik kimya laboratuvarında deney yapıyor.",
+    "Hakan dağcılık ve kamp ekipmanları topluyor.",
+    "Pınar dijital illüstrasyon portföyü hazırlıyor.",
+    "Murat İstanbul'da denizcilik lojistiği alanında görev yapıyor.",
+    "Büşra klinik psikoloji yüksek lisansı yapıyor.",
+    "Tarik açık kaynaklı Linux çekirdek yamaları inceliyor.",
+    "İpek seramik atölyesinde tasarım üretiyor.",
+    "Gökhan Ankara'da savunma sanayii yazılımı geliştiriyor.",
+    "Yeliz biyoinformatik veri setleri üzerinde gen dizilimi analiz ediyor.",
+    "Serkan sabahları sahilde maraton antrenmanı yapıyor.",
+    "Aslı endüstriyel ürün tasarımı yarışmasına hazırlanıyor.",
+    "Volkan bulut bilişim mimarisi için Kubernetes kümeleri kuruyor.",
+    "Nilüfer klasik gitar repertuvarını genişletiyor.",
+    "Cem finansal teknoloji şirketinde risk analisti olarak çalışıyor.",
+    "Tuğba astronomi topluluğunda teleskop gözlemleri organize ediyor.",
+    "Onur siber fiziksel sistemler üzerine doktora tezi yazıyor.",
+    "Sinan İzmir'de rüzgar enerjisi türbinleri bakımı yapıyor.",
+    "Hande gastronomik mutfak sanatları atölyesine katılıyor.",
+    "Levent gömülü sistemlerde Rust programlama dili kullanıyor.",
+    "Şule çocuk edebiyatı için resimli öykü kitapları yazıyor.",
+    "Furkan dağıtık veritabanlarında mutabakat protokollerini test ediyor.",
+    "Gamze tiyatro kulübünde sahne ışık tasarımını üstleniyor.",
+    "Alp kuantum hesaplama simülatörleri üzerinde devre tasarlıyor.",
+    "Dilan kentsel dönüşüm projelerinde peyzaj mimarı olarak görev alıyor.",
+    "Melih otonom sualtı araçları için sonar sinyal işleme kodluyor.",
+    "Sevgi nöropazarlama araştırmalarında göz izleme verisi topluyor.",
+    "Koray Eskişehir'de havacılık motorları test merkezinde çalışıyor.",
+    "Berna sürdürülebilir tekstil lifleri üzerine patent başvurusu yaptı.",
+    "Umut blokzincir ağlarında sıfır bilgi ispatı algoritmaları inceliyor.",
+    "Damla sualtı dalış eğitmenliği sertifikası aldı.",
+    "Halil tarımsal drone görüntüleriyle rekolte tahmini yapıyor.",
+    "Simge bilişsel ergonomi laboratuvarında kullanıcı deneyimi ölçüyor.",
+    "Yavuz demiryolu sinyalizasyon sistemleri için güvenlik yazılımı doğruluyor.",
+    "Nihan mikrobiyoloji kültürlerinde antibiyotik direnci araştırıyor.",
+    "Orhan Gaziantep'te gıda işleme otomasyonu kuruyor.",
+    "Aylin dijital beşeri bilimler arşivinde Osmanlıca belgeleri sayısallaştırıyor.",
+    "Taner yüksek başarım hesaplama merkezinde GPU kümesi yönetiyor.",
+    "Esra çevre mühendisliği kapsamında deniz kirliliği sensörleri kalibre ediyor.",
+    "Batuhan akustik yalıtım malzemeleri üzerine frekans tepkisi ölçüyor.",
+    "Zeliha tıbbi görüntü işlemede tümör segmentasyonu modeli eğitiyor.",
+    "Cihan Trabzon'da hidrometeorolojik veri istasyonlarını denetliyor.",
+    "Meltem hukuk bilişimi alanında sözleşme analizi ontolojisi kuruyor."
+  ],
+  "distractor_triplets": [
+    {
+      "subject": "Deniz",
+      "predicate": "YAŞAR_YER",
+      "object": "İzmir",
+      "is_singular": true
+    },
+    {
+      "subject": "Deniz",
+      "predicate": "ÇALIŞIR",
+      "object": "Mimarlık_Ofisi",
+      "is_singular": true
+    },
+    {
+      "subject": "Kaan",
+      "predicate": "HOBİ",
+      "object": "Basketbol",
+      "is_singular": false
+    },
+    {
+      "subject": "Melis",
+      "predicate": "ÖĞRENİR",
+      "object": "İspanyolca",
+      "is_singular": false
+    },
+    {
+      "subject": "Tolga",
+      "predicate": "KULLANIR",
+      "object": "Elektrikli_Bisiklet",
+      "is_singular": false
+    },
+    {
+      "subject": "Ceren",
+      "predicate": "ÜYESİ",
+      "object": "Fotoğrafçılık_Kulübü",
+      "is_singular": false
+    },
+    {
+      "subject": "Oğuz",
+      "predicate": "İNCELER",
+      "object": "Veri_Tabanı_Optimizasyonu",
+      "is_singular": false
+    },
+    {
+      "subject": "Nazlı",
+      "predicate": "SEVER",
+      "object": "Piyano",
+      "is_singular": false
+    },
+    {
+      "subject": "Barış",
+      "predicate": "YAŞAR_YER",
+      "object": "Bursa",
+      "is_singular": true
+    },
+    {
+      "subject": "Barış",
+      "predicate": "MESLEĞİ",
+      "object": "Otomotiv_Mühendisi",
+      "is_singular": true
+    },
+    {
+      "subject": "Seda",
+      "predicate": "ÇALIŞIR",
+      "object": "Kimya_Laboratuvarı",
+      "is_singular": true
+    },
+    {
+      "subject": "Hakan",
+      "predicate": "HOBİ",
+      "object": "Dağcılık",
+      "is_singular": false
+    },
+    {
+      "subject": "Pınar",
+      "predicate": "HAZIRLAR",
+      "object": "Dijital_İllüstrasyon",
+      "is_singular": false
+    },
+    {
+      "subject": "Murat",
+      "predicate": "YAŞAR_YER",
+      "object": "İstanbul",
+      "is_singular": true
+    },
+    {
+      "subject": "Büşra",
+      "predicate": "BÖLÜMÜ",
+      "object": "Klinik_Psikoloji",
+      "is_singular": true
+    },
+    {
+      "subject": "Tarik",
+      "predicate": "İNCELER",
+      "object": "Linux_Çekirdeği",
+      "is_singular": false
+    },
+    {
+      "subject": "İpek",
+      "predicate": "ÜRETİR",
+      "object": "Seramik_Tasarım",
+      "is_singular": false
+    },
+    {
+      "subject": "Gökhan",
+      "predicate": "YAŞAR_YER",
+      "object": "Ankara",
+      "is_singular": true
+    },
+    {
+      "subject": "Gökhan",
+      "predicate": "GELİŞTİRİR",
+      "object": "Savunma_Yazılımı",
+      "is_singular": false
+    },
+    {
+      "subject": "Yeliz",
+      "predicate": "İNCELER",
+      "object": "Biyoinformatik",
+      "is_singular": false
+    },
+    {
+      "subject": "Serkan",
+      "predicate": "SPOR",
+      "object": "Maraton",
+      "is_singular": false
+    },
+    {
+      "subject": "Aslı",
+      "predicate": "TASARLAR",
+      "object": "Endüstriyel_Ürün",
+      "is_singular": false
+    },
+    {
+      "subject": "Volkan",
+      "predicate": "KURAR",
+      "object": "Kubernetes_Kümesi",
+      "is_singular": false
+    },
+    {
+      "subject": "Nilüfer",
+      "predicate": "ÇALAR",
+      "object": "Klasik_Gitar",
+      "is_singular": false
+    },
+    {
+      "subject": "Cem",
+      "predicate": "MESLEĞİ",
+      "object": "Risk_Analisti",
+      "is_singular": true
+    },
+    {
+      "subject": "Tuğba",
+      "predicate": "ÜYESİ",
+      "object": "Astronomi_Topluluğu",
+      "is_singular": false
+    },
+    {
+      "subject": "Onur",
+      "predicate": "ARAŞTIRIR",
+      "object": "Siber_Fiziksel_Sistemler",
+      "is_singular": false
+    },
+    {
+      "subject": "Sinan",
+      "predicate": "YAŞAR_YER",
+      "object": "İzmir",
+      "is_singular": true
+    },
+    {
+      "subject": "Sinan",
+      "predicate": "ALAN",
+      "object": "Rüzgar_Enerjisi",
+      "is_singular": false
+    },
+    {
+      "subject": "Hande",
+      "predicate": "KATILIR",
+      "object": "Gastronomi_Atölyesi",
+      "is_singular": false
+    },
+    {
+      "subject": "Levent",
+      "predicate": "KULLANIR",
+      "object": "Rust",
+      "is_singular": false
+    },
+    {
+      "subject": "Şule",
+      "predicate": "YAZAR",
+      "object": "Çocuk_Edebiyatı",
+      "is_singular": false
+    },
+    {
+      "subject": "Furkan",
+      "predicate": "TEST_EDER",
+      "object": "Mutabakat_Protokolleri",
+      "is_singular": false
+    },
+    {
+      "subject": "Gamze",
+      "predicate": "ÜYESİ",
+      "object": "Tiyatro_Kulübü",
+      "is_singular": false
+    },
+    {
+      "subject": "Alp",
+      "predicate": "TASARLAR",
+      "object": "Kuantum_Devresi",
+      "is_singular": false
+    },
+    {
+      "subject": "Dilan",
+      "predicate": "MESLEĞİ",
+      "object": "Peyzaj_Mimarı",
+      "is_singular": true
+    },
+    {
+      "subject": "Melih",
+      "predicate": "KODLAR",
+      "object": "Sonar_Sinyal_İşleme",
+      "is_singular": false
+    },
+    {
+      "subject": "Sevgi",
+      "predicate": "ARAŞTIRIR",
+      "object": "Nöropazarlama",
+      "is_singular": false
+    },
+    {
+      "subject": "Koray",
+      "predicate": "YAŞAR_YER",
+      "object": "Eskişehir",
+      "is_singular": true
+    },
+    {
+      "subject": "Koray",
+      "predicate": "ÇALIŞIR",
+      "object": "Havacılık_Test_Merkezi",
+      "is_singular": true
+    },
+    {
+      "subject": "Berna",
+      "predicate": "GELİŞTİRİR",
+      "object": "Sürdürülebilir_Tekstil",
+      "is_singular": false
+    },
+    {
+      "subject": "Umut",
+      "predicate": "İNCELER",
+      "object": "Sıfır_Bilgi_İspatı",
+      "is_singular": false
+    },
+    {
+      "subject": "Damla",
+      "predicate": "SERTİFİKA",
+      "object": "Sualtı_Dalış",
+      "is_singular": false
+    },
+    {
+      "subject": "Halil",
+      "predicate": "ANALİZ_EDER",
+      "object": "Tarımsal_Drone",
+      "is_singular": false
+    },
+    {
+      "subject": "Simge",
+      "predicate": "ÇALIŞIR",
+      "object": "Bilişsel_Ergonomi_Lab",
+      "is_singular": true
+    },
+    {
+      "subject": "Yavuz",
+      "predicate": "DOĞRULAR",
+      "object": "Demiryolu_Sinyalizasyon",
+      "is_singular": false
+    },
+    {
+      "subject": "Nihan",
+      "predicate": "ARAŞTIRIR",
+      "object": "Antibiyotik_Direnci",
+      "is_singular": false
+    },
+    {
+      "subject": "Orhan",
+      "predicate": "YAŞAR_YER",
+      "object": "Gaziantep",
+      "is_singular": true
+    },
+    {
+      "subject": "Orhan",
+      "predicate": "KURAR",
+      "object": "Gıda_Otomasyonu",
+      "is_singular": false
+    },
+    {
+      "subject": "Aylin",
+      "predicate": "SAYISALLAŞTIRIR",
+      "object": "Osmanlıca_Arşiv",
+      "is_singular": false
+    },
+    {
+      "subject": "Taner",
+      "predicate": "YÖNETİR",
+      "object": "GPU_Kümesi",
+      "is_singular": false
+    },
+    {
+      "subject": "Esra",
+      "predicate": "BÖLÜMÜ",
+      "object": "Çevre_Mühendisliği",
+      "is_singular": true
+    },
+    {
+      "subject": "Batuhan",
+      "predicate": "ÖLÇER",
+      "object": "Akustik_Yalıtım",
+      "is_singular": false
+    },
+    {
+      "subject": "Zeliha",
+      "predicate": "EĞİTİR",
+      "object": "Tümör_Segmentasyonu",
+      "is_singular": false
+    },
+    {
+      "subject": "Cihan",
+      "predicate": "YAŞAR_YER",
+      "object": "Trabzon",
+      "is_singular": true
+    },
+    {
+      "subject": "Cihan",
+      "predicate": "DENETLER",
+      "object": "Meteoroloji_İstasyonu",
+      "is_singular": false
+    },
+    {
+      "subject": "Meltem",
+      "predicate": "ALAN",
+      "object": "Hukuk_Bilişimi",
+      "is_singular": false
+    },
+    {
+      "subject": "Meltem",
+      "predicate": "KURAR",
+      "object": "Sözleşme_Ontolojisi",
+      "is_singular": false
+    },
+    {
+      "subject": "Gökhan",
+      "predicate": "KULLANIR",
+      "object": "C_Plus_Plus",
+      "is_singular": false
+    },
+    {
+      "subject": "Volkan",
+      "predicate": "SERTİFİKA",
+      "object": "Bulut_Mimarisi",
+      "is_singular": false
+    }
+  ],
+  "scenarios": [
+    {
+      "id": 1,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Mehmet graf teorisi alanında derinlemesine bilgi sahibidir.",
+        "Mehmet İstanbul Teknik Üniversitesi ders notlarını inceliyor."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "BİLİR",
+          "Graf_Teorisi",
+          false
+        ],
+        [
+          "Mehmet",
+          "İNCELER",
+          "Ders_Notları",
+          false
+        ]
+      ],
+      "question": "Mehmet hangi alanda derinlemesine bilgi sahibidir?",
+      "query_entities": [
+        "Mehmet"
+      ],
+      "target_predicate": "BİLİR",
+      "expected_answer": "Graf_Teorisi",
+      "expected_keyword": "graf teorisi"
+    },
+    {
+      "id": 2,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Mehmet backend geliştirmede Python programlama dilini kullanıyor.",
+        "Mehmet sabahları şekersiz filtre kahve içer."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "KULLANIR",
+          "Python",
+          false
+        ],
+        [
+          "Mehmet",
+          "İÇER",
+          "Kahve",
+          false
+        ]
+      ],
+      "question": "Mehmet backend geliştirmede hangi dili kullanıyor?",
+      "query_entities": [
+        "Mehmet"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "Python",
+      "expected_keyword": "python"
+    },
+    {
+      "id": 3,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Ayşe yapay zeka laboratuvarında kıdemli araştırmacı olarak görev yapıyor.",
+        "Burak akşamları spor salonuna gidiyor."
+      ],
+      "triplets": [
+        [
+          "Ayşe",
+          "ÇALIŞIR",
+          "Yapay_Zeka_Lab",
+          true
+        ],
+        [
+          "Burak",
+          "GİDER",
+          "Spor_Salonu",
+          false
+        ]
+      ],
+      "question": "Ayşe nerede kıdemli araştırmacı olarak görev yapıyor?",
+      "query_entities": [
+        "Ayşe"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "Yapay_Zeka_Lab",
+      "expected_keyword": "yapay zeka laboratuvar"
+    },
+    {
+      "id": 4,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Synaphe yerel dil modeli olarak Ollama altyapısını çalıştırır.",
+        "Hava bugün oldukça güneşli."
+      ],
+      "triplets": [
+        [
+          "Synaphe",
+          "ÇALIŞTIRIR",
+          "Ollama",
+          false
+        ]
+      ],
+      "question": "Synaphe yerel dil modeli olarak hangi altyapıyı çalıştırır?",
+      "query_entities": [
+        "Synaphe"
+      ],
+      "target_predicate": "ÇALIŞTIRIR",
+      "expected_answer": "Ollama",
+      "expected_keyword": "ollama"
+    },
+    {
+      "id": 5,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Kerem siber güvenlik bölümünde yüksek lisans yapıyor.",
+        "Kerem hafta içi satranç oynamayı seviyor."
+      ],
+      "triplets": [
+        [
+          "Kerem",
+          "BÖLÜMÜ",
+          "Siber_Güvenlik",
+          true
+        ],
+        [
+          "Kerem",
+          "SEVER",
+          "Satranç",
+          false
+        ]
+      ],
+      "question": "Kerem hangi bölümde yüksek lisans yapıyor?",
+      "query_entities": [
+        "Kerem"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Siber_Güvenlik",
+      "expected_keyword": "siber güvenlik"
+    },
+    {
+      "id": 6,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Zeynep hafta sonları klasik piyano çalıyor.",
+        "Zeynep iç mimarlık öğrencisidir."
+      ],
+      "triplets": [
+        [
+          "Zeynep",
+          "HOBİ",
+          "Piyano",
+          false
+        ],
+        [
+          "Zeynep",
+          "BÖLÜMÜ",
+          "Mimarlık",
+          true
+        ]
+      ],
+      "question": "Zeynep hafta sonları ne çalıyor?",
+      "query_entities": [
+        "Zeynep"
+      ],
+      "target_predicate": "HOBİ",
+      "expected_answer": "Piyano",
+      "expected_keyword": "piyano"
+    },
+    {
+      "id": 7,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Burak veritabanı katmanında PostgreSQL motorunu tercih ediyor.",
+        "Burak hafta sonu bisiklet sürüyor."
+      ],
+      "triplets": [
+        [
+          "Burak",
+          "TERCİH_EDER",
+          "PostgreSQL",
+          false
+        ],
+        [
+          "Burak",
+          "SPOR",
+          "Bisiklet",
+          false
+        ]
+      ],
+      "question": "Burak veritabanı katmanında hangi motoru tercih ediyor?",
+      "query_entities": [
+        "Burak"
+      ],
+      "target_predicate": "TERCİH_EDER",
+      "expected_answer": "PostgreSQL",
+      "expected_keyword": "postgresql"
+    },
+    {
+      "id": 8,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Selin klinik nörobilim alanında doktora araştırması yürütüyor.",
+        "Selin yeşil çay içmeyi sever."
+      ],
+      "triplets": [
+        [
+          "Selin",
+          "ARAŞTIRMA_ALANI",
+          "Klinik_Nörobilim",
+          true
+        ],
+        [
+          "Selin",
+          "İÇER",
+          "Yeşil_Çay",
+          false
+        ]
+      ],
+      "question": "Selin hangi alanda doktora araştırması yürütüyor?",
+      "query_entities": [
+        "Selin"
+      ],
+      "target_predicate": "ARAŞTIRMA_ALANI",
+      "expected_answer": "Klinik_Nörobilim",
+      "expected_keyword": "klinik nörobilim"
+    },
+    {
+      "id": 9,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Emre robotik kol kontrolü için ROS2 çatısını kullanıyor.",
+        "Emre bilimkurgu filmleri izliyor."
+      ],
+      "triplets": [
+        [
+          "Emre",
+          "KULLANIR",
+          "ROS2",
+          false
+        ],
+        [
+          "Emre",
+          "İZLER",
+          "Bilimkurgu",
+          false
+        ]
+      ],
+      "question": "Emre robotik kol kontrolü için hangi çatıyı kullanıyor?",
+      "query_entities": [
+        "Emre"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "ROS2",
+      "expected_keyword": "ros2"
+    },
+    {
+      "id": 10,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Derya doğal dil işleme dersinde Transformer mimarisini anlatıyor.",
+        "Derya sabah yürüyüşü yapıyor."
+      ],
+      "triplets": [
+        [
+          "Derya",
+          "ANLATIR",
+          "Transformer_Mimarisi",
+          false
+        ],
+        [
+          "Derya",
+          "SPOR",
+          "Yürüyüş",
+          false
+        ]
+      ],
+      "question": "Derya doğal dil işleme dersinde hangi mimariyi anlatıyor?",
+      "query_entities": [
+        "Derya"
+      ],
+      "target_predicate": "ANLATIR",
+      "expected_answer": "Transformer_Mimarisi",
+      "expected_keyword": "transformer"
+    },
+    {
+      "id": 11,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Can sinyal işleme projelerinde MATLAB yazılımını kullanıyor.",
+        "Can klasik müzik dinliyor."
+      ],
+      "triplets": [
+        [
+          "Can",
+          "KULLANIR",
+          "MATLAB",
+          false
+        ],
+        [
+          "Can",
+          "DİNLER",
+          "Klasik_Müzik",
+          false
+        ]
+      ],
+      "question": "Can sinyal işleme projelerinde hangi yazılımı kullanıyor?",
+      "query_entities": [
+        "Can"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "MATLAB",
+      "expected_keyword": "matlab"
+    },
+    {
+      "id": 12,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Ece biyomedikal görüntüleme laboratuvarında MR verisi inceliyor.",
+        "Ece suluboya resim yapıyor."
+      ],
+      "triplets": [
+        [
+          "Ece",
+          "İNCELER",
+          "MR_Verisi",
+          false
+        ],
+        [
+          "Ece",
+          "HOBİ",
+          "Suluboya",
+          false
+        ]
+      ],
+      "question": "Ece biyomedikal görüntüleme laboratuvarında ne inceliyor?",
+      "query_entities": [
+        "Ece"
+      ],
+      "target_predicate": "İNCELER",
+      "expected_answer": "MR_Verisi",
+      "expected_keyword": "mr verisi"
+    },
+    {
+      "id": 13,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Mert mobil uygulama geliştirmede SwiftUI kütüphanesini kullanıyor.",
+        "Mert kahvaltıda yulaf tüketiyor."
+      ],
+      "triplets": [
+        [
+          "Mert",
+          "KULLANIR",
+          "SwiftUI",
+          false
+        ],
+        [
+          "Mert",
+          "TÜKETİR",
+          "Yulaf",
+          false
+        ]
+      ],
+      "question": "Mert mobil uygulama geliştirmede hangi kütüphaneyi kullanıyor?",
+      "query_entities": [
+        "Mert"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "SwiftUI",
+      "expected_keyword": "swiftui"
+    },
+    {
+      "id": 14,
+      "category": "Single-hop Fact",
+      "documents": [
+        "İrem otonom drone yarışmasında uçuş kontrol algoritması yazıyor.",
+        "İrem fotoğraf çekmeyi seviyor."
+      ],
+      "triplets": [
+        [
+          "İrem",
+          "YAZAR",
+          "Uçuş_Kontrol_Algoritması",
+          false
+        ],
+        [
+          "İrem",
+          "SEVER",
+          "Fotoğraf",
+          false
+        ]
+      ],
+      "question": "İrem otonom drone yarışmasında ne yazıyor?",
+      "query_entities": [
+        "İrem"
+      ],
+      "target_predicate": "YAZAR",
+      "expected_answer": "Uçuş_Kontrol_Algoritması",
+      "expected_keyword": "uçuş kontrol"
+    },
+    {
+      "id": 15,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Enes mikroservis iletişiminde gRPC protokolünü kullanıyor.",
+        "Enes akşamları koşuya çıkıyor."
+      ],
+      "triplets": [
+        [
+          "Enes",
+          "KULLANIR",
+          "gRPC",
+          false
+        ],
+        [
+          "Enes",
+          "SPOR",
+          "Koşu",
+          false
+        ]
+      ],
+      "question": "Enes mikroservis iletişiminde hangi protokolü kullanıyor?",
+      "query_entities": [
+        "Enes"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "gRPC",
+      "expected_keyword": "grpc"
+    },
+    {
+      "id": 16,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Ali kriptografi dersinde eliptik eğri şifrelemesini çalışıyor.",
+        "Ali satranç turnuvasına katıldı."
+      ],
+      "triplets": [
+        [
+          "Ali",
+          "ÇALIŞIR_KONU",
+          "Eliptik_Eğri_Şifreleme",
+          false
+        ],
+        [
+          "Ali",
+          "KATILIR",
+          "Satranç_Turnuvası",
+          false
+        ]
+      ],
+      "question": "Ali kriptografi dersinde hangi konuyu çalışıyor?",
+      "query_entities": [
+        "Ali"
+      ],
+      "target_predicate": "ÇALIŞIR_KONU",
+      "expected_answer": "Eliptik_Eğri_Şifreleme",
+      "expected_keyword": "eliptik eğri"
+    },
+    {
+      "id": 17,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Elif insan bilgisayar etkileşimi dersinde erişilebilirlik standartlarını inceliyor.",
+        "Elif seramik kupalar biriktiriyor."
+      ],
+      "triplets": [
+        [
+          "Elif",
+          "İNCELER",
+          "Erişilebilirlik_Standartları",
+          false
+        ],
+        [
+          "Elif",
+          "BİRİKTİRİR",
+          "Seramik_Kupa",
+          false
+        ]
+      ],
+      "question": "Elif insan bilgisayar etkileşimi dersinde neyi inceliyor?",
+      "query_entities": [
+        "Elif"
+      ],
+      "target_predicate": "İNCELER",
+      "expected_answer": "Erişilebilirlik_Standartları",
+      "expected_keyword": "erişilebilirlik"
+    },
+    {
+      "id": 18,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Arda oyun motoru fiziği için Vulkan grafik API'sini programlıyor.",
+        "Arda hafta sonu kamp yapıyor."
+      ],
+      "triplets": [
+        [
+          "Arda",
+          "PROGRAMLAR",
+          "Vulkan_API",
+          false
+        ],
+        [
+          "Arda",
+          "HOBİ",
+          "Kamp",
+          false
+        ]
+      ],
+      "question": "Arda oyun motoru fiziği için hangi grafik API'sini programlıyor?",
+      "query_entities": [
+        "Arda"
+      ],
+      "target_predicate": "PROGRAMLAR",
+      "expected_answer": "Vulkan_API",
+      "expected_keyword": "vulkan"
+    },
+    {
+      "id": 19,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Selim finansal zaman serisi tahmininde LSTM ağlarını eğitiyor.",
+        "Selim yüzme antrenmanına gidiyor."
+      ],
+      "triplets": [
+        [
+          "Selim",
+          "EĞİTİR",
+          "LSTM_Ağları",
+          false
+        ],
+        [
+          "Selim",
+          "SPOR",
+          "Yüzme",
+          false
+        ]
+      ],
+      "question": "Selim finansal zaman serisi tahmininde hangi ağları eğitiyor?",
+      "query_entities": [
+        "Selim"
+      ],
+      "target_predicate": "EĞİTİR",
+      "expected_answer": "LSTM_Ağları",
+      "expected_keyword": "lstm"
+    },
+    {
+      "id": 20,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Defne hesaplamalı dilbilim tezinde Türkçe morfolojik çözümleyici geliştiriyor.",
+        "Defne keman çalıyor."
+      ],
+      "triplets": [
+        [
+          "Defne",
+          "GELİŞTİRİR",
+          "Morfolojik_Çözümleyici",
+          false
+        ],
+        [
+          "Defne",
+          "ÇALAR",
+          "Keman",
+          false
+        ]
+      ],
+      "question": "Defne hesaplamalı dilbilim tezinde ne geliştiriyor?",
+      "query_entities": [
+        "Defne"
+      ],
+      "target_predicate": "GELİŞTİRİR",
+      "expected_answer": "Morfolojik_Çözümleyici",
+      "expected_keyword": "morfolojik"
+    },
+    {
+      "id": 21,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Berk ağ güvenliği laboratuvarında sızma testi otomasyonu kuruyor.",
+        "Berk dağ bisikleti kullanıyor."
+      ],
+      "triplets": [
+        [
+          "Berk",
+          "KURAR",
+          "Sızma_Testi_Otomasyonu",
+          false
+        ],
+        [
+          "Berk",
+          "KULLANIR",
+          "Dağ_Bisikleti",
+          false
+        ]
+      ],
+      "question": "Berk ağ güvenliği laboratuvarında ne kuruyor?",
+      "query_entities": [
+        "Berk"
+      ],
+      "target_predicate": "KURAR",
+      "expected_answer": "Sızma_Testi_Otomasyonu",
+      "expected_keyword": "sızma testi"
+    },
+    {
+      "id": 22,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Leyla biyoistatistik projesinde sağkalım analizi modelleri kuruyor.",
+        "Leyla botanik bahçesini geziyor."
+      ],
+      "triplets": [
+        [
+          "Leyla",
+          "KURAR",
+          "Sağkalım_Analizi",
+          false
+        ],
+        [
+          "Leyla",
+          "GEZER",
+          "Botanik_Bahçesi",
+          false
+        ]
+      ],
+      "question": "Leyla biyoistatistik projesinde hangi modelleri kuruyor?",
+      "query_entities": [
+        "Leyla"
+      ],
+      "target_predicate": "KURAR",
+      "expected_answer": "Sağkalım_Analizi",
+      "expected_keyword": "sağkalım analizi"
+    },
+    {
+      "id": 23,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Doruk derleyici tasarımı dersinde LLVM ara temsilini optimize ediyor.",
+        "Doruk masa tenisi oynuyor."
+      ],
+      "triplets": [
+        [
+          "Doruk",
+          "OPTİMİZE_EDER",
+          "LLVM_Ara_Temsili",
+          false
+        ],
+        [
+          "Doruk",
+          "OYNAR",
+          "Masa_Tenisi",
+          false
+        ]
+      ],
+      "question": "Doruk derleyici tasarımı dersinde neyi optimize ediyor?",
+      "query_entities": [
+        "Doruk"
+      ],
+      "target_predicate": "OPTİMİZE_EDER",
+      "expected_answer": "LLVM_Ara_Temsili",
+      "expected_keyword": "llvm"
+    },
+    {
+      "id": 24,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Nehir uzaktan algılama projesinde hiperspektral uydu görüntülerini sınıflandırıyor.",
+        "Nehir yoga yapıyor."
+      ],
+      "triplets": [
+        [
+          "Nehir",
+          "SINIFLANDIRIR",
+          "Hiperspektral_Uydu_Görüntüsü",
+          false
+        ],
+        [
+          "Nehir",
+          "SPOR",
+          "Yoga",
+          false
+        ]
+      ],
+      "question": "Nehir uzaktan algılama projesinde hangi görüntüleri sınıflandırıyor?",
+      "query_entities": [
+        "Nehir"
+      ],
+      "target_predicate": "SINIFLANDIRIR",
+      "expected_answer": "Hiperspektral_Uydu_Görüntüsü",
+      "expected_keyword": "hiperspektral"
+    },
+    {
+      "id": 25,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Tuna dağıtık dosya sistemlerinde Raft konsensüs algoritmasını gerçekliyor.",
+        "Tuna belgesel izliyor."
+      ],
+      "triplets": [
+        [
+          "Tuna",
+          "GERÇEKLER",
+          "Raft_Konsensüs",
+          false
+        ],
+        [
+          "Tuna",
+          "İZLER",
+          "Belgesel",
+          false
+        ]
+      ],
+      "question": "Tuna dağıtık dosya sistemlerinde hangi algoritmayı gerçekliyor?",
+      "query_entities": [
+        "Tuna"
+      ],
+      "target_predicate": "GERÇEKLER",
+      "expected_answer": "Raft_Konsensüs",
+      "expected_keyword": "raft"
+    },
+    {
+      "id": 26,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Sude konuşma tanıma sistemlerinde Whisper akustik modelini kullanıyor.",
+        "Sude paten kayıyor."
+      ],
+      "triplets": [
+        [
+          "Sude",
+          "KULLANIR",
+          "Whisper_Modeli",
+          false
+        ],
+        [
+          "Sude",
+          "SPOR",
+          "Paten",
+          false
+        ]
+      ],
+      "question": "Sude konuşma tanıma sistemlerinde hangi modeli kullanıyor?",
+      "query_entities": [
+        "Sude"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "Whisper_Modeli",
+      "expected_keyword": "whisper"
+    },
+    {
+      "id": 27,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Kuzey bulut yerel mimaride OpenTelemetry ile dağıtık izleme yapıyor.",
+        "Kuzey espresso seviyor."
+      ],
+      "triplets": [
+        [
+          "Kuzey",
+          "KULLANIR",
+          "OpenTelemetry",
+          false
+        ],
+        [
+          "Kuzey",
+          "SEVER",
+          "Espresso",
+          false
+        ]
+      ],
+      "question": "Kuzey bulut yerel mimaride hangi araçla dağıtık izleme yapıyor?",
+      "query_entities": [
+        "Kuzey"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "OpenTelemetry",
+      "expected_keyword": "opentelemetry"
+    },
+    {
+      "id": 28,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Ada bilgisayarla görme projesinde 3B nokta bulutu kayıtlaması çalışıyor.",
+        "Ada pilates yapıyor."
+      ],
+      "triplets": [
+        [
+          "Ada",
+          "ÇALIŞIR_KONU",
+          "Nokta_Bulutu_Kayıtlama",
+          false
+        ],
+        [
+          "Ada",
+          "SPOR",
+          "Pilates",
+          false
+        ]
+      ],
+      "question": "Ada bilgisayarla görme projesinde hangi konuyu çalışıyor?",
+      "query_entities": [
+        "Ada"
+      ],
+      "target_predicate": "ÇALIŞIR_KONU",
+      "expected_answer": "Nokta_Bulutu_Kayıtlama",
+      "expected_keyword": "nokta bulutu"
+    },
+    {
+      "id": 29,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Rüzgar işletim sistemi çekirdeğinde eBPF paket filtreleme modülü yazıyor.",
+        "Rüzgar yelken sporuyla ilgileniyor."
+      ],
+      "triplets": [
+        [
+          "Rüzgar",
+          "YAZAR",
+          "eBPF_Modülü",
+          false
+        ],
+        [
+          "Rüzgar",
+          "SPOR",
+          "Yelken",
+          false
+        ]
+      ],
+      "question": "Rüzgar işletim sistemi çekirdeğinde hangi modülü yazıyor?",
+      "query_entities": [
+        "Rüzgar"
+      ],
+      "target_predicate": "YAZAR",
+      "expected_answer": "eBPF_Modülü",
+      "expected_keyword": "ebpf"
+    },
+    {
+      "id": 30,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Yaren bilgi erişimi dersinde BM25 sıralama fonksiyonunu analiz ediyor.",
+        "Yaren kaligrafi çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Yaren",
+          "ANALİZ_EDER",
+          "BM25_Fonksiyonu",
+          false
+        ],
+        [
+          "Yaren",
+          "HOBİ",
+          "Kaligrafi",
+          false
+        ]
+      ],
+      "question": "Yaren bilgi erişimi dersinde hangi sıralama fonksiyonunu analiz ediyor?",
+      "query_entities": [
+        "Yaren"
+      ],
+      "target_predicate": "ANALİZ_EDER",
+      "expected_answer": "BM25_Fonksiyonu",
+      "expected_keyword": "bm25"
+    },
+    {
+      "id": 31,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Çağrı grafik işlemcilerde CUDA çekirdekleriyle matris çarpımı hızlandırıyor.",
+        "Çağrı satranç çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Çağrı",
+          "HIZLANDIRIR",
+          "CUDA_Matris_Çarpımı",
+          false
+        ],
+        [
+          "Çağrı",
+          "HOBİ",
+          "Satranç",
+          false
+        ]
+      ],
+      "question": "Çağrı grafik işlemcilerde hangi teknolojiyle matris çarpımı hızlandırıyor?",
+      "query_entities": [
+        "Çağrı"
+      ],
+      "target_predicate": "HIZLANDIRIR",
+      "expected_answer": "CUDA_Matris_Çarpımı",
+      "expected_keyword": "cuda"
+    },
+    {
+      "id": 32,
+      "category": "Single-hop Fact",
+      "documents": [
+        "İlayda nöro-sembolik yapay zeka araştırmasında mantık programlama kullanıyor.",
+        "İlayda çay demliyor."
+      ],
+      "triplets": [
+        [
+          "İlayda",
+          "KULLANIR",
+          "Mantık_Programlama",
+          false
+        ],
+        [
+          "İlayda",
+          "İÇER",
+          "Çay",
+          false
+        ]
+      ],
+      "question": "İlayda nöro-sembolik yapay zeka araştırmasında ne kullanıyor?",
+      "query_entities": [
+        "İlayda"
+      ],
+      "target_predicate": "KULLANIR",
+      "expected_answer": "Mantık_Programlama",
+      "expected_keyword": "mantık programlama"
+    },
+    {
+      "id": 33,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Polat endüstriyel IoT ağlarında MQTT mesajlaşma protokolünü yapılandırıyor.",
+        "Polat balık tutuyor."
+      ],
+      "triplets": [
+        [
+          "Polat",
+          "YAPILANDIRIR",
+          "MQTT_Protokolü",
+          false
+        ],
+        [
+          "Polat",
+          "HOBİ",
+          "Balıkçılık",
+          false
+        ]
+      ],
+      "question": "Polat endüstriyel IoT ağlarında hangi mesajlaşma protokolünü yapılandırıyor?",
+      "query_entities": [
+        "Polat"
+      ],
+      "target_predicate": "YAPILANDIRIR",
+      "expected_answer": "MQTT_Protokolü",
+      "expected_keyword": "mqtt"
+    },
+    {
+      "id": 34,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Hazal dijital ikiz simülasyonunda sonlu elemanlar analizi uyguluyor.",
+        "Hazal tiyatroya gidiyor."
+      ],
+      "triplets": [
+        [
+          "Hazal",
+          "UYGULAR",
+          "Sonlu_Elemanlar_Analizi",
+          false
+        ],
+        [
+          "Hazal",
+          "GİDER",
+          "Tiyatro",
+          false
+        ]
+      ],
+      "question": "Hazal dijital ikiz simülasyonunda hangi analizi uyguluyor?",
+      "query_entities": [
+        "Hazal"
+      ],
+      "target_predicate": "UYGULAR",
+      "expected_answer": "Sonlu_Elemanlar_Analizi",
+      "expected_keyword": "sonlu elemanlar"
+    },
+    {
+      "id": 35,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Bora federe öğrenme mimarisinde diferansiyel mahremiyet mekanizması kuruyor.",
+        "Bora kayak yapıyor."
+      ],
+      "triplets": [
+        [
+          "Bora",
+          "KURAR",
+          "Diferansiyel_Mahremiyet",
+          false
+        ],
+        [
+          "Bora",
+          "SPOR",
+          "Kayak",
+          false
+        ]
+      ],
+      "question": "Bora federe öğrenme mimarisinde hangi mahremiyet mekanizmasını kuruyor?",
+      "query_entities": [
+        "Bora"
+      ],
+      "target_predicate": "KURAR",
+      "expected_answer": "Diferansiyel_Mahremiyet",
+      "expected_keyword": "diferansiyel mahremiyet"
+    },
+    {
+      "id": 36,
+      "category": "Single-hop Fact",
+      "documents": [
+        "Eylül bilişsel psikoloji deneyinde çalışma belleği kapasitesini ölçüyor.",
+        "Eylül roman okuyor."
+      ],
+      "triplets": [
+        [
+          "Eylül",
+          "ÖLÇER",
+          "Çalışma_Belleği_Kapasitesi",
+          false
+        ],
+        [
+          "Eylül",
+          "OKUR",
+          "Roman",
+          false
+        ]
+      ],
+      "question": "Eylül bilişsel psikoloji deneyinde neyin kapasitesini ölçüyor?",
+      "query_entities": [
+        "Eylül"
+      ],
+      "target_predicate": "ÖLÇER",
+      "expected_answer": "Çalışma_Belleği_Kapasitesi",
+      "expected_keyword": "çalışma belleği"
+    },
+    {
+      "id": 37,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Mehmet şu anda Kadıköy ilçesinde yaşıyor.",
+        "Mehmet artık Beşiktaş ilçesine taşındı."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "YAŞAR_YER",
+          "Kadıköy",
+          true
+        ],
+        [
+          "Mehmet",
+          "YAŞAR_YER",
+          "Beşiktaş",
+          true
+        ]
+      ],
+      "question": "Mehmet şu anda hangi ilçede yaşıyor?",
+      "query_entities": [
+        "Mehmet"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Beşiktaş",
+      "stale_keyword": "kadıköy",
+      "expected_keyword": "beşiktaş"
+    },
+    {
+      "id": 38,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Mehmet şu anda Startup_A şirketinde yazılım mühendisi olarak çalışıyor.",
+        "Mehmet iş değiştirdi ve artık Aselsan kurumunda görev yapıyor."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "ÇALIŞIR",
+          "Startup_A",
+          true
+        ],
+        [
+          "Mehmet",
+          "ÇALIŞIR",
+          "Aselsan",
+          true
+        ]
+      ],
+      "question": "Mehmet şu anda hangi şirkette çalışıyor?",
+      "query_entities": [
+        "Mehmet"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "Aselsan",
+      "stale_keyword": "startup_a",
+      "expected_keyword": "aselsan"
+    },
+    {
+      "id": 39,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Ali şu anda bilgisayar mühendisliği bölümünde okuyor.",
+        "Ali yatay geçiş yaptı ve artık yapay zeka mühendisliği bölümüne geçti."
+      ],
+      "triplets": [
+        [
+          "Ali",
+          "BÖLÜMÜ",
+          "Bilgisayar_Müh",
+          true
+        ],
+        [
+          "Ali",
+          "BÖLÜMÜ",
+          "Yapay_Zeka_Müh",
+          true
+        ]
+      ],
+      "question": "Ali şu anda hangi bölümde okuyor?",
+      "query_entities": [
+        "Ali"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Yapay_Zeka_Müh",
+      "stale_keyword": "bilgisayar",
+      "expected_keyword": "yapay zeka"
+    },
+    {
+      "id": 40,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Enes şu anda Ankara şehrinde ikamet ediyor.",
+        "Enes tayin oldu ve İzmir şehrine yerleşti."
+      ],
+      "triplets": [
+        [
+          "Enes",
+          "YAŞAR_YER",
+          "Ankara",
+          true
+        ],
+        [
+          "Enes",
+          "YAŞAR_YER",
+          "İzmir",
+          true
+        ]
+      ],
+      "question": "Enes şu anda hangi şehirde ikamet ediyor?",
+      "query_entities": [
+        "Enes"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "İzmir",
+      "stale_keyword": "ankara",
+      "expected_keyword": "izmir"
+    },
+    {
+      "id": 41,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Deniz bitirme projesi konusu olarak mobil oyun seçti.",
+        "Deniz fikrini değiştirdi ve bilişsel bellek konusuna geçti."
+      ],
+      "triplets": [
+        [
+          "Deniz",
+          "PROJE_KONUSU",
+          "Mobil_Oyun",
+          true
+        ],
+        [
+          "Deniz",
+          "PROJE_KONUSU",
+          "Bilişsel_Bellek",
+          true
+        ]
+      ],
+      "question": "Deniz bitirme projesi konusu olarak ne seçti?",
+      "query_entities": [
+        "Deniz"
+      ],
+      "target_predicate": "PROJE_KONUSU",
+      "expected_answer": "Bilişsel_Bellek",
+      "stale_keyword": "mobil oyun",
+      "expected_keyword": "bilişsel bellek"
+    },
+    {
+      "id": 42,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Mert'in sevgilisi Elif'tir.",
+        "Mert ayrıldı, artık sevgilisi Ceren."
+      ],
+      "triplets": [
+        [
+          "Mert",
+          "SEVGİLİSİ",
+          "Elif",
+          true
+        ],
+        [
+          "Mert",
+          "SEVGİLİSİ",
+          "Ceren",
+          true
+        ]
+      ],
+      "question": "Mert'in güncel sevgilisi kimdir?",
+      "query_entities": [
+        "Mert"
+      ],
+      "target_predicate": "SEVGİLİSİ",
+      "expected_answer": "Ceren",
+      "stale_keyword": "elif",
+      "expected_keyword": "ceren"
+    },
+    {
+      "id": 43,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Ayşe şu anda Üsküdar semtinde ikamet ediyor.",
+        "Ayşe evini taşıdı ve artık Bakırköy semtinde yaşıyor."
+      ],
+      "triplets": [
+        [
+          "Ayşe",
+          "YAŞAR_YER",
+          "Üsküdar",
+          true
+        ],
+        [
+          "Ayşe",
+          "YAŞAR_YER",
+          "Bakırköy",
+          true
+        ]
+      ],
+      "question": "Ayşe şu anda hangi semtte ikamet ediyor?",
+      "query_entities": [
+        "Ayşe"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Bakırköy",
+      "stale_keyword": "üsküdar",
+      "expected_keyword": "bakırköy"
+    },
+    {
+      "id": 44,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Burak şu anda Havelsan bünyesinde çalışıyor.",
+        "Burak transfer oldu ve artık Tusaş bünyesinde çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Burak",
+          "ÇALIŞIR",
+          "Havelsan",
+          true
+        ],
+        [
+          "Burak",
+          "ÇALIŞIR",
+          "Tusaş",
+          true
+        ]
+      ],
+      "question": "Burak şu anda hangi kurum bünyesinde çalışıyor?",
+      "query_entities": [
+        "Burak"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "Tusaş",
+      "stale_keyword": "havelsan",
+      "expected_keyword": "tusaş"
+    },
+    {
+      "id": 45,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Zeynep şu anda endüstri mühendisliği bölümünde eğitim görüyor.",
+        "Zeynep bölüm değiştirdi ve artık veri bilimi bölümünde okuyor."
+      ],
+      "triplets": [
+        [
+          "Zeynep",
+          "BÖLÜMÜ",
+          "Endüstri_Müh",
+          true
+        ],
+        [
+          "Zeynep",
+          "BÖLÜMÜ",
+          "Veri_Bilimi",
+          true
+        ]
+      ],
+      "question": "Zeynep şu anda hangi bölümde eğitim görüyor?",
+      "query_entities": [
+        "Zeynep"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Veri_Bilimi",
+      "stale_keyword": "endüstri",
+      "expected_keyword": "veri bilimi"
+    },
+    {
+      "id": 46,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Kerem şu anda Eskişehir ilinde yaşıyor.",
+        "Kerem yeni işi nedeniyle Antalya iline taşındı."
+      ],
+      "triplets": [
+        [
+          "Kerem",
+          "YAŞAR_YER",
+          "Eskişehir",
+          true
+        ],
+        [
+          "Kerem",
+          "YAŞAR_YER",
+          "Antalya",
+          true
+        ]
+      ],
+      "question": "Kerem şu anda hangi ilde yaşıyor?",
+      "query_entities": [
+        "Kerem"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Antalya",
+      "stale_keyword": "eskişehir",
+      "expected_keyword": "antalya"
+    },
+    {
+      "id": 47,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Selin şu anda BiyoLab kurumunda araştırmacı olarak çalışıyor.",
+        "Selin terfi alarak NöroMerkez kurumuna geçti."
+      ],
+      "triplets": [
+        [
+          "Selin",
+          "ÇALIŞIR",
+          "BiyoLab",
+          true
+        ],
+        [
+          "Selin",
+          "ÇALIŞIR",
+          "NöroMerkez",
+          true
+        ]
+      ],
+      "question": "Selin şu anda hangi kurumda çalışıyor?",
+      "query_entities": [
+        "Selin"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "NöroMerkez",
+      "stale_keyword": "biyolab",
+      "expected_keyword": "nöromerkez"
+    },
+    {
+      "id": 48,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Emre şu anda makine mühendisliği bölümünde öğrenim görüyor.",
+        "Emre geçiş yaparak mekatronik mühendisliği bölümüne kaydoldu."
+      ],
+      "triplets": [
+        [
+          "Emre",
+          "BÖLÜMÜ",
+          "Makine_Müh",
+          true
+        ],
+        [
+          "Emre",
+          "BÖLÜMÜ",
+          "Mekatronik_Müh",
+          true
+        ]
+      ],
+      "question": "Emre şu anda hangi bölümde öğrenim görüyor?",
+      "query_entities": [
+        "Emre"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Mekatronik_Müh",
+      "stale_keyword": "makine",
+      "expected_keyword": "mekatronik"
+    },
+    {
+      "id": 49,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Can şu anda Sarıyer ilçesinde oturuyor.",
+        "Can taşındı ve artık Ataşehir ilçesinde oturuyor."
+      ],
+      "triplets": [
+        [
+          "Can",
+          "YAŞAR_YER",
+          "Sarıyer",
+          true
+        ],
+        [
+          "Can",
+          "YAŞAR_YER",
+          "Ataşehir",
+          true
+        ]
+      ],
+      "question": "Can şu anda hangi ilçede oturuyor?",
+      "query_entities": [
+        "Can"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Ataşehir",
+      "stale_keyword": "sarıyer",
+      "expected_keyword": "ataşehir"
+    },
+    {
+      "id": 50,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Ece şu anda MedikalTek şirketinde görev yapıyor.",
+        "Ece istifa etti ve artık GenetikAŞ şirketinde çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Ece",
+          "ÇALIŞIR",
+          "MedikalTek",
+          true
+        ],
+        [
+          "Ece",
+          "ÇALIŞIR",
+          "GenetikAŞ",
+          true
+        ]
+      ],
+      "question": "Ece şu anda hangi şirkette görev yapıyor?",
+      "query_entities": [
+        "Ece"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "GenetikAŞ",
+      "stale_keyword": "medikaltek",
+      "expected_keyword": "genetikaş"
+    },
+    {
+      "id": 51,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Derya şu anda Boğaziçi_Üniversitesi kurumunda ders veriyor.",
+        "Derya kadrosunu İTÜ kurumuna taşıdı."
+      ],
+      "triplets": [
+        [
+          "Derya",
+          "ÜNİVERSİTESİ",
+          "Boğaziçi_Üniversitesi",
+          true
+        ],
+        [
+          "Derya",
+          "ÜNİVERSİTESİ",
+          "İTÜ",
+          true
+        ]
+      ],
+      "question": "Derya şu anda hangi üniversitede görev yapıyor?",
+      "query_entities": [
+        "Derya"
+      ],
+      "target_predicate": "ÜNİVERSİTESİ",
+      "expected_answer": "İTÜ",
+      "stale_keyword": "boğaziçi",
+      "expected_keyword": "itü"
+    },
+    {
+      "id": 52,
+      "category": "Temporal Conflict",
+      "documents": [
+        "İrem şu anda Maltepe ilçesinde ikamet ediyor.",
+        "İrem yeni daireye çıktı ve artık Kartal ilçesinde yaşıyor."
+      ],
+      "triplets": [
+        [
+          "İrem",
+          "YAŞAR_YER",
+          "Maltepe",
+          true
+        ],
+        [
+          "İrem",
+          "YAŞAR_YER",
+          "Kartal",
+          true
+        ]
+      ],
+      "question": "İrem şu anda hangi ilçede ikamet ediyor?",
+      "query_entities": [
+        "İrem"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Kartal",
+      "stale_keyword": "maltepe",
+      "expected_keyword": "kartal"
+    },
+    {
+      "id": 53,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Arda şu anda OyunStüdyosu_X firmasında çalışıyor.",
+        "Arda teklif aldı ve artık SimülasyonLab firmasında çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Arda",
+          "ÇALIŞIR",
+          "OyunStüdyosu_X",
+          true
+        ],
+        [
+          "Arda",
+          "ÇALIŞIR",
+          "SimülasyonLab",
+          true
+        ]
+      ],
+      "question": "Arda şu anda hangi firmada çalışıyor?",
+      "query_entities": [
+        "Arda"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "SimülasyonLab",
+      "stale_keyword": "oyunstüdyosu_x",
+      "expected_keyword": "simülasyonlab"
+    },
+    {
+      "id": 54,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Selim şu anda ekonomi bölümünde okuyor.",
+        "Selim çift anadal yerine tamamen finans mühendisliği bölümüne geçti."
+      ],
+      "triplets": [
+        [
+          "Selim",
+          "BÖLÜMÜ",
+          "Ekonomi",
+          true
+        ],
+        [
+          "Selim",
+          "BÖLÜMÜ",
+          "Finans_Müh",
+          true
+        ]
+      ],
+      "question": "Selim şu anda hangi bölümde okuyor?",
+      "query_entities": [
+        "Selim"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Finans_Müh",
+      "stale_keyword": "ekonomi",
+      "expected_keyword": "finans"
+    },
+    {
+      "id": 55,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Defne şu anda Çankaya ilçesinde yaşıyor.",
+        "Defne taşındı ve artık Yenimahalle ilçesinde yaşıyor."
+      ],
+      "triplets": [
+        [
+          "Defne",
+          "YAŞAR_YER",
+          "Çankaya",
+          true
+        ],
+        [
+          "Defne",
+          "YAŞAR_YER",
+          "Yenimahalle",
+          true
+        ]
+      ],
+      "question": "Defne şu anda hangi ilçede yaşıyor?",
+      "query_entities": [
+        "Defne"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Yenimahalle",
+      "stale_keyword": "çankaya",
+      "expected_keyword": "yenimahalle"
+    },
+    {
+      "id": 56,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Berk şu anda SiberKalkan şirketinde analist olarak çalışıyor.",
+        "Berk görev yerini KriptoSavunma şirketine değiştirdi."
+      ],
+      "triplets": [
+        [
+          "Berk",
+          "ÇALIŞIR",
+          "SiberKalkan",
+          true
+        ],
+        [
+          "Berk",
+          "ÇALIŞIR",
+          "KriptoSavunma",
+          true
+        ]
+      ],
+      "question": "Berk şu anda hangi şirkette analist olarak çalışıyor?",
+      "query_entities": [
+        "Berk"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "KriptoSavunma",
+      "stale_keyword": "siberkalkan",
+      "expected_keyword": "kriptosavunma"
+    },
+    {
+      "id": 57,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Leyla şu anda Hacettepe_Üniversitesi öğrencisidir.",
+        "Leyla yatay geçişle ODTÜ öğrencisi oldu."
+      ],
+      "triplets": [
+        [
+          "Leyla",
+          "ÜNİVERSİTESİ",
+          "Hacettepe_Üniversitesi",
+          true
+        ],
+        [
+          "Leyla",
+          "ÜNİVERSİTESİ",
+          "ODTÜ",
+          true
+        ]
+      ],
+      "question": "Leyla şu anda hangi üniversitenin öğrencisidir?",
+      "query_entities": [
+        "Leyla"
+      ],
+      "target_predicate": "ÜNİVERSİTESİ",
+      "expected_answer": "ODTÜ",
+      "stale_keyword": "hacettepe",
+      "expected_keyword": "odtü"
+    },
+    {
+      "id": 58,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Doruk şu anda Bornova ilçesinde yaşıyor.",
+        "Doruk ev değiştirdi ve artık Karşıyaka ilçesinde yaşıyor."
+      ],
+      "triplets": [
+        [
+          "Doruk",
+          "YAŞAR_YER",
+          "Bornova",
+          true
+        ],
+        [
+          "Doruk",
+          "YAŞAR_YER",
+          "Karşıyaka",
+          true
+        ]
+      ],
+      "question": "Doruk şu anda hangi ilçede yaşıyor?",
+      "query_entities": [
+        "Doruk"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Karşıyaka",
+      "stale_keyword": "bornova",
+      "expected_keyword": "karşıyaka"
+    },
+    {
+      "id": 59,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Nehir şu anda UyduMerkezi kurumunda çalışıyor.",
+        "Nehir artık UzayEnstitüsü kurumunda çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Nehir",
+          "ÇALIŞIR",
+          "UyduMerkezi",
+          true
+        ],
+        [
+          "Nehir",
+          "ÇALIŞIR",
+          "UzayEnstitüsü",
+          true
+        ]
+      ],
+      "question": "Nehir şu anda hangi kurumda çalışıyor?",
+      "query_entities": [
+        "Nehir"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "UzayEnstitüsü",
+      "stale_keyword": "uydumerkezi",
+      "expected_keyword": "uzayenstitüsü"
+    },
+    {
+      "id": 60,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Tuna şu anda fizik bölümünde okuyor.",
+        "Tuna bölümünü matematik mühendisliği olarak değiştirdi."
+      ],
+      "triplets": [
+        [
+          "Tuna",
+          "BÖLÜMÜ",
+          "Fizik",
+          true
+        ],
+        [
+          "Tuna",
+          "BÖLÜMÜ",
+          "Matematik_Müh",
+          true
+        ]
+      ],
+      "question": "Tuna şu anda hangi bölümde okuyor?",
+      "query_entities": [
+        "Tuna"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Matematik_Müh",
+      "stale_keyword": "fizik",
+      "expected_keyword": "matematik"
+    },
+    {
+      "id": 61,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Sude şu anda Nilüfer ilçesinde ikamet ediyor.",
+        "Sude taşındı ve artık Mudanya ilçesinde ikamet ediyor."
+      ],
+      "triplets": [
+        [
+          "Sude",
+          "YAŞAR_YER",
+          "Nilüfer",
+          true
+        ],
+        [
+          "Sude",
+          "YAŞAR_YER",
+          "Mudanya",
+          true
+        ]
+      ],
+      "question": "Sude şu anda hangi ilçede ikamet ediyor?",
+      "query_entities": [
+        "Sude"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Mudanya",
+      "stale_keyword": "nilüfer",
+      "expected_keyword": "mudanya"
+    },
+    {
+      "id": 62,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Kuzey şu anda BulutBilişim_AŞ şirketinde çalışıyor.",
+        "Kuzey artık VeriOmurga_AŞ şirketinde çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Kuzey",
+          "ÇALIŞIR",
+          "BulutBilişim_AŞ",
+          true
+        ],
+        [
+          "Kuzey",
+          "ÇALIŞIR",
+          "VeriOmurga_AŞ",
+          true
+        ]
+      ],
+      "question": "Kuzey şu anda hangi şirkette çalışıyor?",
+      "query_entities": [
+        "Kuzey"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "VeriOmurga_AŞ",
+      "stale_keyword": "bulutbilişim",
+      "expected_keyword": "veriomurga"
+    },
+    {
+      "id": 63,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Ada'nın gelecek taşınma planı Londra şehridir.",
+        "Ada kararını değiştirdi ve gelecek taşınma planı Zürih şehri oldu."
+      ],
+      "triplets": [
+        [
+          "Ada",
+          "GELECEK_KONUM",
+          "Londra",
+          true
+        ],
+        [
+          "Ada",
+          "GELECEK_KONUM",
+          "Zürih",
+          true
+        ]
+      ],
+      "question": "Ada'nın güncel gelecek taşınma planı hangi şehirdir?",
+      "query_entities": [
+        "Ada"
+      ],
+      "target_predicate": "GELECEK_KONUM",
+      "expected_answer": "Zürih",
+      "stale_keyword": "londra",
+      "expected_keyword": "zürih"
+    },
+    {
+      "id": 64,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Rüzgar şu anda Tuzla ilçesinde yaşıyor.",
+        "Rüzgar artık Pendik ilçesine taşındı."
+      ],
+      "triplets": [
+        [
+          "Rüzgar",
+          "YAŞAR_YER",
+          "Tuzla",
+          true
+        ],
+        [
+          "Rüzgar",
+          "YAŞAR_YER",
+          "Pendik",
+          true
+        ]
+      ],
+      "question": "Rüzgar şu anda hangi ilçede yaşıyor?",
+      "query_entities": [
+        "Rüzgar"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Pendik",
+      "stale_keyword": "tuzla",
+      "expected_keyword": "pendik"
+    },
+    {
+      "id": 65,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Yaren şu anda AramaMotoru_Lab bünyesinde çalışıyor.",
+        "Yaren artık DilTeknolojileri_Lab bünyesinde çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Yaren",
+          "ÇALIŞIR",
+          "AramaMotoru_Lab",
+          true
+        ],
+        [
+          "Yaren",
+          "ÇALIŞIR",
+          "DilTeknolojileri_Lab",
+          true
+        ]
+      ],
+      "question": "Yaren şu anda hangi laboratuvar bünyesinde çalışıyor?",
+      "query_entities": [
+        "Yaren"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "DilTeknolojileri_Lab",
+      "stale_keyword": "aramamotoru",
+      "expected_keyword": "dilteknolojileri"
+    },
+    {
+      "id": 66,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Çağrı şu anda elektrik elektronik bölümünde okuyor.",
+        "Çağrı artık mikroelektronik mühendisliği bölümünde okuyor."
+      ],
+      "triplets": [
+        [
+          "Çağrı",
+          "BÖLÜMÜ",
+          "Elektrik_Elektronik",
+          true
+        ],
+        [
+          "Çağrı",
+          "BÖLÜMÜ",
+          "Mikroelektronik_Müh",
+          true
+        ]
+      ],
+      "question": "Çağrı şu anda hangi bölümde okuyor?",
+      "query_entities": [
+        "Çağrı"
+      ],
+      "target_predicate": "BÖLÜMÜ",
+      "expected_answer": "Mikroelektronik_Müh",
+      "stale_keyword": "elektrik elektronik",
+      "expected_keyword": "mikroelektronik"
+    },
+    {
+      "id": 67,
+      "category": "Temporal Conflict",
+      "documents": [
+        "İlayda şu anda Konyaaltı ilçesinde ikamet ediyor.",
+        "İlayda taşındı ve artık Muratpaşa ilçesinde ikamet ediyor."
+      ],
+      "triplets": [
+        [
+          "İlayda",
+          "YAŞAR_YER",
+          "Konyaaltı",
+          true
+        ],
+        [
+          "İlayda",
+          "YAŞAR_YER",
+          "Muratpaşa",
+          true
+        ]
+      ],
+      "question": "İlayda şu anda hangi ilçede ikamet ediyor?",
+      "query_entities": [
+        "İlayda"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Muratpaşa",
+      "stale_keyword": "konyaaltı",
+      "expected_keyword": "muratpaşa"
+    },
+    {
+      "id": 68,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Polat şu anda SensörTek firmasında çalışıyor.",
+        "Polat artık OtomasyonMerkezi firmasında çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Polat",
+          "ÇALIŞIR",
+          "SensörTek",
+          true
+        ],
+        [
+          "Polat",
+          "ÇALIŞIR",
+          "OtomasyonMerkezi",
+          true
+        ]
+      ],
+      "question": "Polat şu anda hangi firmada çalışıyor?",
+      "query_entities": [
+        "Polat"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "OtomasyonMerkezi",
+      "stale_keyword": "sensörtek",
+      "expected_keyword": "otomasyonmerkezi"
+    },
+    {
+      "id": 69,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Hazal'ın mesleği araştırma görevlisidir.",
+        "Hazal doktorasını bitirdi ve artık mesleği yardımcı doçent oldu."
+      ],
+      "triplets": [
+        [
+          "Hazal",
+          "MESLEĞİ",
+          "Araştırma_Görevlisi",
+          true
+        ],
+        [
+          "Hazal",
+          "MESLEĞİ",
+          "Yardımcı_Doçent",
+          true
+        ]
+      ],
+      "question": "Hazal'ın güncel mesleği/unvanı nedir?",
+      "query_entities": [
+        "Hazal"
+      ],
+      "target_predicate": "MESLEĞİ",
+      "expected_answer": "Yardımcı_Doçent",
+      "stale_keyword": "araştırma görevlisi",
+      "expected_keyword": "yardımcı doçent"
+    },
+    {
+      "id": 70,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Bora şu anda Etiler semtinde yaşıyor.",
+        "Bora taşındı ve artık Levent semtinde yaşıyor."
+      ],
+      "triplets": [
+        [
+          "Bora",
+          "YAŞAR_YER",
+          "Etiler",
+          true
+        ],
+        [
+          "Bora",
+          "YAŞAR_YER",
+          "Levent",
+          true
+        ]
+      ],
+      "question": "Bora şu anda hangi semtte yaşıyor?",
+      "query_entities": [
+        "Bora"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Levent",
+      "stale_keyword": "etiler",
+      "expected_keyword": "levent"
+    },
+    {
+      "id": 71,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Eylül şu anda BilişselEnstitü kurumunda çalışıyor.",
+        "Eylül artık SinirbilimAkademisi kurumunda çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Eylül",
+          "ÇALIŞIR",
+          "BilişselEnstitü",
+          true
+        ],
+        [
+          "Eylül",
+          "ÇALIŞIR",
+          "SinirbilimAkademisi",
+          true
+        ]
+      ],
+      "question": "Eylül şu anda hangi kurumda çalışıyor?",
+      "query_entities": [
+        "Eylül"
+      ],
+      "target_predicate": "ÇALIŞIR",
+      "expected_answer": "SinirbilimAkademisi",
+      "stale_keyword": "bilişselenstitü",
+      "expected_keyword": "sinirbilimakademisi"
+    },
+    {
+      "id": 72,
+      "category": "Temporal Conflict",
+      "documents": [
+        "Kaan şu anda Göztepe semtinde oturuyor.",
+        "Kaan artık Moda semtine taşındı."
+      ],
+      "triplets": [
+        [
+          "Kaan",
+          "YAŞAR_YER",
+          "Göztepe",
+          true
+        ],
+        [
+          "Kaan",
+          "YAŞAR_YER",
+          "Moda",
+          true
+        ]
+      ],
+      "question": "Kaan şu anda hangi semtte oturuyor?",
+      "query_entities": [
+        "Kaan"
+      ],
+      "target_predicate": "YAŞAR_YER",
+      "expected_answer": "Moda",
+      "stale_keyword": "göztepe",
+      "expected_keyword": "moda"
+    },
+    {
+      "id": 73,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Selin, Mehmet'in komşusudur.",
+        "Ali, Selin'den hoşlanıyor.",
+        "Mehmet İstanbul'da yaşıyor."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "KOMŞUSU",
+          "Selin",
+          false
+        ],
+        [
+          "Selin",
+          "HOŞLANILAN",
+          "Ali",
+          false
+        ]
+      ],
+      "question": "Mehmet'in komşusundan hoşlanan kişi kimdir?",
+      "start_node": "Mehmet",
+      "expected_answer": "Ali",
+      "expected_keyword": "ali"
+    },
+    {
+      "id": 74,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Enes, Mehmet'in yakın arkadaşıdır.",
+        "Enes, Teknopark bünyesinde çalışıyor.",
+        "Teknopark yerleşkesi Gebze ilçesindedir."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "ARKADAŞI",
+          "Enes",
+          false
+        ],
+        [
+          "Enes",
+          "ÇALIŞIR",
+          "Teknopark",
+          true
+        ],
+        [
+          "Teknopark",
+          "KONUM",
+          "Gebze",
+          true
+        ]
+      ],
+      "question": "Mehmet'in arkadaşının çalıştığı kurum hangi ilçededir?",
+      "start_node": "Mehmet",
+      "expected_answer": "Gebze",
+      "expected_keyword": "gebze"
+    },
+    {
+      "id": 75,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Mehmet, Synaphe projesini geliştiriyor.",
+        "Synaphe projesi FastAPI çatısını kullanıyor.",
+        "FastAPI çatısı Python ekosistemine aittir."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "GELİŞTİRİR",
+          "Synaphe",
+          false
+        ],
+        [
+          "Synaphe",
+          "KULLANIR",
+          "FastAPI",
+          false
+        ],
+        [
+          "FastAPI",
+          "EKOSİSTEM",
+          "Python",
+          false
+        ]
+      ],
+      "question": "Mehmet'in geliştirdiği projenin çatısı hangi ekosisteme aittir?",
+      "start_node": "Mehmet",
+      "expected_answer": "Python",
+      "expected_keyword": "python"
+    },
+    {
+      "id": 76,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Can'ın danışmanı Prof_Yılmaz'dır.",
+        "Prof_Yılmaz, Bilişsel_Lab yöneticisidir.",
+        "Bilişsel_Lab binası B_Blok katındadır."
+      ],
+      "triplets": [
+        [
+          "Can",
+          "DANIŞMANI",
+          "Prof_Yılmaz",
+          true
+        ],
+        [
+          "Prof_Yılmaz",
+          "YÖNETİR",
+          "Bilişsel_Lab",
+          false
+        ],
+        [
+          "Bilişsel_Lab",
+          "BİNASI",
+          "B_Blok",
+          true
+        ]
+      ],
+      "question": "Can'ın danışmanının yönettiği laboratuvar hangi bloktadır?",
+      "start_node": "Can",
+      "expected_answer": "B_Blok",
+      "expected_keyword": "b_blok"
+    },
+    {
+      "id": 77,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Ece'nin kardeşi Kaan'dır.",
+        "Kaan, Yıldız_Takımı kulübünde oynuyor.",
+        "Yıldız_Takımı antrenörü Hakan'dır."
+      ],
+      "triplets": [
+        [
+          "Ece",
+          "KARDEŞİ",
+          "Kaan",
+          false
+        ],
+        [
+          "Kaan",
+          "OYNAR",
+          "Yıldız_Takımı",
+          true
+        ],
+        [
+          "Yıldız_Takımı",
+          "ANTRENÖRÜ",
+          "Hakan",
+          true
+        ]
+      ],
+      "question": "Ece'nin kardeşinin oynadığı kulübün antrenörü kimdir?",
+      "start_node": "Ece",
+      "expected_answer": "Hakan",
+      "expected_keyword": "hakan"
+    },
+    {
+      "id": 78,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Oğuz, Veri_Ekibi lideridir.",
+        "Veri_Ekibi, Sunucu_Alpha makinesini yönetir.",
+        "Sunucu_Alpha makinesi Frankfurt merkezindedir."
+      ],
+      "triplets": [
+        [
+          "Oğuz",
+          "LİDERİ",
+          "Veri_Ekibi",
+          true
+        ],
+        [
+          "Veri_Ekibi",
+          "YÖNETİR",
+          "Sunucu_Alpha",
+          false
+        ],
+        [
+          "Sunucu_Alpha",
+          "MERKEZİ",
+          "Frankfurt",
+          true
+        ]
+      ],
+      "question": "Oğuz'un lideri olduğu ekibin sunucusu hangi merkezdedir?",
+      "start_node": "Oğuz",
+      "expected_answer": "Frankfurt",
+      "expected_keyword": "frankfurt"
+    },
+    {
+      "id": 79,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Derya, Kitap_Kulübü üyesidir.",
+        "Kitap_Kulübü bu ay Dune romanını okuyor.",
+        "Dune romanının yazarı Frank_Herbert'tir."
+      ],
+      "triplets": [
+        [
+          "Derya",
+          "ÜYESİ",
+          "Kitap_Kulübü",
+          false
+        ],
+        [
+          "Kitap_Kulübü",
+          "OKUYOR",
+          "Dune",
+          false
+        ],
+        [
+          "Dune",
+          "YAZARI",
+          "Frank_Herbert",
+          true
+        ]
+      ],
+      "question": "Derya'nın üye olduğu kulübün okuduğu kitabın yazarı kimdir?",
+      "start_node": "Derya",
+      "expected_answer": "Frank_Herbert",
+      "expected_keyword": "frank_herbert"
+    },
+    {
+      "id": 80,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Emre, İrem'in sınıf arkadaşıdır.",
+        "İrem, Robotik_Derneği başkanıdır.",
+        "Robotik_Derneği yarışması Antalya'da yapılacak."
+      ],
+      "triplets": [
+        [
+          "Emre",
+          "SINIF_ARKADAŞI",
+          "İrem",
+          false
+        ],
+        [
+          "İrem",
+          "BAŞKANI",
+          "Robotik_Derneği",
+          true
+        ],
+        [
+          "Robotik_Derneği",
+          "YARIŞMA_YERİ",
+          "Antalya",
+          true
+        ]
+      ],
+      "question": "Emre'nin sınıf arkadaşının başkan olduğu derneğin yarışması nerede?",
+      "start_node": "Emre",
+      "expected_answer": "Antalya",
+      "expected_keyword": "antalya"
+    },
+    {
+      "id": 81,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Ayşe, Nöro_Projesi yürütücüsüdür.",
+        "Nöro_Projesi, TÜBİTAK tarafından destekleniyor.",
+        "TÜBİTAK merkezi Ankara şehrindedir."
+      ],
+      "triplets": [
+        [
+          "Ayşe",
+          "YÜRÜTÜCÜSÜ",
+          "Nöro_Projesi",
+          false
+        ],
+        [
+          "Nöro_Projesi",
+          "DESTEKLEYEN",
+          "TÜBİTAK",
+          false
+        ],
+        [
+          "TÜBİTAK",
+          "MERKEZİ",
+          "Ankara",
+          true
+        ]
+      ],
+      "question": "Ayşe'nin yürüttüğü projeyi destekleyen kurumun merkezi nerededir?",
+      "start_node": "Ayşe",
+      "expected_answer": "Ankara",
+      "expected_keyword": "ankara"
+    },
+    {
+      "id": 82,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Burak, Bulut_Platformu mimarıdır.",
+        "Bulut_Platformu, Ceph_Depolama sistemini kullanır.",
+        "Ceph_Depolama altyapısı Amsterdam merkezinde barındırılıyor."
+      ],
+      "triplets": [
+        [
+          "Burak",
+          "MİMARI",
+          "Bulut_Platformu",
+          false
+        ],
+        [
+          "Bulut_Platformu",
+          "KULLANIR",
+          "Ceph_Depolama",
+          false
+        ],
+        [
+          "Ceph_Depolama",
+          "VERİ_MERKEZİ",
+          "Amsterdam",
+          true
+        ]
+      ],
+      "question": "Burak'ın mimarı olduğu platformun kullandığı sistem nerede?",
+      "start_node": "Burak",
+      "expected_answer": "Amsterdam",
+      "expected_keyword": "amsterdam"
+    },
+    {
+      "id": 83,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Kerem, Siber_Takım kaptanıdır.",
+        "Siber_Takım, Kalkan_CTF yarışmasını kazandı.",
+        "Kalkan_CTF etkinliği Teknofest bünyesinde yapılıyor."
+      ],
+      "triplets": [
+        [
+          "Kerem",
+          "KAPTANI",
+          "Siber_Takım",
+          false
+        ],
+        [
+          "Siber_Takım",
+          "KAZANDI",
+          "Kalkan_CTF",
+          false
+        ],
+        [
+          "Kalkan_CTF",
+          "KAPSAMI",
+          "Teknofest",
+          true
+        ]
+      ],
+      "question": "Kerem'in kaptanı olduğu takımın başarısı hangi organizasyona aittir?",
+      "start_node": "Kerem",
+      "expected_answer": "Teknofest",
+      "expected_keyword": "teknofest"
+    },
+    {
+      "id": 84,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Zeynep, Tasarım_Atölyesi kurucusudur.",
+        "Tasarım_Atölyesi, Bambu_Kompozit hammaddesini işliyor.",
+        "Bambu_Kompozit sevkiyatını EkoMateryal sağlıyor."
+      ],
+      "triplets": [
+        [
+          "Zeynep",
+          "KURUCUSU",
+          "Tasarım_Atölyesi",
+          false
+        ],
+        [
+          "Tasarım_Atölyesi",
+          "İŞLER",
+          "Bambu_Kompozit",
+          false
+        ],
+        [
+          "Bambu_Kompozit",
+          "TEDARİKÇİSİ",
+          "EkoMateryal",
+          true
+        ]
+      ],
+      "question": "Zeynep'in kurduğu atölyenin kullandığı ürünü kim sağlıyor?",
+      "start_node": "Zeynep",
+      "expected_answer": "EkoMateryal",
+      "expected_keyword": "ekomateryal"
+    },
+    {
+      "id": 85,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Mert, Mobil_Ekip sorumlusudur.",
+        "Mobil_Ekip, Pusula_App yazılımını geliştirdi.",
+        "Pusula_App kayıtları Zürih lokasyonunda tutuluyor."
+      ],
+      "triplets": [
+        [
+          "Mert",
+          "SORUMLUSU",
+          "Mobil_Ekip",
+          false
+        ],
+        [
+          "Mobil_Ekip",
+          "YAYINLADI",
+          "Pusula_App",
+          false
+        ],
+        [
+          "Pusula_App",
+          "BARINDIRMA_BÖLGESİ",
+          "Zürih",
+          true
+        ]
+      ],
+      "question": "Mert'in sorumlu olduğu ekibin çıkardığı ürünün verileri nerededir?",
+      "start_node": "Mert",
+      "expected_answer": "Zürih",
+      "expected_keyword": "zürih"
+    },
+    {
+      "id": 86,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "İrem, Havacılık_Kulübü üyesidir.",
+        "Havacılık_Kulübü, Albatros_İHA aracını tasarladı.",
+        "Albatros_İHA denemeleri Hezarfen alanında gerçekleştirildi."
+      ],
+      "triplets": [
+        [
+          "İrem",
+          "ÜYESİ",
+          "Havacılık_Kulübü",
+          false
+        ],
+        [
+          "Havacılık_Kulübü",
+          "ÜRETTİ",
+          "Albatros_İHA",
+          false
+        ],
+        [
+          "Albatros_İHA",
+          "TEST_PİSTİ",
+          "Hezarfen",
+          true
+        ]
+      ],
+      "question": "İrem'in yer aldığı kulübün tasarladığı aracın uçuşu nerede yapıldı?",
+      "start_node": "İrem",
+      "expected_answer": "Hezarfen",
+      "expected_keyword": "hezarfen"
+    },
+    {
+      "id": 87,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Ali, Kripto_Semineri konuşmacısıdır.",
+        "Kripto_Semineri, Kuantum_Saldırı tehdidini inceliyor.",
+        "Kuantum_Saldırı teorisini Prof_Demir kaleme aldı."
+      ],
+      "triplets": [
+        [
+          "Ali",
+          "KONUŞMACISI",
+          "Kripto_Semineri",
+          false
+        ],
+        [
+          "Kripto_Semineri",
+          "KONUSU",
+          "Kuantum_Saldırı",
+          false
+        ],
+        [
+          "Kuantum_Saldırı",
+          "BAŞYAZARI",
+          "Prof_Demir",
+          true
+        ]
+      ],
+      "question": "Ali'nin konuştuğu seminerdeki konunun yazarı kimdir?",
+      "start_node": "Ali",
+      "expected_answer": "Prof_Demir",
+      "expected_keyword": "prof_demir"
+    },
+    {
+      "id": 88,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Elif, Erişilebilirlik_Grubu koordinatörüdür.",
+        "Erişilebilirlik_Grubu, Sesli_Okuyucu eklentisini kodladı.",
+        "Sesli_Okuyucu çözümü Görme_Engelliler_Derneği bünyesinde dağıtılıyor."
+      ],
+      "triplets": [
+        [
+          "Elif",
+          "KOORDİNATÖRÜ",
+          "Erişilebilirlik_Grubu",
+          false
+        ],
+        [
+          "Erişilebilirlik_Grubu",
+          "GELİŞTİRDİ",
+          "Sesli_Okuyucu",
+          false
+        ],
+        [
+          "Sesli_Okuyucu",
+          "KULLANAN_KURUM",
+          "Görme_Engelliler_Derneği",
+          true
+        ]
+      ],
+      "question": "Elif'in koordine ettiği grubun kodladığı ürünü hangi sivil toplum kuruluşu kullanıyor?",
+      "start_node": "Elif",
+      "expected_answer": "Görme_Engelliler_Derneği",
+      "expected_keyword": "görme_engelliler_derneği"
+    },
+    {
+      "id": 89,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Arda, Grafik_Motoru geliştiricisidir.",
+        "Grafik_Motoru, Işın_İzleme hesaplaması yapıyor.",
+        "Işın_İzleme çekirdekleri RTX_4090 mimarisinde koşuyor."
+      ],
+      "triplets": [
+        [
+          "Arda",
+          "GELİŞTİRİCİSİ",
+          "Grafik_Motoru",
+          false
+        ],
+        [
+          "Grafik_Motoru",
+          "İÇERİR",
+          "Işın_İzleme",
+          false
+        ],
+        [
+          "Işın_İzleme",
+          "DONANIMI",
+          "RTX_4090",
+          true
+        ]
+      ],
+      "question": "Arda'nın yazdığı motorun hesaplama tekniği hangi donanımda çalışır?",
+      "start_node": "Arda",
+      "expected_answer": "RTX_4090",
+      "expected_keyword": "rtx_4090"
+    },
+    {
+      "id": 90,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Selim, Algoritmik_Fon danışmanıdır.",
+        "Algoritmik_Fon, Borsa_Botu ajanını işletiyor.",
+        "Borsa_Botu emirleri Londra piyasasına gönderiliyor."
+      ],
+      "triplets": [
+        [
+          "Selim",
+          "DANIŞMANI",
+          "Algoritmik_Fon",
+          false
+        ],
+        [
+          "Algoritmik_Fon",
+          "ÇALIŞTIRIR",
+          "Borsa_Botu",
+          false
+        ],
+        [
+          "Borsa_Botu",
+          "BORSA_BAĞLANTISI",
+          "Londra",
+          true
+        ]
+      ],
+      "question": "Selim'in danışmanlık verdiği fonun işlettiği ajan hangi şehre bağlıdır?",
+      "start_node": "Selim",
+      "expected_answer": "Londra",
+      "expected_keyword": "londra"
+    },
+    {
+      "id": 91,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Defne, Dilbilim_Komitesi üyesidir.",
+        "Dilbilim_Komitesi, Türkçe_Derlem koleksiyonunu hazırladı.",
+        "Türkçe_Derlem arşivi Açık_Bilim_Portal adresinde erişime açıldı."
+      ],
+      "triplets": [
+        [
+          "Defne",
+          "ÜYESİ",
+          "Dilbilim_Komitesi",
+          false
+        ],
+        [
+          "Dilbilim_Komitesi",
+          "DERLEDİ",
+          "Türkçe_Derlem",
+          false
+        ],
+        [
+          "Türkçe_Derlem",
+          "YAYIN_PORTALI",
+          "Açık_Bilim_Portal",
+          true
+        ]
+      ],
+      "question": "Defne'nin komitesinin hazırladığı koleksiyon nerede paylaşıldı?",
+      "start_node": "Defne",
+      "expected_answer": "Açık_Bilim_Portal",
+      "expected_keyword": "açık_bilim_portal"
+    },
+    {
+      "id": 92,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Berk, Güvenlik_Operasyon yöneticisidir.",
+        "Güvenlik_Operasyon, Bal_Küpü sistemini kurdu.",
+        "Bal_Küpü düğümleri İzlanda lokasyonunda barınıyor."
+      ],
+      "triplets": [
+        [
+          "Berk",
+          "YÖNETİCİSİ",
+          "Güvenlik_Operasyon",
+          false
+        ],
+        [
+          "Güvenlik_Operasyon",
+          "İZLER",
+          "Bal_Küpü",
+          false
+        ],
+        [
+          "Bal_Küpü",
+          "KONUMU",
+          "İzlanda",
+          true
+        ]
+      ],
+      "question": "Berk'in yönettiği birimin kurduğu tuzak sistem hangi ülkededir?",
+      "start_node": "Berk",
+      "expected_answer": "İzlanda",
+      "expected_keyword": "izlanda"
+    },
+    {
+      "id": 93,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Leyla, Epidemiyoloji_Kurulu araştırmacısıdır.",
+        "Epidemiyoloji_Kurulu, Klinik_Kohort taramasını başlattı.",
+        "Klinik_Kohort örnekleri Ege_Tıp kliniğinden geliyor."
+      ],
+      "triplets": [
+        [
+          "Leyla",
+          "ARAŞTIRMACISI",
+          "Epidemiyoloji_Kurulu",
+          false
+        ],
+        [
+          "Epidemiyoloji_Kurulu",
+          "YÜRÜTÜR",
+          "Klinik_Kohort",
+          false
+        ],
+        [
+          "Klinik_Kohort",
+          "HASTANESİ",
+          "Ege_Tıp",
+          true
+        ]
+      ],
+      "question": "Leyla'nın yer aldığı kurulun taramasındaki örnekler nereden alınıyor?",
+      "start_node": "Leyla",
+      "expected_answer": "Ege_Tıp",
+      "expected_keyword": "ege_tıp"
+    },
+    {
+      "id": 94,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Doruk, Sistem_Yazılımları grubundadır.",
+        "Sistem_Yazılımları, Hızlı_Derleyici paketini çıkardı.",
+        "Hızlı_Derleyici çıktıları RISC_V işlemcilerinde çalışıyor."
+      ],
+      "triplets": [
+        [
+          "Doruk",
+          "GRUBU",
+          "Sistem_Yazılımları",
+          false
+        ],
+        [
+          "Sistem_Yazılımları",
+          "ÜRETİR",
+          "Hızlı_Derleyici",
+          false
+        ],
+        [
+          "Hızlı_Derleyici",
+          "HEDEF_MİMARİ",
+          "RISC_V",
+          true
+        ]
+      ],
+      "question": "Doruk'un grubunun çıkardığı paket hangi komut setini destekler?",
+      "start_node": "Doruk",
+      "expected_answer": "RISC_V",
+      "expected_keyword": "risc_v"
+    },
+    {
+      "id": 95,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Nehir, Yer_Gözlem ekibindedir.",
+        "Yer_Gözlem ekibi, Göktürk_Analiz modülünü işletiyor.",
+        "Göktürk_Analiz raporları Orman_Bakanlığı müdürlüğüne sunuluyor."
+      ],
+      "triplets": [
+        [
+          "Nehir",
+          "EKİBİ",
+          "Yer_Gözlem",
+          false
+        ],
+        [
+          "Yer_Gözlem",
+          "KULLANIR",
+          "Göktürk_Analiz",
+          false
+        ],
+        [
+          "Göktürk_Analiz",
+          "ALICI_KURUM",
+          "Orman_Bakanlığı",
+          true
+        ]
+      ],
+      "question": "Nehir'in ekibinin işlettiği modülün raporları nereye gönderiliyor?",
+      "start_node": "Nehir",
+      "expected_answer": "Orman_Bakanlığı",
+      "expected_keyword": "orman_bakanlığı"
+    },
+    {
+      "id": 96,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Tuna, Dağıtık_Sistemler laboratuvarındadır.",
+        "Dağıtık_Sistemler, Çoğaltılmış_Günlük çekirdeğini kodladı.",
+        "Çoğaltılmış_Günlük deposu Apache_Lisansı şartlarıyla korunuyor."
+      ],
+      "triplets": [
+        [
+          "Tuna",
+          "LABORATUVARI",
+          "Dağıtık_Sistemler",
+          false
+        ],
+        [
+          "Dağıtık_Sistemler",
+          "GELİŞTİRDİ",
+          "Çoğaltılmış_Günlük",
+          false
+        ],
+        [
+          "Çoğaltılmış_Günlük",
+          "LİSANSI",
+          "Apache_Lisansı",
+          true
+        ]
+      ],
+      "question": "Tuna'nın çalıştığı laboratuvarın kodladığı çekirdek hangi hukuki metinle dağıtılıyor?",
+      "start_node": "Tuna",
+      "expected_answer": "Apache_Lisansı",
+      "expected_keyword": "apache_lisansı"
+    },
+    {
+      "id": 97,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Sude, Konuşma_Yapay_Zeka takımındadır.",
+        "Konuşma_Yapay_Zeka takımı, Türkçe_TTS sesini üretti.",
+        "Türkçe_TTS paketi Çağrı_Merkezi_AŞ firmasına satıldı."
+      ],
+      "triplets": [
+        [
+          "Sude",
+          "TAKIMI",
+          "Konuşma_Yapay_Zeka",
+          false
+        ],
+        [
+          "Konuşma_Yapay_Zeka",
+          "EĞİTTİ",
+          "Türkçe_TTS",
+          false
+        ],
+        [
+          "Türkçe_TTS",
+          "LİSANSLAYAN",
+          "Çağrı_Merkezi_AŞ",
+          true
+        ]
+      ],
+      "question": "Sude'nin takımının ürettiği ses paketini kim satın aldı?",
+      "start_node": "Sude",
+      "expected_answer": "Çağrı_Merkezi_AŞ",
+      "expected_keyword": "çağrı_merkezi_aş"
+    },
+    {
+      "id": 98,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Kuzey, Gözlemlenebilirlik_Ekibi lideridir.",
+        "Gözlemlenebilirlik_Ekibi, Telemetri_Ağacı ajanını dağıttı.",
+        "Telemetri_Ağacı metrikleri Prometheus deposuna akıyor."
+      ],
+      "triplets": [
+        [
+          "Kuzey",
+          "LİDERİ",
+          "Gözlemlenebilirlik_Ekibi",
+          false
+        ],
+        [
+          "Gözlemlenebilirlik_Ekibi",
+          "KURDU",
+          "Telemetri_Ağacı",
+          false
+        ],
+        [
+          "Telemetri_Ağacı",
+          "VERİTABANI",
+          "Prometheus",
+          true
+        ]
+      ],
+      "question": "Kuzey'in ekibinin dağıttığı ajanın topladığı değerler nereye kaydediliyor?",
+      "start_node": "Kuzey",
+      "expected_answer": "Prometheus",
+      "expected_keyword": "prometheus"
+    },
+    {
+      "id": 99,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Ada, Robotik_Görme birimi üyesidir.",
+        "Robotik_Görme birimi, Lidar_Haritalama algoritmasını doğruladı.",
+        "Lidar_Haritalama donanımı Otonom_Forklift şasisine monte edildi."
+      ],
+      "triplets": [
+        [
+          "Ada",
+          "BİRİMİ",
+          "Robotik_Görme",
+          false
+        ],
+        [
+          "Robotik_Görme",
+          "TEST_EDER",
+          "Lidar_Haritalama",
+          false
+        ],
+        [
+          "Lidar_Haritalama",
+          "ENTEGRE_ARAÇ",
+          "Otonom_Forklift",
+          true
+        ]
+      ],
+      "question": "Ada'nın biriminin doğruladığı algoritma hangi makinede kullanılıyor?",
+      "start_node": "Ada",
+      "expected_answer": "Otonom_Forklift",
+      "expected_keyword": "otonom_forklift"
+    },
+    {
+      "id": 100,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Rüzgar, Çekirdek_Ağ geliştiricisidir.",
+        "Çekirdek_Ağ ekibi, Sıfır_Kopya_Soket sürücüsünü gönderdi.",
+        "Sıfır_Kopya_Soket kodu Linux_Vakfı incelemesinden geçti."
+      ],
+      "triplets": [
+        [
+          "Rüzgar",
+          "EKİBİ",
+          "Çekirdek_Ağ",
+          false
+        ],
+        [
+          "Çekirdek_Ağ",
+          "YAYINLADI",
+          "Sıfır_Kopya_Soket",
+          false
+        ],
+        [
+          "Sıfır_Kopya_Soket",
+          "ONAYLAYAN",
+          "Linux_Vakfı",
+          true
+        ]
+      ],
+      "question": "Rüzgar'ın ekibinin gönderdiği sürücüyü kim onayladı?",
+      "start_node": "Rüzgar",
+      "expected_answer": "Linux_Vakfı",
+      "expected_keyword": "linux_vakfı"
+    },
+    {
+      "id": 101,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Yaren, Semantik_Arama grubundadır.",
+        "Semantik_Arama grubu, Hibrid_İndeks şemasını kurguladı.",
+        "Hibrid_İndeks sorguları Milvus_Motoru kümesinde yanıtlanıyor."
+      ],
+      "triplets": [
+        [
+          "Yaren",
+          "GRUBU",
+          "Semantik_Arama",
+          false
+        ],
+        [
+          "Semantik_Arama",
+          "TASARLADI",
+          "Hibrid_İndeks",
+          false
+        ],
+        [
+          "Hibrid_İndeks",
+          "KOŞTUĞU_MOTOR",
+          "Milvus_Motoru",
+          true
+        ]
+      ],
+      "question": "Yaren'in grubunun kurguladığı şema nerede çalışıyor?",
+      "start_node": "Yaren",
+      "expected_answer": "Milvus_Motoru",
+      "expected_keyword": "milvus_motoru"
+    },
+    {
+      "id": 102,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Çağrı, Yüksek_Başarım_Lab üyesidir.",
+        "Yüksek_Başarım_Lab, Tensör_Hızlandırıcı rutinini derledi.",
+        "Tensör_Hızlandırıcı işleri Ulusal_Süperbilgisayar düğümlerinde koşuyor."
+      ],
+      "triplets": [
+        [
+          "Çağrı",
+          "ÜYESİ",
+          "Yüksek_Başarım_Lab",
+          false
+        ],
+        [
+          "Yüksek_Başarım_Lab",
+          "YAZDI",
+          "Tensör_Hızlandırıcı",
+          false
+        ],
+        [
+          "Tensör_Hızlandırıcı",
+          "ÇALIŞTIĞI_SİSTEM",
+          "Ulusal_Süperbilgisayar",
+          true
+        ]
+      ],
+      "question": "Çağrı'nın laboratuvarının derlediği rutin nerede yürütülüyor?",
+      "start_node": "Çağrı",
+      "expected_answer": "Ulusal_Süperbilgisayar",
+      "expected_keyword": "ulusal_süperbilgisayar"
+    },
+    {
+      "id": 103,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "İlayda, Sembolik_Mantık araştırma grubundadır.",
+        "Sembolik_Mantık grubu, Teorem_İspatlayıcı modülünü inşa etti.",
+        "Teorem_İspatlayıcı kısıtları Z3_Çözücü motoruna dayanıyor."
+      ],
+      "triplets": [
+        [
+          "İlayda",
+          "GRUBU",
+          "Sembolik_Mantık",
+          false
+        ],
+        [
+          "Sembolik_Mantık",
+          "GELİŞTİRDİ",
+          "Teorem_İspatlayıcı",
+          false
+        ],
+        [
+          "Teorem_İspatlayıcı",
+          "ALTYAPISI",
+          "Z3_Çözücü",
+          true
+        ]
+      ],
+      "question": "İlayda'nın grubunun inşa ettiği modül hangi kütüphaneye bağlıdır?",
+      "start_node": "İlayda",
+      "expected_answer": "Z3_Çözücü",
+      "expected_keyword": "z3_çözücü"
+    },
+    {
+      "id": 104,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Polat, Endüstriyel_Otomasyon takımındadır.",
+        "Endüstriyel_Otomasyon takımı, Akıllı_Sensör_Ağı omurgasını döşedi.",
+        "Akıllı_Sensör_Ağı sinyalleri Kocaeli_Fabrika sahasından toplanıyor."
+      ],
+      "triplets": [
+        [
+          "Polat",
+          "TAKIMI",
+          "Endüstriyel_Otomasyon",
+          false
+        ],
+        [
+          "Endüstriyel_Otomasyon",
+          "KURDU",
+          "Akıllı_Sensör_Ağı",
+          false
+        ],
+        [
+          "Akıllı_Sensör_Ağı",
+          "TESİSİ",
+          "Kocaeli_Fabrika",
+          true
+        ]
+      ],
+      "question": "Polat'ın takımının döşediği omurga hangi sahada bulunuyor?",
+      "start_node": "Polat",
+      "expected_answer": "Kocaeli_Fabrika",
+      "expected_keyword": "kocaeli_fabrika"
+    },
+    {
+      "id": 105,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Hazal, Mekanik_Simülasyon birimindedir.",
+        "Mekanik_Simülasyon birimi, Türbin_Kanadı geometrisini optimize etti.",
+        "Türbin_Kanadı dökümü Eskişehir_Havacılık atölyesinde gerçekleştiriliyor."
+      ],
+      "triplets": [
+        [
+          "Hazal",
+          "BİRİMİ",
+          "Mekanik_Simülasyon",
+          false
+        ],
+        [
+          "Mekanik_Simülasyon",
+          "DOĞRULADI",
+          "Türbin_Kanadı",
+          false
+        ],
+        [
+          "Türbin_Kanadı",
+          "ÜRETİM_YERİ",
+          "Eskişehir_Havacılık",
+          true
+        ]
+      ],
+      "question": "Hazal'ın biriminin optimize ettiği parçanın imalatı nerededir?",
+      "start_node": "Hazal",
+      "expected_answer": "Eskişehir_Havacılık",
+      "expected_keyword": "eskişehir_havacılık"
+    },
+    {
+      "id": 106,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Bora, Mahremiyet_Lab üyesidir.",
+        "Mahremiyet_Lab, Güvenli_Toplama şifrelemesini geliştirdi.",
+        "Güvenli_Toplama mimarisi Tıbbi_Biyobanka ağında devreye alındı."
+      ],
+      "triplets": [
+        [
+          "Bora",
+          "ÜYESİ",
+          "Mahremiyet_Lab",
+          false
+        ],
+        [
+          "Mahremiyet_Lab",
+          "TASARLADI",
+          "Güvenli_Toplama",
+          false
+        ],
+        [
+          "Güvenli_Toplama",
+          "KONSORSİYUMU",
+          "Tıbbi_Biyobanka",
+          true
+        ]
+      ],
+      "question": "Bora'nın laboratuvarının geliştirdiği şifreleme nerede aktif edildi?",
+      "start_node": "Bora",
+      "expected_answer": "Tıbbi_Biyobanka",
+      "expected_keyword": "tıbbi_biyobanka"
+    },
+    {
+      "id": 107,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Eylül, Bilişsel_Deney grubundadır.",
+        "Bilişsel_Deney grubu, Bellek_Eğrisi testlerini yürütüyor.",
+        "Bellek_Eğrisi oturumları Etik_Kurul_Onayı izniyle yapılıyor."
+      ],
+      "triplets": [
+        [
+          "Eylül",
+          "GRUBU",
+          "Bilişsel_Deney",
+          false
+        ],
+        [
+          "Bilişsel_Deney",
+          "UYGULAR",
+          "Bellek_Eğrisi",
+          false
+        ],
+        [
+          "Bellek_Eğrisi",
+          "ONAY_BELGESİ",
+          "Etik_Kurul_Onayı",
+          true
+        ]
+      ],
+      "question": "Eylül'ün grubunun yürüttüğü testler hangi resmi izne tabidir?",
+      "start_node": "Eylül",
+      "expected_answer": "Etik_Kurul_Onayı",
+      "expected_keyword": "etik_kurul_onayı"
+    },
+    {
+      "id": 108,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Selin, Nörogörüntüleme_Birimi başkanıdır.",
+        "Nörogörüntüleme_Birimi, fMRI_Analiz_Hattı kümesini kurdu.",
+        "fMRI_Analiz_Hattı hesaplamaları Cerrahpaşa_Merkezi yerleşkesinde yapılıyor."
+      ],
+      "triplets": [
+        [
+          "Selin",
+          "BAŞKANI",
+          "Nörogörüntüleme_Birimi",
+          false
+        ],
+        [
+          "Nörogörüntüleme_Birimi",
+          "İŞLETİR",
+          "fMRI_Analiz_Hattı",
+          false
+        ],
+        [
+          "fMRI_Analiz_Hattı",
+          "SUNUCUSU",
+          "Cerrahpaşa_Merkezi",
+          true
+        ]
+      ],
+      "question": "Selin'in yönettiği birimin kurduğu küme hangi yerleşkededir?",
+      "start_node": "Selin",
+      "expected_answer": "Cerrahpaşa_Merkezi",
+      "expected_keyword": "cerrahpaşa_merkezi"
+    },
+    {
+      "id": 109,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Enes, Altyapı_Takımı üyesidir.",
+        "Altyapı_Takımı, Mesaj_Kuyruğu omurgasını işletiyor.",
+        "Mesaj_Kuyruğu trafiği Kafka_Motoru üzerinden akıyor."
+      ],
+      "triplets": [
+        [
+          "Enes",
+          "ÜYESİ",
+          "Altyapı_Takımı",
+          false
+        ],
+        [
+          "Altyapı_Takımı",
+          "YÖNETİR",
+          "Mesaj_Kuyruğu",
+          false
+        ],
+        [
+          "Mesaj_Kuyruğu",
+          "MOTORU",
+          "Kafka_Motoru",
+          true
+        ]
+      ],
+      "question": "Enes'in yer aldığı takımın işlettiği omurga hangi teknolojiyi kullanır?",
+      "start_node": "Enes",
+      "expected_answer": "Kafka_Motoru",
+      "expected_keyword": "kafka_motoru"
+    },
+    {
+      "id": 110,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Gökhan, Aviyonik_Grup lideridir.",
+        "Aviyonik_Grup, Uçuş_Bilgisayarı kartını doğruluyor.",
+        "Uçuş_Bilgisayarı yazılımı DO_178C normlarına uyumludur."
+      ],
+      "triplets": [
+        [
+          "Gökhan",
+          "LİDERİ",
+          "Aviyonik_Grup",
+          false
+        ],
+        [
+          "Aviyonik_Grup",
+          "TEST_EDER",
+          "Uçuş_Bilgisayarı",
+          false
+        ],
+        [
+          "Uçuş_Bilgisayarı",
+          "STANDARDI",
+          "DO_178C",
+          true
+        ]
+      ],
+      "question": "Gökhan'ın liderlik ettiği grubun doğruladığı kart hangi norma tabidir?",
+      "start_node": "Gökhan",
+      "expected_answer": "DO_178C",
+      "expected_keyword": "do_178c"
+    },
+    {
+      "id": 111,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Yeliz, Genomik_Takım araştırmacısıdır.",
+        "Genomik_Takım, Varyant_Çağırıcı aracını geliştirdi.",
+        "Varyant_Çağırıcı sorguları Ulusal_Gen_Bankası arşivinden besleniyor."
+      ],
+      "triplets": [
+        [
+          "Yeliz",
+          "ARAŞTIRMACISI",
+          "Genomik_Takım",
+          false
+        ],
+        [
+          "Genomik_Takım",
+          "ÇALIŞTIRIR",
+          "Varyant_Çağırıcı",
+          false
+        ],
+        [
+          "Varyant_Çağırıcı",
+          "BAĞLI_VERİTABANI",
+          "Ulusal_Gen_Bankası",
+          true
+        ]
+      ],
+      "question": "Yeliz'in takımının geliştirdiği araç hangi arşivden veri çekiyor?",
+      "start_node": "Yeliz",
+      "expected_answer": "Ulusal_Gen_Bankası",
+      "expected_keyword": "ulusal_gen_bankası"
+    },
+    {
+      "id": 112,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Volkan, Platform_Mühendisliği ekibindedir.",
+        "Platform_Mühendisliği ekibi, Servis_Ağı yönlendirmesini kurdu.",
+        "Servis_Ağı politikaları Istio_Denetleyici tarafından uygulanıyor."
+      ],
+      "triplets": [
+        [
+          "Volkan",
+          "EKİBİ",
+          "Platform_Mühendisliği",
+          false
+        ],
+        [
+          "Platform_Mühendisliği",
+          "YÖNETİR",
+          "Servis_Ağı",
+          false
+        ],
+        [
+          "Servis_Ağı",
+          "BİLEŞENİ",
+          "Istio_Denetleyici",
+          true
+        ]
+      ],
+      "question": "Volkan'ın ekibinin kurduğu yönlendirme hangi yazılım tarafından yönetiliyor?",
+      "start_node": "Volkan",
+      "expected_answer": "Istio_Denetleyici",
+      "expected_keyword": "istio_denetleyici"
+    },
+    {
+      "id": 113,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Mehmet, Synaphe_Çekirdek mimarisini kurdu.",
+        "Synaphe_Çekirdek mimarisi, Eidetis_Graf topolojisini barındırır.",
+        "Eidetis_Graf topolojisi, AGM_Revizyon aksiyomlarını işletir.",
+        "AGM_Revizyon aksiyomları, Carlos_Alchourron makalesinde tanımlanmıştır."
+      ],
+      "triplets": [
+        [
+          "Mehmet",
+          "TASARLADI",
+          "Synaphe_Çekirdek",
+          false
+        ],
+        [
+          "Synaphe_Çekirdek",
+          "İÇERİR",
+          "Eidetis_Graf",
+          false
+        ],
+        [
+          "Eidetis_Graf",
+          "UYGULAR",
+          "AGM_Revizyon",
+          false
+        ],
+        [
+          "AGM_Revizyon",
+          "KURAMCISI",
+          "Carlos_Alchourron",
+          true
+        ]
+      ],
+      "question": "Mehmet'in kurduğu mimarideki topolojinin işlettiği aksiyomların kuramcısı kimdir?",
+      "start_node": "Mehmet",
+      "expected_answer": "Carlos_Alchourron",
+      "expected_keyword": "carlos_alchourron"
+    },
+    {
+      "id": 114,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Ayşe, Bilişsel_Ajanlar araştırmasını yürütüyor.",
+        "Bilişsel_Ajanlar araştırması, Yayılan_Aktivasyon dinamiklerini inceler.",
+        "Yayılan_Aktivasyon dinamikleri, ACT_R_Mimarisi kuramından türetilmiştir.",
+        "ACT_R_Mimarisi kuramı, John_Anderson kitabında sunulmuştur."
+      ],
+      "triplets": [
+        [
+          "Ayşe",
+          "YÖNETİR",
+          "Bilişsel_Ajanlar",
+          false
+        ],
+        [
+          "Bilişsel_Ajanlar",
+          "KULLANIR",
+          "Yayılan_Aktivasyon",
+          false
+        ],
+        [
+          "Yayılan_Aktivasyon",
+          "TEMELİ",
+          "ACT_R_Mimarisi",
+          false
+        ],
+        [
+          "ACT_R_Mimarisi",
+          "GELİŞTİRİCİSİ",
+          "John_Anderson",
+          true
+        ]
+      ],
+      "question": "Ayşe'nin yürüttüğü araştırmanın incelediği dinamiklerin kurucu yazarı kimdir?",
+      "start_node": "Ayşe",
+      "expected_answer": "John_Anderson",
+      "expected_keyword": "john_anderson"
+    },
+    {
+      "id": 115,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Burak, Kuantum_Ağ_Lab kadrosundadır.",
+        "Kuantum_Ağ_Lab, Fotonik_Çip devresini üretti.",
+        "Fotonik_Çip devresi, Silikon_Nitrat altlığını barındırır.",
+        "Silikon_Nitrat altlığı, Zürih_TemizOda laboratuvarında büyütüldü."
+      ],
+      "triplets": [
+        [
+          "Burak",
+          "ÜYESİ",
+          "Kuantum_Ağ_Lab",
+          false
+        ],
+        [
+          "Kuantum_Ağ_Lab",
+          "GELİŞTİRDİ",
+          "Fotonik_Çip",
+          false
+        ],
+        [
+          "Fotonik_Çip",
+          "KULLANIR",
+          "Silikon_Nitrat",
+          false
+        ],
+        [
+          "Silikon_Nitrat",
+          "ÜRETİM_TESİSİ",
+          "Zürih_TemizOda",
+          true
+        ]
+      ],
+      "question": "Burak'ın kadrosunda olduğu birimin ürettiği devrenin altlığı nerede büyütüldü?",
+      "start_node": "Burak",
+      "expected_answer": "Zürih_TemizOda",
+      "expected_keyword": "zürih_temizoda"
+    },
+    {
+      "id": 116,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Kerem, Kripto_Denetim birimine liderlik ediyor.",
+        "Kripto_Denetim birimi, Akıllı_Sözleşme_X paketini doğruladı.",
+        "Akıllı_Sözleşme_X paketi, Sıfır_Bilgi_Devresi kanıtını üretir.",
+        "Sıfır_Bilgi_Devresi kanıtı, Groth16_Protokolü matematiğine dayanır."
+      ],
+      "triplets": [
+        [
+          "Kerem",
+          "EKİBİ",
+          "Kripto_Denetim",
+          false
+        ],
+        [
+          "Kripto_Denetim",
+          "İNCELEDİ",
+          "Akıllı_Sözleşme_X",
+          false
+        ],
+        [
+          "Akıllı_Sözleşme_X",
+          "ÇAĞIRIR",
+          "Sıfır_Bilgi_Devresi",
+          false
+        ],
+        [
+          "Sıfır_Bilgi_Devresi",
+          "PROTOKOLÜ",
+          "Groth16_Protokolü",
+          true
+        ]
+      ],
+      "question": "Kerem'in liderlik ettiği birimin doğruladığı paketin kanıt sistemi neye dayanır?",
+      "start_node": "Kerem",
+      "expected_answer": "Groth16_Protokolü",
+      "expected_keyword": "groth16_protokolü"
+    },
+    {
+      "id": 117,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Zeynep, Biyomalzeme_Grubu koordinatörüdür.",
+        "Biyomalzeme_Grubu, Doku_İskelesi polimerini hazırladı.",
+        "Doku_İskelesi polimeri, Kolajen_Polimer liflerinden oluşur.",
+        "Kolajen_Polimer lifleri, BiyoTıp_Enstitüsü sertifikasına sahiptir."
+      ],
+      "triplets": [
+        [
+          "Zeynep",
+          "LİDERİ",
+          "Biyomalzeme_Grubu",
+          false
+        ],
+        [
+          "Biyomalzeme_Grubu",
+          "SENTEZLEDİ",
+          "Doku_İskelesi",
+          false
+        ],
+        [
+          "Doku_İskelesi",
+          "BARINDIRIR",
+          "Kolajen_Polimer",
+          false
+        ],
+        [
+          "Kolajen_Polimer",
+          "ONAY_KURUMU",
+          "BiyoTıp_Enstitüsü",
+          true
+        ]
+      ],
+      "question": "Zeynep'in koordine ettiği grubun hazırladığı polimerin liflerini kim sertifikalandırdı?",
+      "start_node": "Zeynep",
+      "expected_answer": "BiyoTıp_Enstitüsü",
+      "expected_keyword": "biyotıp_enstitüsü"
+    },
+    {
+      "id": 118,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Mert, Otonom_Sürüş projesinde çalışıyor.",
+        "Otonom_Sürüş projesi, Şerit_Takip_Modülü ağını içerir.",
+        "Şerit_Takip_Modülü ağı, Görsel_Odometri kamerasını okur.",
+        "Görsel_Odometri kamerası, Münih_Test_Pisti parkurunda denendi."
+      ],
+      "triplets": [
+        [
+          "Mert",
+          "TAKIMI",
+          "Otonom_Sürüş",
+          false
+        ],
+        [
+          "Otonom_Sürüş",
+          "EĞİTTİ",
+          "Şerit_Takip_Modülü",
+          false
+        ],
+        [
+          "Şerit_Takip_Modülü",
+          "KULLANIR",
+          "Görsel_Odometri",
+          false
+        ],
+        [
+          "Görsel_Odometri",
+          "KALİBRASYON_YERİ",
+          "Münih_Test_Pisti",
+          true
+        ]
+      ],
+      "question": "Mert'in çalıştığı projenin ağındaki kamera hangi parkurda denendi?",
+      "start_node": "Mert",
+      "expected_answer": "Münih_Test_Pisti",
+      "expected_keyword": "münih_test_pisti"
+    },
+    {
+      "id": 119,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Derya, Hesaplamalı_Sosyal_Bilim ekibindedir.",
+        "Hesaplamalı_Sosyal_Bilim ekibi, Dezenformasyon_Grafı topolojisini çıkardı.",
+        "Dezenformasyon_Grafı topolojisi, Zamansal_Motif sayacını kullanır.",
+        "Zamansal_Motif sayacı, Stanford_SNAP paketinden alındı."
+      ],
+      "triplets": [
+        [
+          "Derya",
+          "KURULU",
+          "Hesaplamalı_Sosyal_Bilim",
+          false
+        ],
+        [
+          "Hesaplamalı_Sosyal_Bilim",
+          "YÜRÜTTÜ",
+          "Dezenformasyon_Grafı",
+          false
+        ],
+        [
+          "Dezenformasyon_Grafı",
+          "ÇALIŞTIRIR",
+          "Zamansal_Motif",
+          false
+        ],
+        [
+          "Zamansal_Motif",
+          "KAYNAK_KÜTÜPHANE",
+          "Stanford_SNAP",
+          true
+        ]
+      ],
+      "question": "Derya'nın ekibinin çıkardığı topolojinin kullandığı sayaç nereden alındı?",
+      "start_node": "Derya",
+      "expected_answer": "Stanford_SNAP",
+      "expected_keyword": "stanford_snap"
+    },
+    {
+      "id": 120,
+      "category": "Multi-hop Reasoning",
+      "documents": [
+        "Emre, Uzay_Robotik birimi mühendisidir.",
+        "Uzay_Robotik birimi, Keşif_Gezgini platformunu inşa etti.",
+        "Keşif_Gezgini platformu, Radyasyon_Kalkanı zırhıyla kaplıdır.",
+        "Radyasyon_Kalkanı zırhı, Titanyum_Bor_Alaşımı plakalardan döküldü."
+      ],
+      "triplets": [
+        [
+          "Emre",
+          "LABORATUVARI",
+          "Uzay_Robotik",
+          false
+        ],
+        [
+          "Uzay_Robotik",
+          "TASARLADI",
+          "Keşif_Gezgini",
+          false
+        ],
+        [
+          "Keşif_Gezgini",
+          "TAŞIR",
+          "Radyasyon_Kalkanı",
+          false
+        ],
+        [
+          "Radyasyon_Kalkanı",
+          "MALZEMESİ",
+          "Titanyum_Bor_Alaşımı",
+          true
+        ]
+      ],
+      "question": "Emre'nin mühendisi olduğu birimin inşa ettiği platformun zırhı hangi plakalardan döküldü?",
+      "start_node": "Emre",
+      "expected_answer": "Titanyum_Bor_Alaşımı",
+      "expected_keyword": "titanyum_bor_alaşımı"
+    },
+    {
+      "id": 121,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "ebbinghaus_retention",
+      "question": "72 saat önce eklenen pekiştirilmemiş anı, yeni pekiştirilmiş anıdan daha düşük tutma skoruna sahip mi?",
+      "expected_answer": "True (72h Retention Decay Verified)"
+    },
+    {
+      "id": 122,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "ebbinghaus_long_horizon",
+      "question": "720 saat (30 gün) geçen pekiştirilmemiş anı unutma eşiğinin (< 0.45) altına düşüyor mu?",
+      "expected_answer": "True (30-Day Power-Law Decay Verified)"
+    },
+    {
+      "id": 123,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "ebbinghaus_strength_resistance",
+      "question": "Yüksek sinaptik güçlü (S=5.0) anı, aynı sürede zayıf (S=1.0) anıdan daha yüksek kalıcılık koruyor mu?",
+      "expected_answer": "True (Synaptic Stability Resistance Verified)"
+    },
+    {
+      "id": 124,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "hebbian_ltp",
+      "question": "Tekrarlanan (pekiştirilen) bir sinaptik bağın gücü Hebb kuralıyla logaritmik artıyor mu?",
+      "expected_answer": "True (Hebbian LTP Monotonic Growth Verified)"
+    },
+    {
+      "id": 125,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "hebbian_saturation",
+      "question": "Aşırı tekrarlanan (n=100) bir anının sinaptik gücü S_max=6.0 doygunluk sınırını aşmadan dengeleniyor mu?",
+      "expected_answer": "True (Logarithmic Saturation Cap S<=6.0 Verified)"
+    },
+    {
+      "id": 126,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "actr_fan_effect",
+      "question": "Yüksek dereceli (yüksek fan) düğümden yayılan birim aktivasyon, düşük dereceli düğümden daha seyreltilmiş mi?",
+      "expected_answer": "True (ACT-R Fan Effect Dilution Verified)"
+    },
+    {
+      "id": 127,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "actr_distance_attenuation",
+      "question": "Yayılan aktivasyon enerjisi 1-hop komşudan 3-hop komşuya giderken monotonik sönümleniyor mu?",
+      "expected_answer": "True (Multi-Hop Distance Attenuation Verified)"
+    },
+    {
+      "id": 128,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "agm_archival_integrity",
+      "question": "Tekil yüklem güncellendiğinde eski kenar silinmeden is_active=False olarak tarihçesiyle arşivleniyor mu?",
+      "expected_answer": "True (Non-Destructive AGM Archival Verified)"
+    },
+    {
+      "id": 129,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "agm_reactivation",
+      "question": "Daha önce arşivlenen bir inanç tekrar beyan edildiğinde yeni kenar çoğaltmadan yeniden aktive ediliyor mu?",
+      "expected_answer": "True (Belief Reactivation & Consolidation Verified)"
+    },
+    {
+      "id": 130,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "somatic_positive",
+      "question": "Pozitif duygusal ilişkili (sınav_notu, hedef) varlık pozitif somatik değerlik (> 0.5) üretiyor mu?",
+      "expected_answer": "True (Positive Somatic Valence Verified)"
+    },
+    {
+      "id": 131,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "somatic_negative",
+      "question": "Negatif duygusal ilişkili (kavga, endişe) varlık negatif somatik değerlik (< 0.0) üretiyor mu?",
+      "expected_answer": "True (Negative Somatic Valence Verified)"
+    },
+    {
+      "id": 132,
+      "category": "Cognitive Dynamics",
+      "dynamic_type": "somatic_mixed_balance",
+      "question": "Karışık (pozitif + negatif) ilişkili bir varlığın net somatik değerliği ağırlıklı bileşke olarak [-1, 1] aralığında dengeleniyor mu?",
+      "expected_answer": "True (Weighted Affective Superposition Verified)"
+    }
+  ],
+  "cognitive_unit_tests": []
+}

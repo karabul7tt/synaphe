@@ -1080,6 +1080,10 @@
       </div>
       <div class="gp-canvas-wrap">
         <canvas id="graphCanvas"></canvas>
+        <div style="position:absolute; top:8px; right:10px; z-index:5; display:inline-flex; gap:3px; background:rgba(8,9,14,0.78); border:1px solid var(--border); border-radius:9px; padding:2px;">
+          <button type="button" id="btnGraph2D" onclick="setGraphDim('2d')" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">2D</button>
+          <button type="button" id="btnGraph3D" onclick="setGraphDim('3d')" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">3D</button>
+        </div>
         <div class="gp-stats">
           <span id="statNodes">Düğüm: 1</span>
           <span id="statEdges">Aktif: 0 • Arşiv: 0</span>
@@ -2070,6 +2074,33 @@ _buf.getvalue()
       });
     }
 
+    let graphDimMode = '2d';
+    let web3DRotX = 0.26, web3DRotY = 0, web3DDragging = false, web3DLastX = 0, web3DLastY = 0, web3DRaf = null;
+    function setGraphDim(dim) {
+      graphDimMode = dim;
+      const b2 = document.getElementById('btnGraph2D');
+      const b3 = document.getElementById('btnGraph3D');
+      if (b2) { b2.style.background = dim === '2d' ? 'var(--gold-dim)' : 'transparent'; b2.style.color = dim === '2d' ? 'var(--gold)' : 'var(--text-soft)'; }
+      if (b3) { b3.style.background = dim === '3d' ? 'var(--gold-dim)' : 'transparent'; b3.style.color = dim === '3d' ? 'var(--gold)' : 'var(--text-soft)'; }
+      if (web3DRaf) { cancelAnimationFrame(web3DRaf); web3DRaf = null; }
+      drawGraph();
+    }
+    (function bindWeb3DCanvasDrag() {
+      const c = document.getElementById('graphCanvas');
+      if (!c) return;
+      c.addEventListener('pointerdown', (e) => {
+        if (graphDimMode !== '3d') return;
+        web3DDragging = true; web3DLastX = e.clientX; web3DLastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { web3DDragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!web3DDragging || graphDimMode !== '3d') return;
+        web3DRotY += (e.clientX - web3DLastX) * 0.01;
+        web3DRotX = Math.max(-1.2, Math.min(1.2, web3DRotX + (e.clientY - web3DLastY) * 0.01));
+        web3DLastX = e.clientX; web3DLastY = e.clientY;
+      });
+    })();
+
     function drawGraph() {
       const canvas = document.getElementById('graphCanvas');
       if (!canvas) return;
@@ -2085,10 +2116,80 @@ _buf.getvalue()
       const cy = rect.height / 2;
       ctx.clearRect(0, 0, rect.width, rect.height);
 
-      const items = state.facts.slice(0, 12);
+      const items = state.facts.slice(0, 18);
       const radius = Math.min(rect.width, rect.height) * 0.36;
-      const coords = items.map((f, idx) => {
-        const angle = (idx / Math.max(items.length, 1)) * Math.PI * 2 - Math.PI / 2;
+
+      if (graphDimMode === '3d') {
+        if (!web3DDragging) web3DRotY += 0.0045;
+        const focal = 420;
+        const cosY = Math.cos(web3DRotY), sinY = Math.sin(web3DRotY);
+        const cosX = Math.cos(web3DRotX), sinX = Math.sin(web3DRotX);
+        const proj = items.map((f, i) => {
+          const phi = Math.acos(1 - 2 * (i + 0.5) / Math.max(items.length, 1));
+          const theta = Math.PI * (1 + Math.sqrt(5)) * (i + 1);
+          const x = Math.sin(phi) * Math.cos(theta) * radius;
+          const y = Math.cos(phi) * radius;
+          const z = Math.sin(phi) * Math.sin(theta) * radius;
+          const x1 = x * cosY - z * sinY;
+          const z1 = x * sinY + z * cosY;
+          const y2 = y * cosX - z1 * sinX;
+          const z2 = y * sinX + z1 * cosX;
+          const sc = focal / (focal + z2 + radius * 0.8);
+          return { f, nx: cx + x1 * sc, ny: cy + y2 * sc, z: z2, sc };
+        });
+
+        // Center-to-node 3D edges + associative 2-hop links
+        proj.forEach(({ f, nx, ny, sc }) => {
+          const isArch = f.status === 'archived';
+          ctx.beginPath();
+          ctx.setLineDash(isArch ? [4, 4] : []);
+          ctx.moveTo(cx, cy); ctx.lineTo(nx, ny);
+          ctx.strokeStyle = isArch ? `rgba(148,163,184,${0.22 * sc})` : `rgba(251,191,36,${0.52 * sc})`;
+          ctx.lineWidth = Math.max(0.8, 1.5 * sc);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        // Depth-sorted nodes (center + sphere nodes)
+        const drawList = [...proj, { isCenter: true, nx: cx, ny: cy, z: 0, sc: 1.0 }].sort((a, b) => b.z - a.z);
+        drawList.forEach(item => {
+          if (item.isCenter) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+            ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.font = '600 11px -apple-system, sans-serif';
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center';
+            ctx.fillText(authUser?.name?.split(' ')[0] || profile.name || 'Sen', cx, cy + 4);
+            return;
+          }
+          const { f, nx, ny, sc } = item;
+          const isArch = f.status === 'archived';
+          const r = (isArch ? 4.5 : Math.min(9, 5.5 + ((f.strength || 1) - 1) * 0.8)) * sc;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.35, Math.min(1, sc * 1.05));
+          ctx.beginPath();
+          ctx.arc(nx, ny, r, 0, Math.PI * 2);
+          ctx.fillStyle = isArch ? '#475569' : '#fbbf24';
+          ctx.fill();
+          ctx.font = `${Math.max(9, Math.round(11 * sc))}px -apple-system, sans-serif`;
+          ctx.fillStyle = isArch ? '#64748b' : '#e2e8f0';
+          ctx.textAlign = 'center';
+          const lbl = f.value.length > 14 ? f.value.slice(0, 13) + '…' : f.value;
+          ctx.fillText(lbl, nx, ny + r + 12);
+          ctx.restore();
+        });
+
+        web3DRaf = requestAnimationFrame(drawGraph);
+        return;
+      }
+
+      const coords = items.slice(0, 12).map((f, idx) => {
+        const angle = (idx / Math.max(Math.min(items.length, 12), 1)) * Math.PI * 2 - Math.PI / 2;
         return { f, nx: cx + Math.cos(angle) * radius, ny: cy + Math.sin(angle) * radius };
       });
 
