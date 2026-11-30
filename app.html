@@ -1096,7 +1096,15 @@
           <div id="gnpVal" style="font-size:13px; font-weight:600; color:#fff; margin-bottom:4px;"></div>
           <div id="gnpMeta" style="font-size:11px; color:var(--text-soft);"></div>
         </div>
-        <div class="gp-stats">
+        <div id="graphLegend" style="position:absolute; bottom:10px; left:10px; z-index:5; display:inline-flex; flex-wrap:wrap; align-items:center; gap:9px; padding:5px 10px; border-radius:9px; background:rgba(8,10,16,0.82); border:1px solid var(--border); backdrop-filter:blur(8px); font-size:10.5px; color:var(--text-soft); pointer-events:none;">
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#00e5ff;margin-right:4px;vertical-align:middle;"></i>Kök</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3b82f6;margin-right:4px;vertical-align:middle;"></i>Kişi</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;margin-right:4px;vertical-align:middle;"></i>Konum</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-right:4px;vertical-align:middle;"></i>Hedef</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#8b5cf6;margin-right:4px;vertical-align:middle;"></i>Eğitim</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ec4899;margin-right:4px;vertical-align:middle;"></i>Özellik</span>
+        </div>
+        <div class="gp-stats" style="left:auto; right:10px; gap:10px; justify-content:flex-end;">
           <span id="statNodes">Düğüm: 1</span>
           <span id="statEdges">Aktif: 0 • Arşiv: 0</span>
           <span id="statSomatic" class="somatic-pill" style="display:none;">Denge: Nötr</span>
@@ -2087,8 +2095,9 @@ _buf.getvalue()
     }
 
     // =========================================================================
-    // INTERACTIVE FORCE-DIRECTED MULTI-BRANCH CIRCULAR MEMORY GRAPH (2D & 3D)
-    // Pan, Zoom, Node Dragging, Semantic Category Hubs, Click-to-Inspect Ego-Network
+    // INTERACTIVE SPIDERWEB KNOWLEDGE GRAPH ENGINE (2D ForceAtlas & 3D Sphere)
+    // Solid glowing entity circles, directed arrows with labels, cross-node web
+    // links, pan, zoom, node dragging, and click-to-inspect Ego-Network.
     // =========================================================================
     let graphDimMode = '2d';
     let web3DRotX = 0.26, web3DRotY = 0, web3DDragging = false, web3DLastX = 0, web3DLastY = 0, web3DRaf = null;
@@ -2097,38 +2106,24 @@ _buf.getvalue()
     let gLastPtrX = 0, gLastPtrY = 0, gPtrDownX = 0, gPtrDownY = 0;
     let gSimNodes = [], gSimEdges = [], gSimSig = '', gSimRaf = null;
 
-    const GRAPH_CAT_MAP = {
-      konum: { id: 'hub_konum', label: 'Konum' },
-      gelecek_konum: { id: 'hub_konum', label: 'Konum' },
-      şehir: { id: 'hub_konum', label: 'Konum' },
-      arkadaşı: { id: 'hub_kisiler', label: 'Kişiler' },
-      sevgilisi: { id: 'hub_kisiler', label: 'Kişiler' },
-      kardeşi: { id: 'hub_kisiler', label: 'Kişiler' },
-      aile: { id: 'hub_kisiler', label: 'Kişiler' },
-      isim: { id: 'hub_kisiler', label: 'Kimlik' },
-      yaş: { id: 'hub_kisiler', label: 'Kimlik' },
-      hedef: { id: 'hub_hedef', label: 'Hedef & Proje' },
-      proje: { id: 'hub_hedef', label: 'Hedef & Proje' },
-      iş: { id: 'hub_hedef', label: 'Hedef & Proje' },
-      meslek: { id: 'hub_hedef', label: 'Hedef & Proje' },
-      şirket: { id: 'hub_hedef', label: 'Hedef & Proje' },
-      plan: { id: 'hub_plan', label: 'Planlar' },
-      etkinlik: { id: 'hub_plan', label: 'Planlar' },
-      toplantı: { id: 'hub_plan', label: 'Planlar' },
-      sınav_notu: { id: 'hub_akademik', label: 'Akademik' },
-      okul: { id: 'hub_akademik', label: 'Akademik' },
-      üniversite: { id: 'hub_akademik', label: 'Akademik' },
-      bölüm: { id: 'hub_akademik', label: 'Akademik' },
-      ders: { id: 'hub_akademik', label: 'Akademik' },
-      tercih: { id: 'hub_tercih', label: 'Tercihler' },
-      hobi: { id: 'hub_tercih', label: 'Tercihler' },
-      ilgi: { id: 'hub_tercih', label: 'Tercihler' },
-      dil: { id: 'hub_tercih', label: 'Tercihler' },
-      not: { id: 'hub_not', label: 'Notlar' }
+    const GRAPH_ENTITY_STYLES = {
+      root:    { label: 'Kök',     fill: '#00e5ff', border: '#cffafe', edge: 'rgba(56, 189, 248, 0.72)' },
+      kisi:    { label: 'Kişi',    fill: '#3b82f6', border: '#93c5fd', edge: 'rgba(129, 140, 248, 0.72)' },
+      konum:   { label: 'Konum',   fill: '#10b981', border: '#6ee7b7', edge: 'rgba(52, 211, 153, 0.68)' },
+      hedef:   { label: 'Hedef',   fill: '#f59e0b', border: '#fde68a', edge: 'rgba(251, 191, 36, 0.68)' },
+      egitim:  { label: 'Eğitim',  fill: '#8b5cf6', border: '#c4b5fd', edge: 'rgba(167, 139, 250, 0.72)' },
+      ozellik: { label: 'Özellik', fill: '#ec4899', border: '#f9a8d4', edge: 'rgba(244, 114, 182, 0.70)' },
+      arsiv:   { label: 'Arşiv',   fill: '#334155', border: '#94a3b8', edge: 'rgba(148, 163, 184, 0.34)' }
     };
 
-    function getGraphCategory(rel) {
-      return GRAPH_CAT_MAP[String(rel || '').toLowerCase()] || { id: 'hub_diger', label: 'Bilgiler' };
+    function classifyGraphEntity(fact) {
+      if (fact.status === 'archived') return 'arsiv';
+      const r = String(fact.relation || '').toLowerCase();
+      if (/arkada|sevgili|karde|aile|isim|anne|baba|kişi|kisi|evcil|hayvan|kedi|köpek|dost|eş/.test(r)) return 'kisi';
+      if (/konum|şehir|sehir|ülke|ulke|memleket|adres|yaşıyor|yasiyor|taşın|tasin/.test(r)) return 'konum';
+      if (/hedef|proje|plan|iş|is$|meslek|şirket|sirket|etkinlik|toplantı|toplanti|kariyer/.test(r)) return 'hedef';
+      if (/sınav|sinav|not|okul|üniversite|universite|bölüm|bolum|ders|eğitim|egitim|dil|akadem/.test(r)) return 'egitim';
+      return 'ozellik';
     }
 
     function setGraphDim(dim) {
@@ -2143,7 +2138,7 @@ _buf.getvalue()
     }
 
     function zoomGraphBy(factor) {
-      gCamZoom = Math.max(0.45, Math.min(2.6, gCamZoom * factor));
+      gCamZoom = Math.max(0.42, Math.min(2.8, gCamZoom * factor));
       if (graphDimMode === '2d') renderGraph2DFrame();
     }
 
@@ -2164,25 +2159,25 @@ _buf.getvalue()
     function showGraphNodePopover(nd) {
       const pop = document.getElementById('graphNodePopover');
       if (!pop || !nd) return;
-      document.getElementById('gnpRel').textContent = nd.kind === 'center' ? 'MERKEZ DÜĞÜM' : (nd.kind === 'hub' ? 'KATEGORİ DALI' : `${nd.fact.relation}${nd.fact.status === 'archived' ? ' • ARŞİV' : ' • AKTİF'}`);
+      const st = GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik;
+      document.getElementById('gnpRel').textContent = nd.kind === 'center'
+        ? 'KÖK DÜĞÜM'
+        : `${st.label.toUpperCase()} • ${nd.fact.relation}${nd.fact.status === 'archived' ? ' (ARŞİV)' : ''}`;
       document.getElementById('gnpVal').textContent = nd.fullLabel || nd.label;
       if (nd.kind === 'fact' && nd.fact) {
         const str = nd.fact.strength || computeHebbianStrength(nd.fact.accessCount || 1);
         const retPct = Math.round(computeWixtedRetention(nd.fact.updatedAt || Date.now(), str) * 100);
         document.getElementById('gnpMeta').textContent = `Kalıcılık: %${retPct} • LTP: ${str.toFixed(2)}${nd.fact.detail ? ' • ' + nd.fact.detail : ''}`;
-      } else if (nd.kind === 'hub') {
-        const cnt = gSimEdges.filter(e => e.from === nd.id).length;
-        document.getElementById('gnpMeta').textContent = `Bu dalda ${cnt} bağlı bellek düğümü var. Sürükleyerek taşıyabilirsin.`;
       } else {
-        document.getElementById('gnpMeta').textContent = `Toplam ${state.facts.length} bellek düğümü bağlı.`;
+        document.getElementById('gnpMeta').textContent = `Merkez düğüme ${state.facts.length} bellek varlığı bağlı.`;
       }
       pop.style.display = 'block';
     }
 
     function rebuildGraphTopology() {
-      const userLabel = authUser?.name?.split(' ')[0] || profile.name || 'Sen';
-      const items = state.facts.slice(0, 32);
-      const sig = userLabel + '|' + items.map(f => `${f.id}:${f.status}:${f.value}:${f.strength || 1}`).join(',');
+      const userLabel = authUser?.name || profile.name || 'Sen';
+      const items = state.facts.slice(0, 36);
+      const sig = userLabel + '|' + items.map(f => `${f.id}:${f.status}:${f.relation}:${f.value}:${f.strength || 1}`).join(',');
       if (sig === gSimSig && gSimNodes.length) return;
       gSimSig = sig;
 
@@ -2190,68 +2185,92 @@ _buf.getvalue()
       const nodes = [];
       const edges = [];
 
-      const centerNode = { id: 'root_user', kind: 'center', label: userLabel, fullLabel: userLabel, x: 0, y: 0, vx: 0, vy: 0, r: 24, pinned: false };
+      const centerNode = {
+        id: 'root_user', kind: 'center', etype: 'root',
+        label: userLabel, fullLabel: userLabel,
+        x: 0, y: 0, vx: 0, vy: 0, r: 24
+      };
       if (prevPos.has('root_user')) Object.assign(centerNode, prevPos.get('root_user'));
       nodes.push(centerNode);
 
-      // Group facts into semantic category branch hubs
-      const hubGroups = new Map();
-      items.forEach(f => {
-        const cat = getGraphCategory(f.relation);
-        if (!hubGroups.has(cat.id)) hubGroups.set(cat.id, { cat, facts: [] });
-        hubGroups.get(cat.id).facts.push(f);
+      // Sort facts by entity type so semantically related nodes naturally sit near each other
+      const typeOrder = ['ozellik', 'kisi', 'hedef', 'konum', 'egitim', 'arsiv'];
+      const sortedItems = [...items].sort((a, b) => {
+        return typeOrder.indexOf(classifyGraphEntity(a)) - typeOrder.indexOf(classifyGraphEntity(b));
       });
 
-      const hubs = Array.from(hubGroups.values());
-      const hubRadius = hubs.length <= 2 ? 98 : 112;
-
-      hubs.forEach((grp, hi) => {
-        const hAngle = (hi / Math.max(hubs.length, 1)) * Math.PI * 2 - Math.PI / 2;
-        const hx = Math.cos(hAngle) * hubRadius;
-        const hy = Math.sin(hAngle) * hubRadius;
-        const hNode = {
-          id: grp.cat.id, kind: 'hub', label: grp.cat.label, fullLabel: grp.cat.label,
-          x: hx, y: hy, vx: 0, vy: 0, r: 16
+      const total = Math.max(sortedItems.length, 1);
+      sortedItems.forEach((f, idx) => {
+        const etype = classifyGraphEntity(f);
+        const isArch = f.status === 'archived';
+        const str = f.strength || 1.0;
+        // Organic spiderweb placement on concentric radial rings
+        const angle = (idx / total) * Math.PI * 2 - Math.PI / 2;
+        const ring = total > 10 ? (idx % 2 === 0 ? 128 : 178) : 138;
+        const nd = {
+          id: f.id, kind: 'fact', etype, fact: f,
+          label: f.value.length > 18 ? f.value.slice(0, 17) + '…' : f.value,
+          fullLabel: f.value,
+          x: Math.cos(angle) * ring,
+          y: Math.sin(angle) * ring,
+          vx: 0, vy: 0,
+          r: isArch ? 9.5 : Math.min(17, 12 + (str - 1) * 1.4),
+          archived: isArch
         };
-        if (prevPos.has(hNode.id)) Object.assign(hNode, prevPos.get(hNode.id));
-        nodes.push(hNode);
-        edges.push({ from: 'root_user', to: hNode.id, kind: 'hub', label: '' });
-
-        const fCount = grp.facts.length;
-        const fanSpread = Math.min(Math.PI * 0.92, Math.max(0.55, fCount * 0.42));
-        grp.facts.forEach((f, fi) => {
-          const offset = fCount === 1 ? 0 : ((fi / (fCount - 1)) - 0.5) * fanSpread;
-          const fAngle = hAngle + offset;
-          const dist = 86 + (fi % 2) * 20;
-          const str = f.strength || 1.0;
-          const isArch = f.status === 'archived';
-          const fNode = {
-            id: f.id, kind: 'fact', fact: f,
-            label: f.value.length > 15 ? f.value.slice(0, 14) + '…' : f.value,
-            fullLabel: f.value,
-            x: hx + Math.cos(fAngle) * dist,
-            y: hy + Math.sin(fAngle) * dist,
-            vx: 0, vy: 0,
-            r: isArch ? 10 : Math.min(16, 11 + (str - 1) * 1.4),
-            archived: isArch
-          };
-          if (prevPos.has(fNode.id)) Object.assign(fNode, prevPos.get(fNode.id));
-          nodes.push(fNode);
-          edges.push({ from: hNode.id, to: fNode.id, kind: isArch ? 'archived' : 'fact', label: isArch ? 'eski' : f.relation, weight: str });
+        if (prevPos.has(nd.id)) Object.assign(nd, prevPos.get(nd.id));
+        nodes.push(nd);
+        edges.push({
+          from: 'root_user', to: nd.id,
+          kind: isArch ? 'archived' : 'primary',
+          label: String(f.relation || '').replace(/_/g, ' '),
+          color: (GRAPH_ENTITY_STYLES[etype] || GRAPH_ENTITY_STYLES.ozellik).edge
         });
       });
 
-      // Add subtle 2-hop cross-links between related active facts
-      const activeFactNodes = nodes.filter(n => n.kind === 'fact' && !n.archived);
-      for (let i = 0; i < activeFactNodes.length; i++) {
-        for (let j = i + 1; j < activeFactNodes.length; j++) {
-          const a = activeFactNodes[i].fact, b = activeFactNodes[j].fact;
-          if (a.relation !== b.relation && (
-            (['konum', 'gelecek_konum'].includes(a.relation) && ['konum', 'gelecek_konum'].includes(b.relation)) ||
-            (['hedef', 'proje', 'plan'].includes(a.relation) && ['hedef', 'proje', 'plan'].includes(b.relation))
-          )) {
-            edges.push({ from: activeFactNodes[i].id, to: activeFactNodes[j].id, kind: 'assoc', label: '' });
+      // Spiderweb cross-edges between outer entity nodes (shared terms + semantic cluster chords)
+      const factNodes = nodes.filter(n => n.kind === 'fact' && !n.archived);
+      const edgeSeen = new Set();
+      const addWebEdge = (aId, bId, label, color) => {
+        const key = aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
+        if (aId === bId || edgeSeen.has(key)) return;
+        edgeSeen.add(key);
+        edges.push({ from: aId, to: bId, kind: 'web', label: label || '', color });
+      };
+
+      // 1) Explicit entity/lexical cross-links (e.g. "Kedi (Pamuk)" <-> "Pamuk" <-> "Kedi")
+      const tokensOf = (f) => `${f.value || ''} ${f.detail || ''}`.toLowerCase()
+        .replace(/[^a-zçğıöşü0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4);
+      for (let i = 0; i < factNodes.length; i++) {
+        const tA = new Set(tokensOf(factNodes[i].fact));
+        for (let j = i + 1; j < factNodes.length; j++) {
+          const tB = tokensOf(factNodes[j].fact);
+          if (tB.some(w => tA.has(w))) {
+            const st = GRAPH_ENTITY_STYLES[factNodes[j].etype] || GRAPH_ENTITY_STYLES.kisi;
+            addWebEdge(factNodes[i].id, factNodes[j].id, '', st.edge);
           }
+        }
+      }
+
+      // 2) Spiderweb cluster chords connecting related entities of the same semantic type
+      const byType = new Map();
+      factNodes.forEach(n => {
+        if (!byType.has(n.etype)) byType.set(n.etype, []);
+        byType.get(n.etype).push(n);
+      });
+      byType.forEach((grp, etype) => {
+        if (grp.length < 2) return;
+        const st = GRAPH_ENTITY_STYLES[etype] || GRAPH_ENTITY_STYLES.kisi;
+        for (let i = 0; i < grp.length - 1; i++) {
+          addWebEdge(grp[i].id, grp[i + 1].id, '', st.edge);
+        }
+      });
+
+      // 3) Cross-type bridge when two neighboring nodes share goal/location/person context
+      if (factNodes.length >= 4) {
+        const kisiGrp = byType.get('kisi') || [];
+        const ozGrp = byType.get('ozellik') || [];
+        if (kisiGrp.length && ozGrp.length) {
+          addWebEdge(ozGrp[ozGrp.length - 1].id, kisiGrp[0].id, '', GRAPH_ENTITY_STYLES.kisi.edge);
         }
       }
 
@@ -2352,14 +2371,14 @@ _buf.getvalue()
         if (graphDimMode !== '2d') return;
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.1 : 0.91;
-        gCamZoom = Math.max(0.45, Math.min(2.6, gCamZoom * factor));
+        gCamZoom = Math.max(0.42, Math.min(2.8, gCamZoom * factor));
         renderGraph2DFrame();
       }, { passive: false });
     })();
 
     let gSimSteps = 0;
     function startGraph2DSim() {
-      gSimSteps = 110;
+      gSimSteps = 120;
       if (gSimRaf) return;
       const tick = () => {
         if (graphDimMode !== '2d') { gSimRaf = null; return; }
@@ -2378,41 +2397,83 @@ _buf.getvalue()
     function stepGraph2DPhysics() {
       const nodes = gSimNodes;
       const nodeMap = new Map(nodes.map(n => [n.id, n]));
-      // Pairwise repulsion so circles never overlap
+      // ForceAtlas2-inspired repulsion so glowing circles space out cleanly
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const a = nodes[i], b = nodes[j];
-          let dx = b.x - a.x, dy = b.y - a.y;
+          const dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.hypot(dx, dy) || 0.5;
-          const minSep = (a.r + b.r) * 2.55;
-          if (dist < minSep * 1.9) {
-            const rep = 420 / (dist * dist + 60);
-            const fx = (dx / dist) * rep, fy = (dy / dist) * rep;
-            if (a !== gDragNode && a.kind !== 'center') { a.vx -= fx; a.vy -= fy; }
-            if (b !== gDragNode && b.kind !== 'center') { b.vx += fx; b.vy += fy; }
-          }
+          const rep = 780 / (dist * dist + 90);
+          const fx = (dx / dist) * rep, fy = (dy / dist) * rep;
+          if (a !== gDragNode && a.kind !== 'center') { a.vx -= fx; a.vy -= fy; }
+          if (b !== gDragNode && b.kind !== 'center') { b.vx += fx; b.vy += fy; }
         }
       }
-      // Spring attraction along edges
+      // Spring attraction along primary spokes & outer spiderweb chords
       gSimEdges.forEach(e => {
         const a = nodeMap.get(e.from), b = nodeMap.get(e.to);
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const rest = e.kind === 'hub' ? 105 : (e.kind === 'assoc' ? 145 : 82);
-        const k = e.kind === 'assoc' ? 0.008 : 0.032;
+        const rest = e.kind === 'web' ? 112 : 148;
+        const k = e.kind === 'web' ? 0.018 : 0.028;
         const force = (dist - rest) * k;
         const fx = (dx / dist) * force, fy = (dy / dist) * force;
         if (a !== gDragNode && a.kind !== 'center') { a.vx += fx; a.vy += fy; }
         if (b !== gDragNode && b.kind !== 'center') { b.vx -= fx; b.vy -= fy; }
       });
-      // Gentle center gravity + velocity damping
+      // Mild central gravity + strong damping for silky settling
       nodes.forEach(n => {
         if (n === gDragNode || n.kind === 'center') return;
-        n.vx = (n.vx - n.x * 0.0025) * 0.82;
-        n.vy = (n.vy - n.y * 0.0025) * 0.82;
+        n.vx = (n.vx - n.x * 0.0022) * 0.80;
+        n.vy = (n.vy - n.y * 0.0022) * 0.80;
         n.x += n.vx; n.y += n.vy;
       });
+    }
+
+    function drawGraphArrowEdge(ctx, a, b, e, showLabel) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1) return;
+      const ux = dx / dist, uy = dy / dist;
+      const sx = a.x + ux * (a.r + 2);
+      const sy = a.y + uy * (a.r + 2);
+      const ex = b.x - ux * (b.r + 4);
+      const ey = b.y - uy * (b.r + 4);
+
+      ctx.beginPath();
+      if (e.kind === 'archived') ctx.setLineDash([4, 4]);
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = e.color || 'rgba(148, 163, 184, 0.5)';
+      ctx.lineWidth = e.kind === 'archived' ? 1.1 : 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Directional arrowhead right at target perimeter
+      const headLen = 7.5;
+      const angle = Math.atan2(ey - sy, ex - sx);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - headLen * Math.cos(angle - Math.PI / 6.5), ey - headLen * Math.sin(angle - Math.PI / 6.5));
+      ctx.lineTo(ex - headLen * Math.cos(angle + Math.PI / 6.5), ey - headLen * Math.sin(angle + Math.PI / 6.5));
+      ctx.closePath();
+      ctx.fillStyle = e.color || 'rgba(148, 163, 184, 0.6)';
+      ctx.fill();
+
+      // Relation label centered on the arrow with dark halo stroke
+      if (showLabel && e.label) {
+        const mx = (sx + ex) / 2;
+        const my = (sy + ey) / 2;
+        ctx.font = '500 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#08090e';
+        ctx.strokeText(e.label, mx, my);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(e.label, mx, my);
+      }
     }
 
     function renderGraph2DFrame() {
@@ -2434,7 +2495,6 @@ _buf.getvalue()
       ctx.scale(gCamZoom, gCamZoom);
 
       const nodeMap = new Map(gSimNodes.map(n => [n.id, n]));
-      // Connected Ego-Network set when a node is selected
       const egoSet = new Set();
       if (gSelectedNodeId) {
         egoSet.add(gSelectedNodeId);
@@ -2444,88 +2504,60 @@ _buf.getvalue()
         });
       }
 
-      // Draw edges (curved organic branches)
+      // 1. Draw spiderweb directed arrows
       gSimEdges.forEach(e => {
         const a = nodeMap.get(e.from), b = nodeMap.get(e.to);
         if (!a || !b) return;
         const inEgo = !gSelectedNodeId || (egoSet.has(a.id) && egoSet.has(b.id));
         ctx.save();
         ctx.globalAlpha = inEgo ? 1.0 : 0.14;
-        ctx.beginPath();
-        if (e.kind === 'archived' || e.kind === 'assoc') ctx.setLineDash([4, 4]);
-        const mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.08;
-        const my = (a.y + b.y) / 2 + (b.x - a.x) * 0.08;
-        ctx.moveTo(a.x, a.y);
-        ctx.quadraticCurveTo(mx, my, b.x, b.y);
-        ctx.strokeStyle = e.kind === 'assoc'
-          ? 'rgba(52, 211, 153, 0.34)'
-          : (e.kind === 'archived' ? 'rgba(148, 163, 184, 0.30)' : (e.kind === 'hub' ? 'rgba(251, 191, 36, 0.52)' : 'rgba(251, 191, 36, 0.34)'));
-        ctx.lineWidth = e.kind === 'hub' ? 1.8 : (e.kind === 'archived' ? 1 : 1.3);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (e.label && gCamZoom >= 0.85) {
-          ctx.font = '9.5px -apple-system, sans-serif';
-          ctx.fillStyle = e.kind === 'archived' ? 'rgba(148,163,184,0.62)' : 'rgba(251,191,36,0.68)';
-          ctx.textAlign = 'center';
-          ctx.fillText(e.label, mx, my - 3);
-        }
+        drawGraphArrowEdge(ctx, a, b, e, gCamZoom >= 0.72);
         ctx.restore();
       });
 
-      // Draw circular nodes
+      // 2. Draw glowing filled entity circles with crisp borders & labels below
       gSimNodes.forEach(n => {
+        const st = GRAPH_ENTITY_STYLES[n.etype] || GRAPH_ENTITY_STYLES.ozellik;
         const inEgo = !gSelectedNodeId || egoSet.has(n.id);
         const isSel = n.id === gSelectedNodeId;
         const isHov = n.id === gHoverNodeId;
         ctx.save();
-        ctx.globalAlpha = inEgo ? 1.0 : 0.18;
+        ctx.globalAlpha = inEgo ? 1.0 : 0.2;
 
-        // Outer soft halo circle
-        if (n.kind === 'center' || n.kind === 'hub' || isSel || isHov) {
+        // Subtle luminous halo for root, selected, or hovered node
+        if (n.kind === 'center' || isSel || isHov) {
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r + (isSel ? 7 : 5), 0, Math.PI * 2);
-          ctx.fillStyle = n.kind === 'center' ? 'rgba(251, 191, 36, 0.18)' : 'rgba(251, 191, 36, 0.11)';
+          ctx.fillStyle = n.kind === 'center' ? 'rgba(0, 229, 255, 0.20)' : 'rgba(255, 255, 255, 0.14)';
           ctx.fill();
         }
 
-        // Main circular node body
+        // Solid filled circle dot
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        if (n.kind === 'center') {
-          ctx.fillStyle = '#fbbf24';
-          ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
-          ctx.shadowBlur = 16;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-        } else if (n.kind === 'hub') {
-          ctx.fillStyle = '#141724';
-          ctx.fill();
-          ctx.lineWidth = isSel || isHov ? 2.2 : 1.5;
-          ctx.strokeStyle = '#fbbf24';
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = n.archived ? '#131620' : '#18140d';
-          ctx.fill();
-          ctx.lineWidth = isSel || isHov ? 2.1 : 1.3;
-          ctx.strokeStyle = n.archived ? '#64748b' : '#fbbf24';
-          if (n.archived) ctx.setLineDash([3, 2]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
+        ctx.fillStyle = st.fill;
+        ctx.shadowColor = st.fill;
+        ctx.shadowBlur = n.kind === 'center' ? 18 : (isSel || isHov ? 14 : 7);
+        ctx.fill();
+        ctx.shadowBlur = 0;
 
-        // Node text label
-        if (n.kind === 'center') {
-          ctx.font = '700 10.5px -apple-system, sans-serif';
-          ctx.fillStyle = '#050608';
-          ctx.textAlign = 'center';
-          ctx.fillText(n.label.slice(0, 8), n.x, n.y + 3.5);
-        } else {
-          ctx.font = n.kind === 'hub' ? '600 10.5px -apple-system, sans-serif' : '500 10.5px -apple-system, sans-serif';
-          ctx.fillStyle = n.archived ? '#94a3b8' : (n.kind === 'hub' ? '#fde68a' : '#f4f4f5');
-          ctx.textAlign = 'center';
-          ctx.fillText(n.label, n.x, n.y + n.r + 13);
-        }
+        ctx.lineWidth = n.kind === 'center' ? 2.4 : (isSel || isHov ? 2.4 : 1.7);
+        ctx.strokeStyle = isSel || isHov ? '#ffffff' : st.border;
+        if (n.archived) ctx.setLineDash([3, 2]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Label neatly below circle with dark stroke outline (exact vis-network look)
+        ctx.font = n.kind === 'center'
+          ? '600 12px -apple-system, BlinkMacSystemFont, sans-serif'
+          : '500 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = '#08090e';
+        ctx.strokeText(n.label, n.x, n.y + n.r + 5);
+        ctx.fillStyle = n.archived ? '#94a3b8' : '#ffffff';
+        ctx.fillText(n.label, n.x, n.y + n.r + 5);
         ctx.restore();
       });
 
@@ -2549,7 +2581,7 @@ _buf.getvalue()
         ctx.clearRect(0, 0, rect.width, rect.height);
         if (!web3DDragging) web3DRotY += 0.0042;
         const radius = Math.min(rect.width, rect.height) * 0.36;
-        const focal = 440;
+        const focal = 460;
         const cosY = Math.cos(web3DRotY), sinY = Math.sin(web3DRotY);
         const cosX = Math.cos(web3DRotX), sinX = Math.sin(web3DRotX);
 
@@ -2557,12 +2589,11 @@ _buf.getvalue()
         const projected = gSimNodes.map((nd, i) => {
           let x = 0, y = 0, z = 0;
           if (i > 0) {
-            const distScale = nd.kind === 'hub' ? 0.56 : 1.0;
             const phi = Math.acos(1 - 2 * (i + 0.5) / Math.max(gSimNodes.length, 2));
             const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-            x = Math.sin(phi) * Math.cos(theta) * radius * distScale;
-            y = Math.cos(phi) * radius * distScale;
-            z = Math.sin(phi) * Math.sin(theta) * radius * distScale;
+            x = Math.sin(phi) * Math.cos(theta) * radius;
+            y = Math.cos(phi) * radius;
+            z = Math.sin(phi) * Math.sin(theta) * radius;
           }
           const x1 = x * cosY - z * sinY;
           const z1 = x * sinY + z * cosY;
@@ -2578,29 +2609,33 @@ _buf.getvalue()
           const a = projMap.get(e.from), b = projMap.get(e.to);
           if (!a || !b) return;
           ctx.beginPath();
-          if (e.kind === 'archived' || e.kind === 'assoc') ctx.setLineDash([4, 4]);
+          if (e.kind === 'archived') ctx.setLineDash([4, 4]);
           ctx.moveTo(a.nx, a.ny); ctx.lineTo(b.nx, b.ny);
-          ctx.strokeStyle = e.kind === 'archived' ? 'rgba(148,163,184,0.22)' : 'rgba(251,191,36,0.42)';
-          ctx.lineWidth = Math.max(0.8, 1.3 * ((a.sc + b.sc) * 0.5));
+          ctx.strokeStyle = e.color || 'rgba(148,163,184,0.35)';
+          ctx.lineWidth = Math.max(0.8, 1.4 * ((a.sc + b.sc) * 0.5));
           ctx.stroke();
           ctx.setLineDash([]);
         });
 
         projected.sort((a, b) => b.z - a.z).forEach(({ nd, nx, ny, sc }) => {
-          const r = nd.r * sc * 0.78;
+          const st = GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik;
+          const r = nd.r * sc * 0.82;
           ctx.save();
           ctx.globalAlpha = Math.max(0.35, Math.min(1, sc * 1.05));
           ctx.beginPath();
           ctx.arc(nx, ny, r, 0, Math.PI * 2);
-          ctx.fillStyle = nd.kind === 'center' ? '#fbbf24' : (nd.archived ? '#1e2433' : '#161410');
+          ctx.fillStyle = st.fill;
+          ctx.shadowColor = st.fill;
+          ctx.shadowBlur = 10 * sc;
           ctx.fill();
-          ctx.strokeStyle = nd.archived ? '#64748b' : '#fbbf24';
-          ctx.lineWidth = 1.4;
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = st.border;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
-          ctx.font = `${Math.max(9, Math.round(10.5 * sc))}px -apple-system, sans-serif`;
-          ctx.fillStyle = nd.kind === 'center' ? '#050608' : (nd.archived ? '#94a3b8' : '#f4f4f5');
+          ctx.font = `${Math.max(9, Math.round(11 * sc))}px -apple-system, sans-serif`;
+          ctx.fillStyle = nd.archived ? '#94a3b8' : '#ffffff';
           ctx.textAlign = 'center';
-          ctx.fillText(nd.label, nx, nd.kind === 'center' ? ny + 3.5 : ny + r + 12);
+          ctx.fillText(nd.label, nx, ny + r + 12);
           ctx.restore();
         });
         web3DRaf = requestAnimationFrame(drawGraph);
