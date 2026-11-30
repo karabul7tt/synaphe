@@ -52,44 +52,93 @@
       width: 100%;
       position: relative;
     }
-    .studio.mode-split { grid-template-columns: 260px minmax(0, 1fr) 350px; }
+    .studio.mode-split {
+      grid-template-columns: 260px minmax(260px, var(--split-chat-fr, 50fr)) 6px minmax(260px, var(--split-graph-fr, 50fr));
+    }
     .studio.mode-memory { grid-template-columns: 260px minmax(0, 1fr); }
     .studio.sidebar-collapsed { grid-template-columns: 0px minmax(0, 1fr); }
-    .studio.sidebar-collapsed.mode-split { grid-template-columns: 0px minmax(0, 1fr) 350px; }
+    .studio.sidebar-collapsed.mode-split {
+      grid-template-columns: 0px minmax(260px, var(--split-chat-fr, 50fr)) 6px minmax(260px, var(--split-graph-fr, 50fr));
+    }
     .studio.sidebar-collapsed .sidebar { border-right: none; opacity: 0; pointer-events: none; }
     .studio.mode-memory .chat-stage { display: none; }
+
+    /* DRAGGABLE SPLIT RESIZER HANDLE (BERABER MODE) */
+    .split-resizer {
+      display: none; position: relative; width: 6px; height: 100%;
+      cursor: col-resize; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.03); user-select: none; touch-action: none;
+      transition: background 0.15s; z-index: 20;
+    }
+    .studio.mode-split .split-resizer { display: flex; }
+    .split-resizer:hover, .split-resizer.dragging { background: rgba(251, 191, 36, 0.16); }
+    .split-resizer-pill {
+      width: 2px; height: 42px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18); transition: background 0.15s, height 0.15s, width 0.15s;
+    }
+    .split-resizer:hover .split-resizer-pill,
+    .split-resizer.dragging .split-resizer-pill { background: var(--gold); height: 64px; width: 3px; box-shadow: 0 0 10px rgba(251, 191, 36, 0.55); }
+    .split-ratio-badge {
+      display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      padding: 5px 10px; border-radius: 99px; pointer-events: none; z-index: 999;
+      background: rgba(8, 10, 16, 0.94); border: 1px solid var(--gold-border);
+      color: var(--gold); font-family: var(--mono); font-size: 11px; font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7); white-space: nowrap;
+    }
+    .split-resizer.dragging .split-ratio-badge { display: inline-flex; }
+
+    /* FULL-HEIGHT SPIDERWEB GRAPH & MINIMAL ^ / v DRAWER IN BOTH MEMORY & SPLIT MODES */
     .studio.mode-memory .graph-panel {
       display: flex; flex-direction: column; border-left: none; background: transparent;
       max-width: none; width: 100%; height: 100%; flex: 1; min-height: 0;
-      margin: 0; padding: 8px 14px 12px; gap: 8px; overflow: hidden;
+      margin: 0; padding: 8px 14px 10px; gap: 6px; overflow: hidden;
     }
     .studio.mode-memory .gp-canvas-wrap {
       flex: 1; height: auto; min-height: 0; border-radius: 16px;
       border: 1px solid var(--border); overflow: hidden; margin-bottom: 0;
     }
     .studio.mode-memory .gp-head { display: none; }
-    .gp-drawer-bar { display: none; }
-    .gp-records-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-    .studio.mode-memory .gp-drawer-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 14px; border-radius: 12px; cursor: pointer; user-select: none;
-      background: rgba(14, 16, 24, 0.88); border: 1px solid var(--border);
-      color: var(--text-soft); font-size: 12px; font-weight: 500; flex-shrink: 0;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    .studio.mode-split .graph-panel {
+      display: flex; flex-direction: column; border-left: none; height: 100%; min-height: 0; overflow: hidden;
     }
-    .studio.mode-memory .gp-drawer-bar:hover { border-color: var(--gold-border); color: #fff; background: rgba(251, 191, 36, 0.06); }
-    .studio.mode-memory .gp-records-body { display: none; }
+    .studio.mode-split .gp-canvas-wrap {
+      flex: 1; height: auto; min-height: 0; border-bottom: none;
+    }
+    .gp-drawer-bar {
+      display: flex; align-items: center; justify-content: center;
+      padding: 4px 0 2px; flex-shrink: 0; background: transparent;
+    }
+    .gp-chevron-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 56px; height: 24px; border-radius: 99px; cursor: pointer;
+      background: rgba(14, 17, 25, 0.88); border: 1px solid var(--border);
+      color: var(--text-soft); transition: all 0.18s ease;
+    }
+    .gp-chevron-btn:hover {
+      border-color: var(--gold-border); color: var(--gold);
+      background: rgba(251, 191, 36, 0.10); box-shadow: 0 0 14px rgba(251, 191, 36, 0.16);
+    }
+    .gp-chevron-btn svg { transition: transform 0.22s ease; }
+    .graph-panel.records-open .gp-chevron-btn svg { transform: rotate(180deg); color: var(--gold); }
+    .graph-panel.records-open .gp-chevron-btn { border-color: var(--gold-border); color: var(--gold); }
+
+    .gp-records-body { display: none; flex-direction: column; min-height: 0; overflow: hidden; }
+    .graph-panel.records-open .gp-records-body {
+      display: flex; flex: 0 0 auto; max-height: 46%;
+      background: rgba(10, 12, 18, 0.94); border-top: 1px solid var(--border);
+      padding: 10px 14px 12px; overflow: hidden;
+    }
     .studio.mode-memory .graph-panel.records-open .gp-records-body {
-      display: flex; flex: 0 0 auto; max-height: 44vh;
-      background: rgba(10, 12, 18, 0.92); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px; overflow: hidden;
+      border: 1px solid var(--border); border-radius: 14px;
     }
     .studio.mode-memory .gp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-content: start; gap: 10px; padding: 10px 0; overflow-y: auto; flex: 1; min-height: 0; }
     .studio.mode-memory .gp-filter-bar { padding: 0; flex-direction: row; align-items: center; gap: 12px; }
     .studio.mode-memory .gp-search { max-width: 320px; }
     .studio.mode-memory .gp-tabs { width: 240px; }
     .studio.mode-memory .gp-foot { border-top: 1px solid var(--border); padding: 10px 0 0; max-width: 340px; }
-    .studio.mode-split .graph-panel { display: flex; }
+    .studio.mode-split .gp-filter-bar { padding: 0 0 8px; }
+    .studio.mode-split .gp-facts { padding: 4px 0 8px; flex: 1; min-height: 0; overflow-y: auto; }
+    .studio.mode-split .gp-foot { padding: 8px 0 0; }
 
     /* GRAPH NODE ACTION POPOVER BUTTONS */
     .gnp-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
@@ -577,8 +626,8 @@
     }
     .gp-head h3 { font-size: 13.5px; font-weight: 600; color: #fff; }
     .gp-canvas-wrap {
-      height: 240px; position: relative; border-bottom: 1px solid var(--border);
-      background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.06), #08090e 80%);
+      flex: 1; min-height: 220px; position: relative; border-bottom: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.07), rgba(42, 123, 118, 0.045) 46%, #07090e 84%);
       flex-shrink: 0;
     }
     #graphCanvas { width: 100%; height: 100%; display: block; }
@@ -822,6 +871,7 @@
       .mobile-only-btn { display: inline-flex; }
       .desktop-only-btn { display: none; }
       .vs-split-btn { display: none; }
+      .split-resizer { display: none !important; }
       .studio.mode-memory .gp-filter-bar { flex-direction: column; align-items: stretch; }
       .studio.mode-memory .gp-search, .studio.mode-memory .gp-tabs { max-width: none; width: 100%; }
     }
@@ -1111,6 +1161,12 @@
       </div>
     </main>
 
+    <!-- DRAGGABLE SPLIT RESIZER (BERABER MODE) -->
+    <div class="split-resizer" id="splitResizer" title="Sürükle: ekran oranını ayarla • Çift tık: 50/50">
+      <span class="split-resizer-pill"></span>
+      <span class="split-ratio-badge" id="splitRatioBadge">50% / 50%</span>
+    </div>
+
     <!-- RIGHT PANEL: COGNITIVE MEMORY GRAPH (SPLIT OR FULL MEMORY VIEW) -->
     <aside class="graph-panel" id="graphPanel">
       <div class="gp-head">
@@ -1147,11 +1203,11 @@
         </div>
         <div id="graphLegend" style="position:absolute; bottom:10px; left:10px; z-index:5; display:inline-flex; flex-wrap:wrap; align-items:center; gap:9px; padding:5px 10px; border-radius:9px; background:rgba(8,10,16,0.82); border:1px solid var(--border); backdrop-filter:blur(8px); font-size:10.5px; color:var(--text-soft); pointer-events:none;">
           <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fbbf24;margin-right:4px;vertical-align:middle;box-shadow:0 0 6px #fbbf24;"></i>Kök</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-right:4px;vertical-align:middle;"></i>Kişi</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:4px;vertical-align:middle;"></i>Konum</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d97706;margin-right:4px;vertical-align:middle;"></i>Hedef</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fcd34d;margin-right:4px;vertical-align:middle;"></i>Eğitim</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#475569;margin-right:4px;vertical-align:middle;"></i>Arşiv</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3caea3;margin-right:4px;vertical-align:middle;"></i>Kişi</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2a7b76;margin-right:4px;vertical-align:middle;"></i>Konum</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d97724;margin-right:4px;vertical-align:middle;"></i>Hedef</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ead29c;margin-right:4px;vertical-align:middle;"></i>Eğitim</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:4px;vertical-align:middle;"></i>Özellik</span>
         </div>
         <div class="gp-stats" style="left:auto; right:10px; gap:10px; justify-content:flex-end;">
           <span id="statNodes">Düğüm: 1</span>
@@ -1159,12 +1215,10 @@
           <span id="statSomatic" class="somatic-pill" style="display:none;">Denge: Nötr</span>
         </div>
       </div>
-      <div class="gp-drawer-bar" id="gpDrawerToggle" onclick="toggleMemoryRecordsDrawer()">
-        <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span id="gpDrawerArrow" style="color:var(--gold); font-size:11px;">▲</span>
-          <span id="gpDrawerTitle">Bellek Kayıtlarını Aç</span>
-        </span>
-        <span id="gpDrawerHint" style="font-size:11px; color:var(--text-faint);">Liste · Arama · Dışa Aktar</span>
+      <div class="gp-drawer-bar">
+        <button type="button" class="gp-chevron-btn" id="gpDrawerToggle" onclick="toggleMemoryRecordsDrawer()" title="Bellek Kayıtları" aria-label="Bellek Kayıtlarını Aç/Kapat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
       </div>
       <div class="gp-records-body" id="gpRecordsBody">
         <div class="gp-filter-bar">
@@ -2167,13 +2221,12 @@ _buf.getvalue()
 
     function updateMemoryDrawerLabel() {
       const gp = document.getElementById('graphPanel');
-      const titleEl = document.getElementById('gpDrawerTitle');
-      const arrowEl = document.getElementById('gpDrawerArrow');
-      if (!gp || !titleEl) return;
+      const btn = document.getElementById('gpDrawerToggle');
+      if (!gp || !btn) return;
       const isOpen = gp.classList.contains('records-open');
       const total = state.facts.length;
-      titleEl.textContent = isOpen ? `Bellek Kayıtlarını Gizle (${total})` : `Bellek Kayıtlarını Aç (${total})`;
-      if (arrowEl) arrowEl.textContent = isOpen ? '▼' : '▲';
+      btn.title = isOpen ? `Bellek Kayıtlarını Gizle (${total})` : `Bellek Kayıtlarını Aç (${total})`;
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     }
 
     function toggleMemoryRecordsDrawer() {
@@ -2188,14 +2241,78 @@ _buf.getvalue()
     }
 
     const GRAPH_ENTITY_STYLES = {
-      root:    { label: 'Kök',     fill: '#fbbf24', border: '#fef3c7', edge: 'rgba(251, 191, 36, 0.66)' },
-      kisi:    { label: 'Kişi',    fill: '#f59e0b', border: '#fde68a', edge: 'rgba(251, 191, 36, 0.56)' },
-      konum:   { label: 'Konum',   fill: '#eab308', border: '#fef08a', edge: 'rgba(250, 204, 21, 0.54)' },
-      hedef:   { label: 'Hedef',   fill: '#d97706', border: '#fcd34d', edge: 'rgba(245, 158, 11, 0.56)' },
-      egitim:  { label: 'Eğitim',  fill: '#fcd34d', border: '#fef9c3', edge: 'rgba(253, 224, 71, 0.52)' },
-      ozellik: { label: 'Özellik', fill: '#fbbf24', border: '#fde68a', edge: 'rgba(251, 191, 36, 0.54)' },
-      arsiv:   { label: 'Arşiv',   fill: '#334155', border: '#94a3b8', edge: 'rgba(148, 163, 184, 0.30)' }
+      root:    { label: 'Kök',     fill: '#fbbf24', border: '#fef9c3', edge: 'rgba(251, 191, 36, 0.72)' },
+      kisi:    { label: 'Kişi',    fill: '#3caea3', border: '#99f6e4', edge: 'rgba(60, 174, 163, 0.66)' },
+      konum:   { label: 'Konum',   fill: '#2a7b76', border: '#5eead4', edge: 'rgba(45, 212, 191, 0.58)' },
+      hedef:   { label: 'Hedef',   fill: '#d97724', border: '#fdba74', edge: 'rgba(217, 119, 36, 0.66)' },
+      egitim:  { label: 'Eğitim',  fill: '#ead29c', border: '#fef3c7', edge: 'rgba(234, 210, 156, 0.62)' },
+      ozellik: { label: 'Özellik', fill: '#eab308', border: '#fef08a', edge: 'rgba(234, 179, 8, 0.64)' },
+      arsiv:   { label: 'Arşiv',   fill: '#3a4749', border: '#7e9294', edge: 'rgba(126, 146, 148, 0.30)' }
     };
+
+    function applySplitRatio(chatPct) {
+      const clamped = Math.max(24, Math.min(76, Math.round(chatPct)));
+      const graphPct = 100 - clamped;
+      const studio = document.getElementById('studio');
+      if (studio) {
+        studio.style.setProperty('--split-chat-fr', clamped + 'fr');
+        studio.style.setProperty('--split-graph-fr', graphPct + 'fr');
+      }
+      const badge = document.getElementById('splitRatioBadge');
+      if (badge) badge.textContent = `${clamped}% / ${graphPct}%`;
+      try { localStorage.setItem('synaphe_split_ratio', String(clamped)); } catch (_) {}
+      return clamped;
+    }
+
+    (function initSplitResizer() {
+      const resizer = document.getElementById('splitResizer');
+      const studio = document.getElementById('studio');
+      if (!resizer || !studio) return;
+
+      // Restore saved split ratio or default to balanced 50% / 50%
+      let saved = 50;
+      try {
+        const raw = parseInt(localStorage.getItem('synaphe_split_ratio'), 10);
+        if (!isNaN(raw) && raw >= 24 && raw <= 76) saved = raw;
+      } catch (_) {}
+      applySplitRatio(saved);
+
+      let draggingSplit = false;
+      resizer.addEventListener('pointerdown', (e) => {
+        if (!studio.classList.contains('mode-split')) return;
+        e.preventDefault();
+        draggingSplit = true;
+        resizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!draggingSplit) return;
+        const studioRect = studio.getBoundingClientRect();
+        const sb = document.getElementById('sidebar');
+        const sbW = studio.classList.contains('sidebar-collapsed') ? 0 : (sb ? sb.getBoundingClientRect().width : 260);
+        const availW = Math.max(200, studioRect.width - sbW - 6);
+        const relX = e.clientX - (studioRect.left + sbW);
+        const pct = (relX / availW) * 100;
+        applySplitRatio(pct);
+        if (graphDimMode === '2d') renderGraph2DFrame();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!draggingSplit) return;
+        draggingSplit = false;
+        resizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        setTimeout(() => { if (graphDimMode === '2d') renderGraph2DFrame(); else drawGraph(); }, 20);
+      });
+
+      resizer.addEventListener('dblclick', () => {
+        applySplitRatio(50);
+        setTimeout(() => { if (graphDimMode === '2d') renderGraph2DFrame(); else drawGraph(); }, 20);
+      });
+    })();
 
     function classifyGraphEntity(fact) {
       if (fact.status === 'archived') return 'arsiv';
@@ -3245,16 +3362,21 @@ _buf.getvalue()
       studio.classList.remove('mode-split', 'mode-memory', 'mode-canvas');
       gp.classList.remove('mobile-open');
 
+      const resizer = document.getElementById('splitResizer');
       if (mode === 'split') {
         studio.classList.add('mode-split');
-        if (gp.parentElement !== studio) studio.appendChild(gp);
+        gp.classList.remove('records-open');
+        if (resizer) resizer.after(gp);
+        else if (gp.parentElement !== studio) studio.appendChild(gp);
+        updateMemoryDrawerLabel();
       } else if (mode === 'memory') {
         studio.classList.add('mode-memory');
         gp.classList.remove('records-open');
         if (gp.parentElement !== chatPanel) chatPanel.appendChild(gp);
         updateMemoryDrawerLabel();
       } else {
-        if (gp.parentElement !== studio) studio.appendChild(gp);
+        if (resizer) resizer.after(gp);
+        else if (gp.parentElement !== studio) studio.appendChild(gp);
       }
 
       document.getElementById('vsChat')?.classList.toggle('active', mode === 'chat');
