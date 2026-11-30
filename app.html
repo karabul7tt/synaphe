@@ -59,17 +59,56 @@
     .studio.sidebar-collapsed .sidebar { border-right: none; opacity: 0; pointer-events: none; }
     .studio.mode-memory .chat-stage { display: none; }
     .studio.mode-memory .graph-panel {
-      display: flex; border-left: none; background: transparent;
-      max-width: 1080px; width: 100%; margin: 0 auto; padding: 8px 20px 20px;
+      display: flex; flex-direction: column; border-left: none; background: transparent;
+      max-width: none; width: 100%; height: 100%; flex: 1; min-height: 0;
+      margin: 0; padding: 8px 14px 12px; gap: 8px; overflow: hidden;
     }
-    .studio.mode-memory .gp-canvas-wrap { height: 430px; border-radius: 18px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 14px; }
+    .studio.mode-memory .gp-canvas-wrap {
+      flex: 1; height: auto; min-height: 0; border-radius: 16px;
+      border: 1px solid var(--border); overflow: hidden; margin-bottom: 0;
+    }
     .studio.mode-memory .gp-head { display: none; }
-    .studio.mode-memory .gp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-content: start; gap: 12px; padding: 14px 0; }
+    .gp-drawer-bar { display: none; }
+    .gp-records-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+    .studio.mode-memory .gp-drawer-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; border-radius: 12px; cursor: pointer; user-select: none;
+      background: rgba(14, 16, 24, 0.88); border: 1px solid var(--border);
+      color: var(--text-soft); font-size: 12px; font-weight: 500; flex-shrink: 0;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .studio.mode-memory .gp-drawer-bar:hover { border-color: var(--gold-border); color: #fff; background: rgba(251, 191, 36, 0.06); }
+    .studio.mode-memory .gp-records-body { display: none; }
+    .studio.mode-memory .graph-panel.records-open .gp-records-body {
+      display: flex; flex: 0 0 auto; max-height: 44vh;
+      background: rgba(10, 12, 18, 0.92); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; overflow: hidden;
+    }
+    .studio.mode-memory .gp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-content: start; gap: 10px; padding: 10px 0; overflow-y: auto; flex: 1; min-height: 0; }
     .studio.mode-memory .gp-filter-bar { padding: 0; flex-direction: row; align-items: center; gap: 12px; }
     .studio.mode-memory .gp-search { max-width: 320px; }
     .studio.mode-memory .gp-tabs { width: 240px; }
-    .studio.mode-memory .gp-foot { border-top: 1px solid var(--border); padding: 12px 0 0; max-width: 340px; }
+    .studio.mode-memory .gp-foot { border-top: 1px solid var(--border); padding: 10px 0 0; max-width: 340px; }
     .studio.mode-split .graph-panel { display: flex; }
+
+    /* GRAPH NODE ACTION POPOVER BUTTONS */
+    .gnp-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .gnp-btn {
+      border: 1px solid rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.08);
+      color: var(--gold); font-size: 11px; font-weight: 500; padding: 4px 8px;
+      border-radius: 7px; cursor: pointer; transition: all 0.14s;
+    }
+    .gnp-btn:hover { background: rgba(251, 191, 36, 0.2); color: #fff; border-color: var(--gold); }
+    .gnp-btn.ghost { border-color: var(--border); background: rgba(255,255,255,0.04); color: var(--text-soft); }
+    .gnp-btn.ghost:hover { color: #fff; border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.09); }
+    .gnp-btn.danger { border-color: rgba(248,113,113,0.32); background: rgba(248,113,113,0.10); color: #fca5a5; }
+    .gnp-btn.danger:hover { background: rgba(248,113,113,0.24); color: #fff; }
+    .gnp-edit-form { display: none; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .gnp-input {
+      width: 100%; background: #07080d; border: 1px solid var(--border); color: #fff;
+      border-radius: 7px; padding: 6px 8px; font-size: 11.5px; outline: none;
+    }
+    .gnp-input:focus { border-color: var(--gold); }
 
     /* VIEW MODE SEGMENTED SWITCHER */
     .view-switcher {
@@ -1088,21 +1127,31 @@
           <button type="button" id="btnGraph2D" onclick="setGraphDim('2d')" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">2D</button>
           <button type="button" id="btnGraph3D" onclick="setGraphDim('3d')" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">3D</button>
         </div>
-        <div id="graphNodePopover" style="display:none; position:absolute; top:10px; left:10px; z-index:6; max-width:250px; background:rgba(10,12,19,0.92); backdrop-filter:blur(12px); border:1px solid var(--gold-border); border-radius:12px; padding:10px 12px; box-shadow:0 12px 30px rgba(0,0,0,0.65);">
+        <div id="graphNodePopover" style="display:none; position:absolute; top:10px; left:10px; z-index:7; width:276px; max-width:calc(100% - 20px); background:rgba(10,12,19,0.95); backdrop-filter:blur(14px); border:1px solid var(--gold-border); border-radius:13px; padding:11px 13px; box-shadow:0 14px 34px rgba(0,0,0,0.72);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
             <span id="gnpRel" style="font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--gold);"></span>
-            <button type="button" onclick="clearSelectedGraphNode()" style="border:none; background:none; color:var(--text-soft); cursor:pointer; font-size:14px; line-height:1;">×</button>
+            <button type="button" onclick="clearSelectedGraphNode()" style="border:none; background:none; color:var(--text-soft); cursor:pointer; font-size:15px; line-height:1;">×</button>
           </div>
-          <div id="gnpVal" style="font-size:13px; font-weight:600; color:#fff; margin-bottom:4px;"></div>
-          <div id="gnpMeta" style="font-size:11px; color:var(--text-soft);"></div>
+          <div id="gnpVal" style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:4px; word-break:break-word;"></div>
+          <div id="gnpMeta" style="font-size:11px; color:var(--text-soft); line-height:1.4;"></div>
+          <div id="gnpActions" class="gnp-actions"></div>
+          <div id="gnpEditForm" class="gnp-edit-form">
+            <input type="text" id="gnpEditRel" class="gnp-input" placeholder="İlişki (ör. konum, hedef, arkadaşı)">
+            <input type="text" id="gnpEditVal" class="gnp-input" placeholder="Değer">
+            <input type="text" id="gnpEditDetail" class="gnp-input" placeholder="Detay notu (opsiyonel)">
+            <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:2px;">
+              <button type="button" class="gnp-btn ghost" onclick="cancelGraphNodeForm()">İptal</button>
+              <button type="button" class="gnp-btn" onclick="submitGraphNodeForm()">Kaydet</button>
+            </div>
+          </div>
         </div>
         <div id="graphLegend" style="position:absolute; bottom:10px; left:10px; z-index:5; display:inline-flex; flex-wrap:wrap; align-items:center; gap:9px; padding:5px 10px; border-radius:9px; background:rgba(8,10,16,0.82); border:1px solid var(--border); backdrop-filter:blur(8px); font-size:10.5px; color:var(--text-soft); pointer-events:none;">
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#00e5ff;margin-right:4px;vertical-align:middle;"></i>Kök</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3b82f6;margin-right:4px;vertical-align:middle;"></i>Kişi</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;margin-right:4px;vertical-align:middle;"></i>Konum</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-right:4px;vertical-align:middle;"></i>Hedef</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#8b5cf6;margin-right:4px;vertical-align:middle;"></i>Eğitim</span>
-          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ec4899;margin-right:4px;vertical-align:middle;"></i>Özellik</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fbbf24;margin-right:4px;vertical-align:middle;box-shadow:0 0 6px #fbbf24;"></i>Kök</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-right:4px;vertical-align:middle;"></i>Kişi</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:4px;vertical-align:middle;"></i>Konum</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d97706;margin-right:4px;vertical-align:middle;"></i>Hedef</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fcd34d;margin-right:4px;vertical-align:middle;"></i>Eğitim</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#475569;margin-right:4px;vertical-align:middle;"></i>Arşiv</span>
         </div>
         <div class="gp-stats" style="left:auto; right:10px; gap:10px; justify-content:flex-end;">
           <span id="statNodes">Düğüm: 1</span>
@@ -1110,18 +1159,27 @@
           <span id="statSomatic" class="somatic-pill" style="display:none;">Denge: Nötr</span>
         </div>
       </div>
-      <div class="gp-filter-bar">
-        <input type="search" id="factSearchInput" class="gp-search" placeholder="Hafızada ara..." oninput="renderFacts()">
-        <div class="gp-tabs">
-          <button type="button" class="gp-tab active" data-filter="all" onclick="setFactFilter('all', this)">Tümü</button>
-          <button type="button" class="gp-tab" data-filter="active" onclick="setFactFilter('active', this)">Aktif</button>
-          <button type="button" class="gp-tab" data-filter="archived" onclick="setFactFilter('archived', this)">Arşiv</button>
-        </div>
+      <div class="gp-drawer-bar" id="gpDrawerToggle" onclick="toggleMemoryRecordsDrawer()">
+        <span style="display:inline-flex; align-items:center; gap:8px;">
+          <span id="gpDrawerArrow" style="color:var(--gold); font-size:11px;">▲</span>
+          <span id="gpDrawerTitle">Bellek Kayıtlarını Aç</span>
+        </span>
+        <span id="gpDrawerHint" style="font-size:11px; color:var(--text-faint);">Liste · Arama · Dışa Aktar</span>
       </div>
-      <div class="gp-facts" id="factsList"></div>
-      <div class="gp-foot">
-        <button onclick="exportMemory()">JSON İndir</button>
-        <button onclick="resetMemory()" style="color:var(--rose);">Sıfırla</button>
+      <div class="gp-records-body" id="gpRecordsBody">
+        <div class="gp-filter-bar">
+          <input type="search" id="factSearchInput" class="gp-search" placeholder="Hafızada ara..." oninput="renderFacts()">
+          <div class="gp-tabs">
+            <button type="button" class="gp-tab active" data-filter="all" onclick="setFactFilter('all', this)">Tümü</button>
+            <button type="button" class="gp-tab" data-filter="active" onclick="setFactFilter('active', this)">Aktif</button>
+            <button type="button" class="gp-tab" data-filter="archived" onclick="setFactFilter('archived', this)">Arşiv</button>
+          </div>
+        </div>
+        <div class="gp-facts" id="factsList"></div>
+        <div class="gp-foot">
+          <button onclick="exportMemory()">JSON İndir</button>
+          <button onclick="resetMemory()" style="color:var(--rose);">Sıfırla</button>
+        </div>
       </div>
     </aside>
 
@@ -2050,6 +2108,7 @@ _buf.getvalue()
       document.getElementById('memCountBadge').textContent = activeCount;
       document.getElementById('statNodes').textContent = `Düğüm: ${state.facts.length + 1}`;
       document.getElementById('statEdges').textContent = `Aktif: ${activeCount} • Arşiv: ${archCount}`;
+      updateMemoryDrawerLabel();
       const somEl = document.getElementById('statSomatic');
       if (somEl) {
         if (activeCount > 0) {
@@ -2100,20 +2159,42 @@ _buf.getvalue()
     // links, pan, zoom, node dragging, and click-to-inspect Ego-Network.
     // =========================================================================
     let graphDimMode = '2d';
-    let web3DRotX = 0.26, web3DRotY = 0, web3DDragging = false, web3DLastX = 0, web3DLastY = 0, web3DRaf = null;
+    let web3DRotX = 0.26, web3DRotY = 0, web3DDragging = false, web3DLastX = 0, web3DLastY = 0, web3DRaf = null, web3DProjected = [];
     let gCamX = 0, gCamY = 0, gCamZoom = 1.0;
-    let gPanning = false, gDragNode = null, gSelectedNodeId = null, gHoverNodeId = null;
+    let gPanning = false, gDragNode = null, gSelectedNodeId = null, gHoverNodeId = null, gNodeFormMode = null;
     let gLastPtrX = 0, gLastPtrY = 0, gPtrDownX = 0, gPtrDownY = 0;
     let gSimNodes = [], gSimEdges = [], gSimSig = '', gSimRaf = null;
 
+    function updateMemoryDrawerLabel() {
+      const gp = document.getElementById('graphPanel');
+      const titleEl = document.getElementById('gpDrawerTitle');
+      const arrowEl = document.getElementById('gpDrawerArrow');
+      if (!gp || !titleEl) return;
+      const isOpen = gp.classList.contains('records-open');
+      const total = state.facts.length;
+      titleEl.textContent = isOpen ? `Bellek Kayıtlarını Gizle (${total})` : `Bellek Kayıtlarını Aç (${total})`;
+      if (arrowEl) arrowEl.textContent = isOpen ? '▼' : '▲';
+    }
+
+    function toggleMemoryRecordsDrawer() {
+      const gp = document.getElementById('graphPanel');
+      if (!gp) return;
+      gp.classList.toggle('records-open');
+      updateMemoryDrawerLabel();
+      setTimeout(() => {
+        if (graphDimMode === '2d') renderGraph2DFrame();
+        else drawGraph();
+      }, 40);
+    }
+
     const GRAPH_ENTITY_STYLES = {
-      root:    { label: 'Kök',     fill: '#00e5ff', border: '#cffafe', edge: 'rgba(56, 189, 248, 0.72)' },
-      kisi:    { label: 'Kişi',    fill: '#3b82f6', border: '#93c5fd', edge: 'rgba(129, 140, 248, 0.72)' },
-      konum:   { label: 'Konum',   fill: '#10b981', border: '#6ee7b7', edge: 'rgba(52, 211, 153, 0.68)' },
-      hedef:   { label: 'Hedef',   fill: '#f59e0b', border: '#fde68a', edge: 'rgba(251, 191, 36, 0.68)' },
-      egitim:  { label: 'Eğitim',  fill: '#8b5cf6', border: '#c4b5fd', edge: 'rgba(167, 139, 250, 0.72)' },
-      ozellik: { label: 'Özellik', fill: '#ec4899', border: '#f9a8d4', edge: 'rgba(244, 114, 182, 0.70)' },
-      arsiv:   { label: 'Arşiv',   fill: '#334155', border: '#94a3b8', edge: 'rgba(148, 163, 184, 0.34)' }
+      root:    { label: 'Kök',     fill: '#fbbf24', border: '#fef3c7', edge: 'rgba(251, 191, 36, 0.66)' },
+      kisi:    { label: 'Kişi',    fill: '#f59e0b', border: '#fde68a', edge: 'rgba(251, 191, 36, 0.56)' },
+      konum:   { label: 'Konum',   fill: '#eab308', border: '#fef08a', edge: 'rgba(250, 204, 21, 0.54)' },
+      hedef:   { label: 'Hedef',   fill: '#d97706', border: '#fcd34d', edge: 'rgba(245, 158, 11, 0.56)' },
+      egitim:  { label: 'Eğitim',  fill: '#fcd34d', border: '#fef9c3', edge: 'rgba(253, 224, 71, 0.52)' },
+      ozellik: { label: 'Özellik', fill: '#fbbf24', border: '#fde68a', edge: 'rgba(251, 191, 36, 0.54)' },
+      arsiv:   { label: 'Arşiv',   fill: '#334155', border: '#94a3b8', edge: 'rgba(148, 163, 184, 0.30)' }
     };
 
     function classifyGraphEntity(fact) {
@@ -2151,14 +2232,21 @@ _buf.getvalue()
 
     function clearSelectedGraphNode() {
       gSelectedNodeId = null;
+      gNodeFormMode = null;
       const pop = document.getElementById('graphNodePopover');
+      const form = document.getElementById('gnpEditForm');
       if (pop) pop.style.display = 'none';
+      if (form) form.style.display = 'none';
       if (graphDimMode === '2d') renderGraph2DFrame();
     }
 
     function showGraphNodePopover(nd) {
       const pop = document.getElementById('graphNodePopover');
+      const acts = document.getElementById('gnpActions');
+      const form = document.getElementById('gnpEditForm');
       if (!pop || !nd) return;
+      gNodeFormMode = null;
+      if (form) form.style.display = 'none';
       const st = GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik;
       document.getElementById('gnpRel').textContent = nd.kind === 'center'
         ? 'KÖK DÜĞÜM'
@@ -2168,10 +2256,137 @@ _buf.getvalue()
         const str = nd.fact.strength || computeHebbianStrength(nd.fact.accessCount || 1);
         const retPct = Math.round(computeWixtedRetention(nd.fact.updatedAt || Date.now(), str) * 100);
         document.getElementById('gnpMeta').textContent = `Kalıcılık: %${retPct} • LTP: ${str.toFixed(2)}${nd.fact.detail ? ' • ' + nd.fact.detail : ''}`;
+        if (acts) {
+          const isArch = nd.fact.status === 'archived';
+          acts.innerHTML = `
+            <button type="button" class="gnp-btn" onclick="askAboutGraphNode('${nd.fact.id}')">Sohbette Sor</button>
+            <button type="button" class="gnp-btn ghost" onclick="openGraphNodeEditForm('${nd.fact.id}')">Düzenle</button>
+            <button type="button" class="gnp-btn ghost" onclick="boostGraphNode('${nd.fact.id}')">Güçlendir</button>
+            <button type="button" class="gnp-btn ghost" onclick="toggleArchiveGraphNode('${nd.fact.id}')">${isArch ? 'Aktifleştir' : 'Arşivle'}</button>
+            <button type="button" class="gnp-btn danger" onclick="deleteGraphNode('${nd.fact.id}')">Sil</button>
+          `;
+        }
       } else {
-        document.getElementById('gnpMeta').textContent = `Merkez düğüme ${state.facts.length} bellek varlığı bağlı.`;
+        const activeCnt = state.facts.filter(f => f.status === 'active').length;
+        const archCnt = state.facts.filter(f => f.status === 'archived').length;
+        document.getElementById('gnpMeta').textContent = `${activeCnt} aktif, ${archCnt} arşiv bellek varlığı bağlı.`;
+        if (acts) {
+          acts.innerHTML = `
+            <button type="button" class="gnp-btn" onclick="openGraphNodeAddForm()">+ Yeni Bellek Ekle</button>
+            <button type="button" class="gnp-btn ghost" onclick="resetGraphCamera()">Merkezle</button>
+          `;
+        }
       }
       pop.style.display = 'block';
+    }
+
+    function askAboutGraphNode(factId) {
+      const f = state.facts.find(x => x.id === factId);
+      if (!f) return;
+      setViewMode('chat');
+      const box = document.getElementById('inputBox');
+      if (box) {
+        box.value = `"${f.value}" (${f.relation}) hakkındaki bellek kaydımla ilgili ne söyleyebilirsin?`;
+        box.focus();
+        box.dispatchEvent(new Event('input'));
+      }
+    }
+
+    function openGraphNodeEditForm(factId) {
+      const f = state.facts.find(x => x.id === factId);
+      if (!f) return;
+      gNodeFormMode = { type: 'edit', id: factId };
+      document.getElementById('gnpEditRel').value = f.relation || '';
+      document.getElementById('gnpEditVal').value = f.value || '';
+      document.getElementById('gnpEditDetail').value = f.detail || '';
+      document.getElementById('gnpEditForm').style.display = 'flex';
+      document.getElementById('gnpEditVal').focus();
+    }
+
+    function openGraphNodeAddForm() {
+      gNodeFormMode = { type: 'add' };
+      document.getElementById('gnpEditRel').value = '';
+      document.getElementById('gnpEditVal').value = '';
+      document.getElementById('gnpEditDetail').value = '';
+      document.getElementById('gnpEditForm').style.display = 'flex';
+      document.getElementById('gnpEditRel').focus();
+    }
+
+    function cancelGraphNodeForm() {
+      gNodeFormMode = null;
+      const form = document.getElementById('gnpEditForm');
+      if (form) form.style.display = 'none';
+    }
+
+    function submitGraphNodeForm() {
+      if (!gNodeFormMode) return;
+      const rel = (document.getElementById('gnpEditRel').value || '').trim().toLowerCase().replace(/\s+/g, '_') || 'not';
+      const val = (document.getElementById('gnpEditVal').value || '').trim();
+      const detail = (document.getElementById('gnpEditDetail').value || '').trim();
+      if (!val) return;
+
+      if (gNodeFormMode.type === 'edit') {
+        const f = state.facts.find(x => x.id === gNodeFormMode.id);
+        if (f) {
+          f.relation = rel;
+          f.value = val;
+          f.detail = detail;
+          f.updatedAt = Date.now();
+          gSimSig = '';
+          persist(); renderAll();
+          const updatedNode = gSimNodes.find(n => n.id === f.id);
+          if (updatedNode) showGraphNodePopover(updatedNode);
+        }
+      } else if (gNodeFormMode.type === 'add') {
+        const newFact = {
+          id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          relation: rel,
+          value: val,
+          detail,
+          status: 'active',
+          accessCount: 1,
+          strength: 1.0,
+          ts: new Date().toLocaleDateString('tr-TR'),
+          updatedAt: Date.now()
+        };
+        state.facts.unshift(newFact);
+        gSimSig = '';
+        persist(); renderAll();
+        gSelectedNodeId = newFact.id;
+        const addedNode = gSimNodes.find(n => n.id === newFact.id);
+        if (addedNode) showGraphNodePopover(addedNode);
+      }
+      cancelGraphNodeForm();
+    }
+
+    function boostGraphNode(factId) {
+      const f = state.facts.find(x => x.id === factId);
+      if (!f) return;
+      f.accessCount = (f.accessCount || 1) + 1;
+      f.strength = computeHebbianStrength(f.accessCount);
+      f.updatedAt = Date.now();
+      f.status = 'active';
+      gSimSig = '';
+      persist(); renderAll();
+      const nd = gSimNodes.find(n => n.id === factId);
+      if (nd) showGraphNodePopover(nd);
+    }
+
+    function toggleArchiveGraphNode(factId) {
+      const f = state.facts.find(x => x.id === factId);
+      if (!f) return;
+      f.status = f.status === 'archived' ? 'active' : 'archived';
+      f.updatedAt = Date.now();
+      gSimSig = '';
+      persist(); renderAll();
+      const nd = gSimNodes.find(n => n.id === factId);
+      if (nd) showGraphNodePopover(nd);
+    }
+
+    function deleteGraphNode(factId) {
+      clearSelectedGraphNode();
+      gSimSig = '';
+      deleteFact(factId);
     }
 
     function rebuildGraphTopology() {
@@ -2350,16 +2565,33 @@ _buf.getvalue()
 
       window.addEventListener('pointerup', (e) => {
         const moved = Math.hypot(e.clientX - gPtrDownX, e.clientY - gPtrDownY);
-        if (graphDimMode === '2d' && moved < 5 && e.target === c) {
-          const pt = screenToGraphWorld(c, e.clientX, e.clientY);
-          const hit = hitTestGraphNode(pt.x, pt.y);
-          if (hit) {
-            gSelectedNodeId = hit.id;
-            showGraphNodePopover(hit);
-          } else {
-            clearSelectedGraphNode();
+        if (moved < 5 && e.target === c) {
+          if (graphDimMode === '2d') {
+            const pt = screenToGraphWorld(c, e.clientX, e.clientY);
+            const hit = hitTestGraphNode(pt.x, pt.y);
+            if (hit) {
+              gSelectedNodeId = hit.id;
+              showGraphNodePopover(hit);
+            } else {
+              clearSelectedGraphNode();
+            }
+            renderGraph2DFrame();
+          } else if (graphDimMode === '3d') {
+            const rect = c.getBoundingClientRect();
+            const px = e.clientX - rect.left, py = e.clientY - rect.top;
+            let hit3d = null;
+            for (let i = web3DProjected.length - 1; i >= 0; i--) {
+              const p = web3DProjected[i];
+              const rr = p.nd.r * p.sc * 0.82 + 8;
+              if (Math.hypot(px - p.nx, py - p.ny) <= rr) { hit3d = p.nd; break; }
+            }
+            if (hit3d) {
+              gSelectedNodeId = hit3d.id;
+              showGraphNodePopover(hit3d);
+            } else {
+              clearSelectedGraphNode();
+            }
           }
-          renderGraph2DFrame();
         }
         web3DDragging = false;
         gPanning = false;
@@ -2374,6 +2606,12 @@ _buf.getvalue()
         gCamZoom = Math.max(0.42, Math.min(2.8, gCamZoom * factor));
         renderGraph2DFrame();
       }, { passive: false });
+
+      if (window.ResizeObserver && c.parentElement) {
+        new ResizeObserver(() => {
+          if (graphDimMode === '2d') renderGraph2DFrame();
+        }).observe(c.parentElement);
+      }
     })();
 
     let gSimSteps = 0;
@@ -2528,7 +2766,7 @@ _buf.getvalue()
         if (n.kind === 'center' || isSel || isHov) {
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r + (isSel ? 7 : 5), 0, Math.PI * 2);
-          ctx.fillStyle = n.kind === 'center' ? 'rgba(0, 229, 255, 0.20)' : 'rgba(255, 255, 255, 0.14)';
+          ctx.fillStyle = n.kind === 'center' ? 'rgba(251, 191, 36, 0.24)' : 'rgba(251, 191, 36, 0.16)';
           ctx.fill();
         }
 
@@ -2617,7 +2855,9 @@ _buf.getvalue()
           ctx.setLineDash([]);
         });
 
-        projected.sort((a, b) => b.z - a.z).forEach(({ nd, nx, ny, sc }) => {
+        const sorted3D = projected.sort((a, b) => b.z - a.z);
+        web3DProjected = sorted3D;
+        sorted3D.forEach(({ nd, nx, ny, sc }) => {
           const st = GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik;
           const r = nd.r * sc * 0.82;
           ctx.save();
@@ -3010,7 +3250,9 @@ _buf.getvalue()
         if (gp.parentElement !== studio) studio.appendChild(gp);
       } else if (mode === 'memory') {
         studio.classList.add('mode-memory');
+        gp.classList.remove('records-open');
         if (gp.parentElement !== chatPanel) chatPanel.appendChild(gp);
+        updateMemoryDrawerLabel();
       } else {
         if (gp.parentElement !== studio) studio.appendChild(gp);
       }
