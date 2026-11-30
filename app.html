@@ -62,7 +62,7 @@
       display: flex; border-left: none; background: transparent;
       max-width: 1080px; width: 100%; margin: 0 auto; padding: 8px 20px 20px;
     }
-    .studio.mode-memory .gp-canvas-wrap { height: 340px; border-radius: 18px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 14px; }
+    .studio.mode-memory .gp-canvas-wrap { height: 430px; border-radius: 18px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 14px; }
     .studio.mode-memory .gp-head { display: none; }
     .studio.mode-memory .gp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-content: start; gap: 12px; padding: 14px 0; }
     .studio.mode-memory .gp-filter-bar { padding: 0; flex-direction: row; align-items: center; gap: 12px; }
@@ -1079,10 +1079,22 @@
         <button class="tb-btn" onclick="setViewMode('chat')" style="padding:4px 9px; font-size:11.5px;">Kapat</button>
       </div>
       <div class="gp-canvas-wrap">
-        <canvas id="graphCanvas"></canvas>
-        <div style="position:absolute; top:8px; right:10px; z-index:5; display:inline-flex; gap:3px; background:rgba(8,9,14,0.78); border:1px solid var(--border); border-radius:9px; padding:2px;">
+        <canvas id="graphCanvas" style="cursor:grab; touch-action:none;"></canvas>
+        <div style="position:absolute; top:10px; right:10px; z-index:6; display:inline-flex; align-items:center; gap:4px; background:rgba(8,9,14,0.82); backdrop-filter:blur(10px); border:1px solid var(--border); border-radius:10px; padding:3px 4px;">
+          <button type="button" onclick="zoomGraphBy(0.84)" title="Uzaklaştır" style="border:none; background:transparent; color:var(--text-soft); font-size:13px; font-weight:600; width:24px; height:22px; border-radius:6px; cursor:pointer;">−</button>
+          <button type="button" onclick="zoomGraphBy(1.18)" title="Yakınlaştır" style="border:none; background:transparent; color:var(--text-soft); font-size:13px; font-weight:600; width:24px; height:22px; border-radius:6px; cursor:pointer;">+</button>
+          <button type="button" onclick="resetGraphCamera()" title="Merkezle" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer;">Merkezle</button>
+          <span style="width:1px; height:14px; background:var(--border); margin:0 2px;"></span>
           <button type="button" id="btnGraph2D" onclick="setGraphDim('2d')" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">2D</button>
           <button type="button" id="btnGraph3D" onclick="setGraphDim('3d')" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">3D</button>
+        </div>
+        <div id="graphNodePopover" style="display:none; position:absolute; top:10px; left:10px; z-index:6; max-width:250px; background:rgba(10,12,19,0.92); backdrop-filter:blur(12px); border:1px solid var(--gold-border); border-radius:12px; padding:10px 12px; box-shadow:0 12px 30px rgba(0,0,0,0.65);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <span id="gnpRel" style="font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--gold);"></span>
+            <button type="button" onclick="clearSelectedGraphNode()" style="border:none; background:none; color:var(--text-soft); cursor:pointer; font-size:14px; line-height:1;">×</button>
+          </div>
+          <div id="gnpVal" style="font-size:13px; font-weight:600; color:#fff; margin-bottom:4px;"></div>
+          <div id="gnpMeta" style="font-size:11px; color:var(--text-soft);"></div>
         </div>
         <div class="gp-stats">
           <span id="statNodes">Düğüm: 1</span>
@@ -2074,8 +2086,51 @@ _buf.getvalue()
       });
     }
 
+    // =========================================================================
+    // INTERACTIVE FORCE-DIRECTED MULTI-BRANCH CIRCULAR MEMORY GRAPH (2D & 3D)
+    // Pan, Zoom, Node Dragging, Semantic Category Hubs, Click-to-Inspect Ego-Network
+    // =========================================================================
     let graphDimMode = '2d';
     let web3DRotX = 0.26, web3DRotY = 0, web3DDragging = false, web3DLastX = 0, web3DLastY = 0, web3DRaf = null;
+    let gCamX = 0, gCamY = 0, gCamZoom = 1.0;
+    let gPanning = false, gDragNode = null, gSelectedNodeId = null, gHoverNodeId = null;
+    let gLastPtrX = 0, gLastPtrY = 0, gPtrDownX = 0, gPtrDownY = 0;
+    let gSimNodes = [], gSimEdges = [], gSimSig = '', gSimRaf = null;
+
+    const GRAPH_CAT_MAP = {
+      konum: { id: 'hub_konum', label: 'Konum' },
+      gelecek_konum: { id: 'hub_konum', label: 'Konum' },
+      şehir: { id: 'hub_konum', label: 'Konum' },
+      arkadaşı: { id: 'hub_kisiler', label: 'Kişiler' },
+      sevgilisi: { id: 'hub_kisiler', label: 'Kişiler' },
+      kardeşi: { id: 'hub_kisiler', label: 'Kişiler' },
+      aile: { id: 'hub_kisiler', label: 'Kişiler' },
+      isim: { id: 'hub_kisiler', label: 'Kimlik' },
+      yaş: { id: 'hub_kisiler', label: 'Kimlik' },
+      hedef: { id: 'hub_hedef', label: 'Hedef & Proje' },
+      proje: { id: 'hub_hedef', label: 'Hedef & Proje' },
+      iş: { id: 'hub_hedef', label: 'Hedef & Proje' },
+      meslek: { id: 'hub_hedef', label: 'Hedef & Proje' },
+      şirket: { id: 'hub_hedef', label: 'Hedef & Proje' },
+      plan: { id: 'hub_plan', label: 'Planlar' },
+      etkinlik: { id: 'hub_plan', label: 'Planlar' },
+      toplantı: { id: 'hub_plan', label: 'Planlar' },
+      sınav_notu: { id: 'hub_akademik', label: 'Akademik' },
+      okul: { id: 'hub_akademik', label: 'Akademik' },
+      üniversite: { id: 'hub_akademik', label: 'Akademik' },
+      bölüm: { id: 'hub_akademik', label: 'Akademik' },
+      ders: { id: 'hub_akademik', label: 'Akademik' },
+      tercih: { id: 'hub_tercih', label: 'Tercihler' },
+      hobi: { id: 'hub_tercih', label: 'Tercihler' },
+      ilgi: { id: 'hub_tercih', label: 'Tercihler' },
+      dil: { id: 'hub_tercih', label: 'Tercihler' },
+      not: { id: 'hub_not', label: 'Notlar' }
+    };
+
+    function getGraphCategory(rel) {
+      return GRAPH_CAT_MAP[String(rel || '').toLowerCase()] || { id: 'hub_diger', label: 'Bilgiler' };
+    }
+
     function setGraphDim(dim) {
       graphDimMode = dim;
       const b2 = document.getElementById('btnGraph2D');
@@ -2083,172 +2138,476 @@ _buf.getvalue()
       if (b2) { b2.style.background = dim === '2d' ? 'var(--gold-dim)' : 'transparent'; b2.style.color = dim === '2d' ? 'var(--gold)' : 'var(--text-soft)'; }
       if (b3) { b3.style.background = dim === '3d' ? 'var(--gold-dim)' : 'transparent'; b3.style.color = dim === '3d' ? 'var(--gold)' : 'var(--text-soft)'; }
       if (web3DRaf) { cancelAnimationFrame(web3DRaf); web3DRaf = null; }
+      if (gSimRaf) { cancelAnimationFrame(gSimRaf); gSimRaf = null; }
       drawGraph();
     }
-    (function bindWeb3DCanvasDrag() {
+
+    function zoomGraphBy(factor) {
+      gCamZoom = Math.max(0.45, Math.min(2.6, gCamZoom * factor));
+      if (graphDimMode === '2d') renderGraph2DFrame();
+    }
+
+    function resetGraphCamera() {
+      gCamX = 0; gCamY = 0; gCamZoom = 1.0;
+      web3DRotX = 0.26; web3DRotY = 0;
+      clearSelectedGraphNode();
+      if (graphDimMode === '2d') renderGraph2DFrame();
+    }
+
+    function clearSelectedGraphNode() {
+      gSelectedNodeId = null;
+      const pop = document.getElementById('graphNodePopover');
+      if (pop) pop.style.display = 'none';
+      if (graphDimMode === '2d') renderGraph2DFrame();
+    }
+
+    function showGraphNodePopover(nd) {
+      const pop = document.getElementById('graphNodePopover');
+      if (!pop || !nd) return;
+      document.getElementById('gnpRel').textContent = nd.kind === 'center' ? 'MERKEZ DÜĞÜM' : (nd.kind === 'hub' ? 'KATEGORİ DALI' : `${nd.fact.relation}${nd.fact.status === 'archived' ? ' • ARŞİV' : ' • AKTİF'}`);
+      document.getElementById('gnpVal').textContent = nd.fullLabel || nd.label;
+      if (nd.kind === 'fact' && nd.fact) {
+        const str = nd.fact.strength || computeHebbianStrength(nd.fact.accessCount || 1);
+        const retPct = Math.round(computeWixtedRetention(nd.fact.updatedAt || Date.now(), str) * 100);
+        document.getElementById('gnpMeta').textContent = `Kalıcılık: %${retPct} • LTP: ${str.toFixed(2)}${nd.fact.detail ? ' • ' + nd.fact.detail : ''}`;
+      } else if (nd.kind === 'hub') {
+        const cnt = gSimEdges.filter(e => e.from === nd.id).length;
+        document.getElementById('gnpMeta').textContent = `Bu dalda ${cnt} bağlı bellek düğümü var. Sürükleyerek taşıyabilirsin.`;
+      } else {
+        document.getElementById('gnpMeta').textContent = `Toplam ${state.facts.length} bellek düğümü bağlı.`;
+      }
+      pop.style.display = 'block';
+    }
+
+    function rebuildGraphTopology() {
+      const userLabel = authUser?.name?.split(' ')[0] || profile.name || 'Sen';
+      const items = state.facts.slice(0, 32);
+      const sig = userLabel + '|' + items.map(f => `${f.id}:${f.status}:${f.value}:${f.strength || 1}`).join(',');
+      if (sig === gSimSig && gSimNodes.length) return;
+      gSimSig = sig;
+
+      const prevPos = new Map(gSimNodes.map(n => [n.id, { x: n.x, y: n.y }]));
+      const nodes = [];
+      const edges = [];
+
+      const centerNode = { id: 'root_user', kind: 'center', label: userLabel, fullLabel: userLabel, x: 0, y: 0, vx: 0, vy: 0, r: 24, pinned: false };
+      if (prevPos.has('root_user')) Object.assign(centerNode, prevPos.get('root_user'));
+      nodes.push(centerNode);
+
+      // Group facts into semantic category branch hubs
+      const hubGroups = new Map();
+      items.forEach(f => {
+        const cat = getGraphCategory(f.relation);
+        if (!hubGroups.has(cat.id)) hubGroups.set(cat.id, { cat, facts: [] });
+        hubGroups.get(cat.id).facts.push(f);
+      });
+
+      const hubs = Array.from(hubGroups.values());
+      const hubRadius = hubs.length <= 2 ? 98 : 112;
+
+      hubs.forEach((grp, hi) => {
+        const hAngle = (hi / Math.max(hubs.length, 1)) * Math.PI * 2 - Math.PI / 2;
+        const hx = Math.cos(hAngle) * hubRadius;
+        const hy = Math.sin(hAngle) * hubRadius;
+        const hNode = {
+          id: grp.cat.id, kind: 'hub', label: grp.cat.label, fullLabel: grp.cat.label,
+          x: hx, y: hy, vx: 0, vy: 0, r: 16
+        };
+        if (prevPos.has(hNode.id)) Object.assign(hNode, prevPos.get(hNode.id));
+        nodes.push(hNode);
+        edges.push({ from: 'root_user', to: hNode.id, kind: 'hub', label: '' });
+
+        const fCount = grp.facts.length;
+        const fanSpread = Math.min(Math.PI * 0.92, Math.max(0.55, fCount * 0.42));
+        grp.facts.forEach((f, fi) => {
+          const offset = fCount === 1 ? 0 : ((fi / (fCount - 1)) - 0.5) * fanSpread;
+          const fAngle = hAngle + offset;
+          const dist = 86 + (fi % 2) * 20;
+          const str = f.strength || 1.0;
+          const isArch = f.status === 'archived';
+          const fNode = {
+            id: f.id, kind: 'fact', fact: f,
+            label: f.value.length > 15 ? f.value.slice(0, 14) + '…' : f.value,
+            fullLabel: f.value,
+            x: hx + Math.cos(fAngle) * dist,
+            y: hy + Math.sin(fAngle) * dist,
+            vx: 0, vy: 0,
+            r: isArch ? 10 : Math.min(16, 11 + (str - 1) * 1.4),
+            archived: isArch
+          };
+          if (prevPos.has(fNode.id)) Object.assign(fNode, prevPos.get(fNode.id));
+          nodes.push(fNode);
+          edges.push({ from: hNode.id, to: fNode.id, kind: isArch ? 'archived' : 'fact', label: isArch ? 'eski' : f.relation, weight: str });
+        });
+      });
+
+      // Add subtle 2-hop cross-links between related active facts
+      const activeFactNodes = nodes.filter(n => n.kind === 'fact' && !n.archived);
+      for (let i = 0; i < activeFactNodes.length; i++) {
+        for (let j = i + 1; j < activeFactNodes.length; j++) {
+          const a = activeFactNodes[i].fact, b = activeFactNodes[j].fact;
+          if (a.relation !== b.relation && (
+            (['konum', 'gelecek_konum'].includes(a.relation) && ['konum', 'gelecek_konum'].includes(b.relation)) ||
+            (['hedef', 'proje', 'plan'].includes(a.relation) && ['hedef', 'proje', 'plan'].includes(b.relation))
+          )) {
+            edges.push({ from: activeFactNodes[i].id, to: activeFactNodes[j].id, kind: 'assoc', label: '' });
+          }
+        }
+      }
+
+      gSimNodes = nodes;
+      gSimEdges = edges;
+    }
+
+    function screenToGraphWorld(canvas, clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - rect.width / 2 - gCamX) / gCamZoom,
+        y: (clientY - rect.top - rect.height / 2 - gCamY) / gCamZoom
+      };
+    }
+
+    function hitTestGraphNode(wx, wy) {
+      for (let i = gSimNodes.length - 1; i >= 0; i--) {
+        const n = gSimNodes[i];
+        const dx = wx - n.x, dy = wy - n.y;
+        if (dx * dx + dy * dy <= (n.r + 7) * (n.r + 7)) return n;
+      }
+      return null;
+    }
+
+    (function bindInteractiveGraphCanvas() {
       const c = document.getElementById('graphCanvas');
       if (!c) return;
       c.addEventListener('pointerdown', (e) => {
-        if (graphDimMode !== '3d') return;
-        web3DDragging = true; web3DLastX = e.clientX; web3DLastY = e.clientY;
+        gLastPtrX = e.clientX; gLastPtrY = e.clientY;
+        gPtrDownX = e.clientX; gPtrDownY = e.clientY;
+        if (graphDimMode === '3d') {
+          web3DDragging = true; web3DLastX = e.clientX; web3DLastY = e.clientY;
+          c.style.cursor = 'grabbing';
+          return;
+        }
+        const pt = screenToGraphWorld(c, e.clientX, e.clientY);
+        const hit = hitTestGraphNode(pt.x, pt.y);
+        if (hit) {
+          gDragNode = hit;
+          c.style.cursor = 'grabbing';
+          startGraph2DSim();
+        } else {
+          gPanning = true;
+          c.style.cursor = 'grabbing';
+        }
       });
-      window.addEventListener('pointerup', () => { web3DDragging = false; });
+
       window.addEventListener('pointermove', (e) => {
-        if (!web3DDragging || graphDimMode !== '3d') return;
-        web3DRotY += (e.clientX - web3DLastX) * 0.01;
-        web3DRotX = Math.max(-1.2, Math.min(1.2, web3DRotX + (e.clientY - web3DLastY) * 0.01));
-        web3DLastX = e.clientX; web3DLastY = e.clientY;
+        if (graphDimMode === '3d') {
+          if (!web3DDragging) return;
+          web3DRotY += (e.clientX - web3DLastX) * 0.01;
+          web3DRotX = Math.max(-1.2, Math.min(1.2, web3DRotX + (e.clientY - web3DLastY) * 0.01));
+          web3DLastX = e.clientX; web3DLastY = e.clientY;
+          return;
+        }
+        if (gDragNode) {
+          const pt = screenToGraphWorld(c, e.clientX, e.clientY);
+          gDragNode.x = pt.x; gDragNode.y = pt.y;
+          gDragNode.vx = 0; gDragNode.vy = 0;
+          renderGraph2DFrame();
+        } else if (gPanning) {
+          gCamX += (e.clientX - gLastPtrX);
+          gCamY += (e.clientY - gLastPtrY);
+          gLastPtrX = e.clientX; gLastPtrY = e.clientY;
+          renderGraph2DFrame();
+        } else if (e.target === c) {
+          const pt = screenToGraphWorld(c, e.clientX, e.clientY);
+          const hit = hitTestGraphNode(pt.x, pt.y);
+          const nextHover = hit ? hit.id : null;
+          c.style.cursor = hit ? 'pointer' : 'grab';
+          if (nextHover !== gHoverNodeId) {
+            gHoverNodeId = nextHover;
+            renderGraph2DFrame();
+          }
+        }
       });
+
+      window.addEventListener('pointerup', (e) => {
+        const moved = Math.hypot(e.clientX - gPtrDownX, e.clientY - gPtrDownY);
+        if (graphDimMode === '2d' && moved < 5 && e.target === c) {
+          const pt = screenToGraphWorld(c, e.clientX, e.clientY);
+          const hit = hitTestGraphNode(pt.x, pt.y);
+          if (hit) {
+            gSelectedNodeId = hit.id;
+            showGraphNodePopover(hit);
+          } else {
+            clearSelectedGraphNode();
+          }
+          renderGraph2DFrame();
+        }
+        web3DDragging = false;
+        gPanning = false;
+        gDragNode = null;
+        c.style.cursor = 'grab';
+      });
+
+      c.addEventListener('wheel', (e) => {
+        if (graphDimMode !== '2d') return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.91;
+        gCamZoom = Math.max(0.45, Math.min(2.6, gCamZoom * factor));
+        renderGraph2DFrame();
+      }, { passive: false });
     })();
 
-    function drawGraph() {
+    let gSimSteps = 0;
+    function startGraph2DSim() {
+      gSimSteps = 110;
+      if (gSimRaf) return;
+      const tick = () => {
+        if (graphDimMode !== '2d') { gSimRaf = null; return; }
+        stepGraph2DPhysics();
+        renderGraph2DFrame();
+        if (gSimSteps > 0 || gDragNode) {
+          gSimSteps--;
+          gSimRaf = requestAnimationFrame(tick);
+        } else {
+          gSimRaf = null;
+        }
+      };
+      gSimRaf = requestAnimationFrame(tick);
+    }
+
+    function stepGraph2DPhysics() {
+      const nodes = gSimNodes;
+      const nodeMap = new Map(nodes.map(n => [n.id, n]));
+      // Pairwise repulsion so circles never overlap
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          let dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.5;
+          const minSep = (a.r + b.r) * 2.55;
+          if (dist < minSep * 1.9) {
+            const rep = 420 / (dist * dist + 60);
+            const fx = (dx / dist) * rep, fy = (dy / dist) * rep;
+            if (a !== gDragNode && a.kind !== 'center') { a.vx -= fx; a.vy -= fy; }
+            if (b !== gDragNode && b.kind !== 'center') { b.vx += fx; b.vy += fy; }
+          }
+        }
+      }
+      // Spring attraction along edges
+      gSimEdges.forEach(e => {
+        const a = nodeMap.get(e.from), b = nodeMap.get(e.to);
+        if (!a || !b) return;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const rest = e.kind === 'hub' ? 105 : (e.kind === 'assoc' ? 145 : 82);
+        const k = e.kind === 'assoc' ? 0.008 : 0.032;
+        const force = (dist - rest) * k;
+        const fx = (dx / dist) * force, fy = (dy / dist) * force;
+        if (a !== gDragNode && a.kind !== 'center') { a.vx += fx; a.vy += fy; }
+        if (b !== gDragNode && b.kind !== 'center') { b.vx -= fx; b.vy -= fy; }
+      });
+      // Gentle center gravity + velocity damping
+      nodes.forEach(n => {
+        if (n === gDragNode || n.kind === 'center') return;
+        n.vx = (n.vx - n.x * 0.0025) * 0.82;
+        n.vy = (n.vy - n.y * 0.0025) * 0.82;
+        n.x += n.vx; n.y += n.vy;
+      });
+    }
+
+    function renderGraph2DFrame() {
       const canvas = document.getElementById('graphCanvas');
       if (!canvas) return;
       const rect = canvas.parentElement.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
       const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-
-      const cx = rect.width / 2;
-      const cy = rect.height / 2;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, rect.width, rect.height);
 
-      const items = state.facts.slice(0, 18);
-      const radius = Math.min(rect.width, rect.height) * 0.36;
+      ctx.save();
+      ctx.translate(rect.width / 2 + gCamX, rect.height / 2 + gCamY);
+      ctx.scale(gCamZoom, gCamZoom);
 
+      const nodeMap = new Map(gSimNodes.map(n => [n.id, n]));
+      // Connected Ego-Network set when a node is selected
+      const egoSet = new Set();
+      if (gSelectedNodeId) {
+        egoSet.add(gSelectedNodeId);
+        gSimEdges.forEach(e => {
+          if (e.from === gSelectedNodeId) egoSet.add(e.to);
+          if (e.to === gSelectedNodeId) egoSet.add(e.from);
+        });
+      }
+
+      // Draw edges (curved organic branches)
+      gSimEdges.forEach(e => {
+        const a = nodeMap.get(e.from), b = nodeMap.get(e.to);
+        if (!a || !b) return;
+        const inEgo = !gSelectedNodeId || (egoSet.has(a.id) && egoSet.has(b.id));
+        ctx.save();
+        ctx.globalAlpha = inEgo ? 1.0 : 0.14;
+        ctx.beginPath();
+        if (e.kind === 'archived' || e.kind === 'assoc') ctx.setLineDash([4, 4]);
+        const mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.08;
+        const my = (a.y + b.y) / 2 + (b.x - a.x) * 0.08;
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo(mx, my, b.x, b.y);
+        ctx.strokeStyle = e.kind === 'assoc'
+          ? 'rgba(52, 211, 153, 0.34)'
+          : (e.kind === 'archived' ? 'rgba(148, 163, 184, 0.30)' : (e.kind === 'hub' ? 'rgba(251, 191, 36, 0.52)' : 'rgba(251, 191, 36, 0.34)'));
+        ctx.lineWidth = e.kind === 'hub' ? 1.8 : (e.kind === 'archived' ? 1 : 1.3);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (e.label && gCamZoom >= 0.85) {
+          ctx.font = '9.5px -apple-system, sans-serif';
+          ctx.fillStyle = e.kind === 'archived' ? 'rgba(148,163,184,0.62)' : 'rgba(251,191,36,0.68)';
+          ctx.textAlign = 'center';
+          ctx.fillText(e.label, mx, my - 3);
+        }
+        ctx.restore();
+      });
+
+      // Draw circular nodes
+      gSimNodes.forEach(n => {
+        const inEgo = !gSelectedNodeId || egoSet.has(n.id);
+        const isSel = n.id === gSelectedNodeId;
+        const isHov = n.id === gHoverNodeId;
+        ctx.save();
+        ctx.globalAlpha = inEgo ? 1.0 : 0.18;
+
+        // Outer soft halo circle
+        if (n.kind === 'center' || n.kind === 'hub' || isSel || isHov) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r + (isSel ? 7 : 5), 0, Math.PI * 2);
+          ctx.fillStyle = n.kind === 'center' ? 'rgba(251, 191, 36, 0.18)' : 'rgba(251, 191, 36, 0.11)';
+          ctx.fill();
+        }
+
+        // Main circular node body
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        if (n.kind === 'center') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+          ctx.shadowBlur = 16;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        } else if (n.kind === 'hub') {
+          ctx.fillStyle = '#141724';
+          ctx.fill();
+          ctx.lineWidth = isSel || isHov ? 2.2 : 1.5;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = n.archived ? '#131620' : '#18140d';
+          ctx.fill();
+          ctx.lineWidth = isSel || isHov ? 2.1 : 1.3;
+          ctx.strokeStyle = n.archived ? '#64748b' : '#fbbf24';
+          if (n.archived) ctx.setLineDash([3, 2]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Node text label
+        if (n.kind === 'center') {
+          ctx.font = '700 10.5px -apple-system, sans-serif';
+          ctx.fillStyle = '#050608';
+          ctx.textAlign = 'center';
+          ctx.fillText(n.label.slice(0, 8), n.x, n.y + 3.5);
+        } else {
+          ctx.font = n.kind === 'hub' ? '600 10.5px -apple-system, sans-serif' : '500 10.5px -apple-system, sans-serif';
+          ctx.fillStyle = n.archived ? '#94a3b8' : (n.kind === 'hub' ? '#fde68a' : '#f4f4f5');
+          ctx.textAlign = 'center';
+          ctx.fillText(n.label, n.x, n.y + n.r + 13);
+        }
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawGraph() {
+      rebuildGraphTopology();
       if (graphDimMode === '3d') {
-        if (!web3DDragging) web3DRotY += 0.0045;
-        const focal = 420;
+        if (web3DRaf) { cancelAnimationFrame(web3DRaf); web3DRaf = null; }
+        const canvas = document.getElementById('graphCanvas');
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        const cx = rect.width / 2, cy = rect.height / 2;
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        if (!web3DDragging) web3DRotY += 0.0042;
+        const radius = Math.min(rect.width, rect.height) * 0.36;
+        const focal = 440;
         const cosY = Math.cos(web3DRotY), sinY = Math.sin(web3DRotY);
         const cosX = Math.cos(web3DRotX), sinX = Math.sin(web3DRotX);
-        const proj = items.map((f, i) => {
-          const phi = Math.acos(1 - 2 * (i + 0.5) / Math.max(items.length, 1));
-          const theta = Math.PI * (1 + Math.sqrt(5)) * (i + 1);
-          const x = Math.sin(phi) * Math.cos(theta) * radius;
-          const y = Math.cos(phi) * radius;
-          const z = Math.sin(phi) * Math.sin(theta) * radius;
+
+        const projMap = new Map();
+        const projected = gSimNodes.map((nd, i) => {
+          let x = 0, y = 0, z = 0;
+          if (i > 0) {
+            const distScale = nd.kind === 'hub' ? 0.56 : 1.0;
+            const phi = Math.acos(1 - 2 * (i + 0.5) / Math.max(gSimNodes.length, 2));
+            const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+            x = Math.sin(phi) * Math.cos(theta) * radius * distScale;
+            y = Math.cos(phi) * radius * distScale;
+            z = Math.sin(phi) * Math.sin(theta) * radius * distScale;
+          }
           const x1 = x * cosY - z * sinY;
           const z1 = x * sinY + z * cosY;
           const y2 = y * cosX - z1 * sinX;
           const z2 = y * sinX + z1 * cosX;
-          const sc = focal / (focal + z2 + radius * 0.8);
-          return { f, nx: cx + x1 * sc, ny: cy + y2 * sc, z: z2, sc };
+          const sc = focal / (focal + z2 + radius * 0.85);
+          const item = { nd, nx: cx + x1 * sc, ny: cy + y2 * sc, z: z2, sc };
+          projMap.set(nd.id, item);
+          return item;
         });
 
-        // Center-to-node 3D edges + associative 2-hop links
-        proj.forEach(({ f, nx, ny, sc }) => {
-          const isArch = f.status === 'archived';
+        gSimEdges.forEach(e => {
+          const a = projMap.get(e.from), b = projMap.get(e.to);
+          if (!a || !b) return;
           ctx.beginPath();
-          ctx.setLineDash(isArch ? [4, 4] : []);
-          ctx.moveTo(cx, cy); ctx.lineTo(nx, ny);
-          ctx.strokeStyle = isArch ? `rgba(148,163,184,${0.22 * sc})` : `rgba(251,191,36,${0.52 * sc})`;
-          ctx.lineWidth = Math.max(0.8, 1.5 * sc);
+          if (e.kind === 'archived' || e.kind === 'assoc') ctx.setLineDash([4, 4]);
+          ctx.moveTo(a.nx, a.ny); ctx.lineTo(b.nx, b.ny);
+          ctx.strokeStyle = e.kind === 'archived' ? 'rgba(148,163,184,0.22)' : 'rgba(251,191,36,0.42)';
+          ctx.lineWidth = Math.max(0.8, 1.3 * ((a.sc + b.sc) * 0.5));
           ctx.stroke();
           ctx.setLineDash([]);
         });
 
-        // Depth-sorted nodes (center + sphere nodes)
-        const drawList = [...proj, { isCenter: true, nx: cx, ny: cy, z: 0, sc: 1.0 }].sort((a, b) => b.z - a.z);
-        drawList.forEach(item => {
-          if (item.isCenter) {
-            ctx.beginPath();
-            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
-            ctx.fill();
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-            ctx.font = '600 11px -apple-system, sans-serif';
-            ctx.fillStyle = '#fff';
-            ctx.textAlign = 'center';
-            ctx.fillText(authUser?.name?.split(' ')[0] || profile.name || 'Sen', cx, cy + 4);
-            return;
-          }
-          const { f, nx, ny, sc } = item;
-          const isArch = f.status === 'archived';
-          const r = (isArch ? 4.5 : Math.min(9, 5.5 + ((f.strength || 1) - 1) * 0.8)) * sc;
+        projected.sort((a, b) => b.z - a.z).forEach(({ nd, nx, ny, sc }) => {
+          const r = nd.r * sc * 0.78;
           ctx.save();
           ctx.globalAlpha = Math.max(0.35, Math.min(1, sc * 1.05));
           ctx.beginPath();
           ctx.arc(nx, ny, r, 0, Math.PI * 2);
-          ctx.fillStyle = isArch ? '#475569' : '#fbbf24';
+          ctx.fillStyle = nd.kind === 'center' ? '#fbbf24' : (nd.archived ? '#1e2433' : '#161410');
           ctx.fill();
-          ctx.font = `${Math.max(9, Math.round(11 * sc))}px -apple-system, sans-serif`;
-          ctx.fillStyle = isArch ? '#64748b' : '#e2e8f0';
+          ctx.strokeStyle = nd.archived ? '#64748b' : '#fbbf24';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.font = `${Math.max(9, Math.round(10.5 * sc))}px -apple-system, sans-serif`;
+          ctx.fillStyle = nd.kind === 'center' ? '#050608' : (nd.archived ? '#94a3b8' : '#f4f4f5');
           ctx.textAlign = 'center';
-          const lbl = f.value.length > 14 ? f.value.slice(0, 13) + '…' : f.value;
-          ctx.fillText(lbl, nx, ny + r + 12);
+          ctx.fillText(nd.label, nx, nd.kind === 'center' ? ny + 3.5 : ny + r + 12);
           ctx.restore();
         });
-
         web3DRaf = requestAnimationFrame(drawGraph);
         return;
       }
 
-      const coords = items.slice(0, 12).map((f, idx) => {
-        const angle = (idx / Math.max(Math.min(items.length, 12), 1)) * Math.PI * 2 - Math.PI / 2;
-        return { f, nx: cx + Math.cos(angle) * radius, ny: cy + Math.sin(angle) * radius };
-      });
-
-      // Multi-Hop associative edges between related memory nodes (ACT-R cluster links)
-      for (let i = 0; i < coords.length; i++) {
-        for (let j = i + 1; j < coords.length; j++) {
-          const a = coords[i].f, b = coords[j].f;
-          const sameGroup = a.relation === b.relation ||
-            (['konum', 'gelecek_konum'].includes(a.relation) && ['konum', 'gelecek_konum'].includes(b.relation)) ||
-            (['hedef', 'proje', 'plan'].includes(a.relation) && ['hedef', 'proje', 'plan'].includes(b.relation));
-          if (sameGroup) {
-            ctx.beginPath();
-            ctx.setLineDash([2, 4]);
-            ctx.moveTo(coords[i].nx, coords[i].ny);
-            ctx.lineTo(coords[j].nx, coords[j].ny);
-            ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-        }
-      }
-
-      coords.forEach(({ f, nx, ny }) => {
-        const isArch = f.status === 'archived';
-        const str = f.strength || 1.0;
-
-        ctx.beginPath();
-        ctx.setLineDash(isArch ? [4, 4] : []);
-        ctx.moveTo(cx, cy); ctx.lineTo(nx, ny);
-        ctx.strokeStyle = isArch ? 'rgba(148, 163, 184, 0.25)' : 'rgba(251, 191, 36, 0.48)';
-        ctx.lineWidth = isArch ? 1 : Math.min(3, 1.2 + (str - 1) * 0.5);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.beginPath();
-        ctx.arc(nx, ny, isArch ? 4.5 : Math.min(9, 5.5 + (str - 1) * 0.8), 0, Math.PI * 2);
-        ctx.fillStyle = isArch ? '#475569' : '#fbbf24';
-        ctx.fill();
-
-        ctx.font = '11px -apple-system, sans-serif';
-        ctx.fillStyle = isArch ? '#64748b' : '#e2e8f0';
-        ctx.textAlign = 'center';
-        const lbl = f.value.length > 14 ? f.value.slice(0, 13) + '…' : f.value;
-        ctx.fillText(lbl, nx, ny + 17);
-      });
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, 17, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fill();
-      ctx.font = '600 9.5px -apple-system, sans-serif';
-      ctx.fillStyle = '#050608';
-      ctx.textAlign = 'center';
-      ctx.fillText('SEN', cx, cy + 3);
+      startGraph2DSim();
     }
 
     function updateProfileLabels() {
