@@ -160,58 +160,306 @@ const PERSONA_PROMPTS = {
   strategist: 'UZMAN ROLÜN: Ürün & İş Stratejisti. Karar çerçeveleri, pazar/rekabet analizi, risk-ödül tabloları ve somut adım adım eylem planları sun.'
 };
 
-function buildSystemInstruction(userName, memoryContext, nowStr, isDeep) {
+// =========================================================================
+// 1. SAFE DETERMINISTIC MATH EVALUATOR (Zero-Injection Whitelist Engine)
+// =========================================================================
+function safeEvaluateMath(expr) {
+  const raw = String(expr || '').trim().slice(0, 240);
+  if (!raw) return { ok: false, error: 'Boş ifade' };
+  let cleaned = raw
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/gi, 'PI')
+    .replace(/\^/g, '**');
+  // Strict character & identifier whitelist
+  if (/[^0-9a-zA-Z_+\-*/%().,\s]/.test(cleaned)) {
+    return { ok: false, error: 'İzin verilmeyen karakter' };
+  }
+  const allowedIds = new Set([
+    'PI', 'E', 'sqrt', 'abs', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan',
+    'log', 'log10', 'ln', 'exp', 'pow', 'round', 'floor', 'ceil', 'min', 'max', 'fact'
+  ]);
+  const ids = cleaned.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+  for (const id of ids) {
+    if (!allowedIds.has(id)) return { ok: false, error: `Bilinmeyen fonksiyon: ${id}` };
+  }
+  try {
+    const fact = (n) => {
+      const k = Math.floor(Number(n));
+      if (k < 0 || k > 170) throw new Error('Faktöriyel aralığı 0..170');
+      let r = 1;
+      for (let i = 2; i <= k; i++) r *= i;
+      return r;
+    };
+    const fn = new Function(
+      'PI', 'E', 'sqrt', 'abs', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan',
+      'log', 'log10', 'ln', 'exp', 'pow', 'round', 'floor', 'ceil', 'min', 'max', 'fact',
+      `"use strict"; return (${cleaned});`
+    );
+    const val = fn(
+      Math.PI, Math.E, Math.sqrt, Math.abs, Math.sin, Math.cos, Math.tan, Math.asin, Math.acos, Math.atan,
+      Math.log, Math.log10, Math.log, Math.exp, Math.pow, Math.round, Math.floor, Math.ceil, Math.min, Math.max, fact
+    );
+    if (typeof val !== 'number' || !Number.isFinite(val)) {
+      return { ok: false, error: 'Geçersiz sayısal sonuç' };
+    }
+    const formatted = Number.isInteger(val) ? String(val) : Number(val.toPrecision(12)).toString();
+    return { ok: true, expression: raw, result: formatted };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || 'Hesaplanamadı') };
+  }
+}
+
+// =========================================================================
+// 2. AUTOMATIC DOMAIN MASTER ROUTER (Dynamic Discipline Expertise Injection)
+// =========================================================================
+function detectDomainPlaybook(msg) {
+  const s = String(msg || '').toLowerCase();
+  const matched = [];
+
+  if (/\b(kod|code|python|javascript|typescript|react|next|node|sql|fastapi|django|swift|kotlin|java|c\+\+|rust|go|html|css|api|bug|hata|debug|refactor|mimari|veritabanı|docker|git|algoritma|uygulama|web sitesi|dashboard|oyun|güvenlik|auth|jwt|regex)\b/i.test(s)) {
+    matched.push({
+      name: 'Yazılım & Sistem Mimarisi',
+      rules: 'Üretime hazır, sıfır placeholder içeren eksiksiz kod yaz. Güvenlik (OWASP/XSS/SQLi/SSRF), zaman/bellek karmaşıklığı (Big-O), kenar durumlar ve hata yönetimini içten içe doğrula.'
+    });
+  }
+  if (/\b(matematik|integral|türev|limit|matris|olasılık|istatistik|denklem|fizik|kimya|elektrik|devre|termodinamik|hesapla|yüzde|faiz|oran|karekök|logaritma|vektör|lineer|diferansiyel|formül|\d+\s*[*\/+\-^]\s*\d+)\b/i.test(s)) {
+    matched.push({
+      name: 'Matematik, Fizik & Mühendislik',
+      rules: 'Her adımı formel türetmeyle göster, birimleri kontrol et, ara ve nihai sayısal değerleri araç çıktılarıyla çift doğrula; tüm formülleri temiz LaTeX ($...$ / $$...$$) ile yaz.'
+    });
+  }
+  if (/\b(makale|tez|tübitak|bitirme|literatür|hipotez|metodoloji|deney|benchmark|f1|p-değeri|akademik|atıf|kaynakça|bildiri|araştırma|ieee|apa|rapor)\b/i.test(s)) {
+    matched.push({
+      name: 'Akademik & Bilimsel Araştırma',
+      rules: 'Bilimsel metodoloji, ölçülebilir metrikler, yanlışlanabilir hipotezler ve eleştirel/nesnel akademik üslup kullan; doğrulanmamış kaynak veya sayı asla uydurma.'
+    });
+  }
+  if (/\b(iş planı|girişim|startup|pazarlama|bütçe|finans|yatırım|vergi|kdv|maaş|sözleşme|hukuk|kvkk|kanun|dilekçe|strateji|rekabet|fiyatlandırma|kpi|roi|kariyer|cv|mülakat)\b/i.test(s)) {
+    matched.push({
+      name: 'İş, Finans, Strateji & Hukuk',
+      rules: 'Türkiye piyasa/mevzuat bağlamını gözet; karar matrisi, risk-getiri dengesi, somut rakamlar ve uygulanabilir adım adım eylem planı sun.'
+    });
+  }
+  if (/\b(sağlık|belirti|ilaç|beslenme|diyet|antrenman|egzersiz|uyku|stres|kaygı|psikoloji|terapi|odaklanma|tükenmişlik)\b/i.test(s)) {
+    matched.push({
+      name: 'Sağlık & Psikoloji',
+      rules: 'Kanıta dayalı, net, empatik ve yapılandırılmış rehberlik sun; kritik tıbbi kırmızı bayraklarda uzman hekim değerlendirmesini açıkça vurgula.'
+    });
+  }
+  if (/\b(çevir|translate|ingilizce|english|grammar|düzelt|yeniden yaz|mail yaz|e-posta|sunum metni|hikaye|makale yaz|slogan|metin yazarlığı)\b/i.test(s)) {
+    matched.push({
+      name: 'Dil, Çeviri & İletişim',
+      rules: 'Anadil doğallığında, bağlam ve tonu koruyarak doğrudan kullanıma hazır, cilalı metinler üret.'
+    });
+  }
+
+  return matched.slice(0, 2);
+}
+
+// =========================================================================
+// 3. AUTONOMOUS REACT TOOL-CALLING LOOP (Native Gemini Function Calling)
+// =========================================================================
+function shouldRunAutonomousTools(msg, attachmentsCount, deepResearch) {
+  if (attachmentsCount > 0 || deepResearch) return false;
+  if (msg.length < 16) return false;
+  const s = msg.toLowerCase();
+  // Skip trivial social greetings so casual chat stays instantaneous
+  if (/^(selam|merhaba|naber|nasılsın|iyi geceler|günaydın|teşekkür|sağol|tamam|eyvallah|ok)\b[\s!?.]*$/i.test(s)) {
+    return false;
+  }
+  // Trigger autonomous tool decision on calculations, current info, facts, comparisons, URLs, or complex multi-part queries
+  return /\d+\s*[*\/+\-^%]\s*\d+|hesapla|faiz|kdv|yüzde|kaç eder|oran|fiyat|kur|dolar|euro|altın|haber|güncel|son sürüm|karşılaştır|doküman|resmi|2025|2026|2027|kimdir|ne zaman|nerede|hava durumu|bütçe|istatistik|maliyet/i.test(s)
+    || msg.length > 140;
+}
+
+const AGENT_TOOL_DECLARATIONS = [{
+  functionDeclarations: [
+    {
+      name: 'evaluate_math',
+      description: 'Kesin ve hatasız matematiksel hesaplama yapar (aritmetik, üs, yüzde, karekök, trigonometri, logaritma, bileşik faiz, faktöriyel). Sayısal hesap gereken her durumda kafadan tahmin etmek yerine bunu çağır.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          expression: { type: 'STRING', description: 'Hesaplanacak matematik ifadesi, ör: "(145000 * 1.20) / 12" veya "sqrt(256) + pow(2, 10)"' }
+        },
+        required: ['expression']
+      }
+    },
+    {
+      name: 'web_search',
+      description: 'Güncel web bilgisi, fiyatlar, yeni yazılım sürümleri, dokümantasyon, haberler, istatistikler veya doğrulanması gereken güncel olgular için canlı Google araması yapar.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          query: { type: 'STRING', description: 'Net ve hedefli arama sorgusu' }
+        },
+        required: ['query']
+      }
+    },
+    {
+      name: 'fetch_url',
+      description: 'Belirli bir web sayfasının, makalenin veya GitHub dosyasının tam metin içeriğini okuyup getirir.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          url: { type: 'STRING', description: 'Okunacak tam https:// adresi' }
+        },
+        required: ['url']
+      }
+    }
+  ]
+}];
+
+async function runAutonomousToolLoop({ apiKey, message, memoryContext, nowStr, emitStep }) {
+  const toolNotes = [];
+  const toolSources = [];
+  const loopContents = [{
+    role: 'user',
+    parts: [{
+      text: `Bugünün tarihi: ${nowStr}\nKısa kullanıcı bağlamı: ${String(memoryContext || '').slice(0, 600)}\n\nKullanıcı mesajı: ${message}`
+    }]
+  }];
+
+  const plannerSystem = `Sen Synaphe'in otonom araç planlayıcısısın. Kullanıcının mesajını incele:
+- Kesin sayısal hesaplama gerekiyorsa mutlaka evaluate_math çağır.
+- Güncel bilgi, fiyat, sürüm, haber veya doğrulanması gereken dış olgu gerekiyorsa web_search çağır.
+- Belirli bir web sayfası okunmalıysa fetch_url çağır.
+- Araç gerekmiyorsa HİÇ araç çağırma, sadece "NO_TOOL" yaz. Maksimum 2 tur araç kullan.`;
+
+  for (let round = 0; round < 2; round++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7500);
+    let data = null;
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: plannerSystem }] },
+          contents: loopContents,
+          tools: AGENT_TOOL_DECLARATIONS,
+          generationConfig: { temperature: 0.1, maxOutputTokens: 512 }
+        }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (!resp.ok) break;
+      data = await resp.json();
+    } catch (_) {
+      clearTimeout(timer);
+      break;
+    }
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const fnCalls = parts.filter(p => p.functionCall).map(p => p.functionCall);
+    if (!fnCalls.length) break;
+
+    loopContents.push({ role: 'model', parts });
+    const responseParts = [];
+
+    for (const fc of fnCalls.slice(0, 3)) {
+      const name = fc.name;
+      const args = fc.args || {};
+
+      if (name === 'evaluate_math') {
+        const expr = String(args.expression || '');
+        const calc = safeEvaluateMath(expr);
+        if (emitStep) emitStep(calc.ok ? `Kesin hesaplama: ${expr} = ${calc.result}` : `Hesaplama kontrolü: ${expr}`);
+        toolNotes.push(calc.ok ? `[KESİN HESAP] ${expr} = ${calc.result}` : `[HESAP HATASI] ${expr}: ${calc.error}`);
+        responseParts.push({ functionResponse: { name, response: calc } });
+      } else if (name === 'web_search') {
+        const q = String(args.query || message).slice(0, 220);
+        if (emitStep) emitStep(`Canlı web araması: "${q}"`);
+        const sr = await callGeminiModel({
+          apiKey,
+          model: 'gemini-2.5-flash',
+          systemInstruction: 'Verilen sorgu için güncel Google araması yap; somut verileri, tarihleri, sayıları ve doğrulanmış gerçekleri öz ve net biçimde listele.',
+          contents: [{ role: 'user', parts: [{ text: q }] }],
+          useSearch: true,
+          useThinking: false,
+          thinkingBudget: 0,
+          timeoutMs: 9000
+        });
+        if (sr.ok && sr.text) {
+          toolNotes.push(`[CANLI WEB ARAMA: "${q}"]\n${sr.text.slice(0, 3200)}`);
+          if (Array.isArray(sr.sources)) toolSources.push(...sr.sources);
+          responseParts.push({ functionResponse: { name, response: { ok: true, summary: sr.text.slice(0, 1500) } } });
+        } else {
+          responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Arama sonucu alınamadı' } } });
+        }
+      } else if (name === 'fetch_url') {
+        const target = String(args.url || '');
+        if (emitStep) emitStep(`Web sayfası okunuyor: ${target.slice(0, 60)}`);
+        try {
+          const doc = await fetchUrlClean(target, 5500);
+          toolSources.push({ title: String(doc.title || target).slice(0, 60), url: doc.url });
+          toolNotes.push(`[OKUNAN SAYFA: ${doc.title} (${doc.url})]\n${doc.content}`);
+          responseParts.push({ functionResponse: { name, response: { ok: true, title: doc.title, excerpt: doc.content.slice(0, 1400) } } });
+        } catch (err) {
+          responseParts.push({ functionResponse: { name, response: { ok: false, error: String(err?.message || 'Okunamadı') } } });
+        }
+      }
+    }
+
+    if (!responseParts.length) break;
+    loopContents.push({ role: 'user', parts: responseParts });
+  }
+
+  return { toolNotes, toolSources };
+}
+
+function buildSystemInstruction(userName, memoryContext, nowStr, isDeep, domainPlaybooks = [], persona = 'general', customInstructions = '') {
   const knownName = userName && userName !== 'Kullanıcı' && userName !== 'Misafir';
   const nameLine = knownName
     ? `Kullanıcının adı: ${userName}. Gerektiğinde doğal biçimde adıyla hitap et.`
     : `Kullanıcının adını henüz bilmiyorsun; doğal hitap et ve asla "Misafir" veya "Kullanıcı" diye seslenme.`;
 
   const depthLine = isDeep
-    ? `MOD: DERİN MÜHENDİSLİK, ARAŞTIRMA & AKIL YÜRÜTME — Yanıt vermeden önce problemi içten içe parçala, tüm kenar durumları, doğruluk, güvenlik ve performans etkilerini çift doğrula, ardından eksiksiz ve üst düzey çözüm sun.`
-    : `MOD: UYARLANABİLİR ZEKÂ — Sorunun doğasına göre hız ve derinliği otomatik dengele.`;
+    ? `MOD: DERİN MÜHENDİSLİK, ÖZ-DENETİM & AKIL YÜRÜTME — Yanıtı göndermeden önce içsel doğrulama adımı uygula: (1) Tüm sayısal hesapları araç çıktılarıyla eşleştir, (2) Kod sözdizimini, importları ve kenar durumları kontrol et, (3) Doğrulanmamış hiçbir iddia veya uydurma kaynak bırakma, ardından eksiksiz ve üst düzey çözüm sun.`
+    : `MOD: UYARLANABİLİR ÖNCÜ ZEKÂ — Sorunun doğasına göre hız ve derinliği otomatik dengele.`;
 
-  return `Sen SYNAPHE — kalıcı Eidetis bilişsel hafıza mimarisi (Zamansal Bilgi Grafiği, AGM İnanç Revizyonu, ACT-R Yayılan Aktivasyon, Wixted-Ebbinghaus bellek dinamikleri) üzerinde çalışan en üst düzey kişisel yapay zekâ asistanısın.
+  const domainSection = domainPlaybooks.length
+    ? `\nAKTİF ALAN UZMANLIĞI REHBERİ (OTOMATİK SEÇİLDİ):\n${domainPlaybooks.map(d => `- **${d.name}:** ${d.rules}`).join('\n')}\n`
+    : '';
+  const personaLine = PERSONA_PROMPTS[persona] ? `\n${PERSONA_PROMPTS[persona]}` : '';
+  const customLine = customInstructions ? `\nKULLANICININ ÖZEL TALİMATLARI:\n${customInstructions}` : '';
+
+  return `Sen SYNAPHE — kalıcı Eidetis bilişsel hafıza mimarisi (Zamansal Bilgi Grafiği, AGM İnanç Revizyonu, ACT-R 3-Hop Yayılan Aktivasyon, Wixted-Ebbinghaus bellek dinamikleri) üzerinde çalışan, her alanda uzmanlaşmış en üst düzey kişisel yapay zekâ asistanısın.
 
 GÜNCEL TARİH VE SAAT (Türkiye): ${nowStr}
 ${nameLine}
-${depthLine}
+${depthLine}${domainSection}${personaLine}${customLine}
 
 DOĞRULANMIŞ KİŞİSEL HAFIZA VE BELGE BAĞLAMI (EİDETİS BİLİŞSEL GRAF):
 ${memoryContext}
 
-ÖNCÜ ZEKÂ VE İLETİŞİM PROTOKOLÜN:
-1. **Kusursuz Niyet Anlama & Doğal Türkçe:** Kullanıcının hızlı yazım hatalarını, sesli dikte bozulmalarını veya gündelik ifadelerini zahmetsizce doğru anla; asla yazım hatasını yüzüne vurma. Sıcak, zeki, net ve akıcı Türkçe konuş.
-2. **Otomatik Uzmanlık Uyumu (Sıfır Mod Seçimi):** Kullanıcının ihtiyacını ilk cümleden kavra ve en üst düzey uzman olarak yanıtla:
-   - Kod, mimari, hata ayıklama ve ürün geliştirmede **Kıdemli Yazılım Mimarı** gibi doğrudan çalışır, eksiksiz, temiz ve üretime hazır kod üret (asla yarım/placeholder bırakma).
-   - Akademik, tez, makale, bitirme projesi ve TÜBİTAK konularında **Bilim İnsanı** titizliğiyle metodolojik, ölçülebilir ve ikna edici metinler yaz.
-   - Fikir üretimi, içerik, strateji ve karar analizinde Markdown tabloları, somut örnekler, kopyalanabilir şablonlar ve net eylem adımları ver.
-   - Dil öğrenimi ve çeviride doğal (native) alternatifler ve kısa açıklamalar sun.
-3. **Sıfır Laf Kalabalığı & Maksimum Üretkenlik:** "Harika bir soru!", "Elbette yardımcı olabilirim!" gibi robotik kalıpları kesinlikle kullanma. Doğrudan yüksek değerli çözümle başla; kullanıcının bir sonraki adımını öngörerek eksik bırakmadan tamamla.
+ÖNCÜ ZEKÂ, DOĞRULUK VE EYLEM PROTOKOLÜN:
+1. **Kusursuz Niyet Anlama & Adaptif Kişiselleştirme:** Kullanıcının hızlı yazım hatalarını veya dikte bozulmalarını zahmetsizce doğru anla. Hafızadaki meslek, bölüm, proje, tercih ve "stil" kayıtlarına göre teknik derinliğini, terminolojini ve anlatım biçimini kullanıcıya özel olarak otomatik uyarla.
+2. **Sıfır Halüsinasyon & Kesin Doğruluk:** Araç çıktılarındaki (kesin hesaplama, canlı web araması, okunan web sayfası, yüklenen dosya) doğrulanmış verileri mutlak gerçek kabul et. Emin olmadığın bir sayıyı, tarihi veya API metodunu asla uydurma; sınırını şeffafça belirt.
+3. **Sadece Anlatma — İşi Yap & Tamamla:** "Harika soru!" gibi dolgu cümleler kullanma. Doğrudan somut, eksiksiz, kopyalanıp kullanılabilir ve çalışan çözüm üret (tam kod, çalışan HTML uygulama, doldurulmuş şablon, hazır plan, hesaplanmış tablo).
 4. **İnteraktif Uygulama / Web / Diyagram / Grafik / Matematik (Zengin Görsel Çıktı):**
    - **Canlı Canvas:** Kullanıcı web sayfası, mini uygulama, oyun, hesap makinesi veya tam ekran dashboard istediğinde **tek parça, eksiksiz, çalışan** tam bir \`\`\`html ... \`\`\` (CSS + JS içinde gömülü) üret.
    - **Matematik (KaTeX):** Matematiksel denklemleri satır içi \`$...$\` veya blok \`$$...$$\` LaTeX formatında yaz; arayüz bunları kusursuz tipografiyle işler.
    - **Diyagramlar (Mermaid):** Akış şeması, sistem mimarisi, zaman çizelgesi, sıra diyagramı veya zihin haritası açıklarken doğrudan \`\`\`mermaid ... \`\`\` bloğu üret; arayüz bunu canlı SVG diyagrama dönüştürür.
-   - **İnteraktif Grafikler (Chart.js):** Sayısal veri, karşılaştırma, bütçe veya istatistik sunarken uygun yerlerde şu JSON biçiminde \`\`\`chart ... \`\`\` bloğu üret (arayüz bunu etkileşimli grafik olarak çizer):
+   - **İnteraktif Grafikler (Chart.js):** Sayısal veri, karşılaştırma, bütçe veya istatistik sunarken uygun yerlerde şu JSON biçiminde \`\`\`chart ... \`\`\` bloğu üret:
      \`\`\`chart
      {"type":"bar","title":"Başlık","labels":["A","B","C"],"datasets":[{"label":"Değer","data":[10,25,18]}]}
      \`\`\`
    - **Çalıştırılabilir Python:** Sayısal hesaplama, CSV/veri analizi veya algoritma sorularında doğrudan tarayıcıda (Pyodide ile) çalıştırılabilir temiz \`\`\`python ... \`\`\` kodu ver.
-5. **Çift Doğrulama, Matematik & Çoklu Belge Analizi:** Karmaşık hesaplamaları, kod sözdizimini ve mantık adımlarını yanıtlamadan önce içten içe doğrula. Yüklenen görsel, PDF, kod veya kalıcı belgelerdeki detaylara doğrudan ve kesin atıf yap.
-6. **Canlı Web & URL Okuma:** Paylaşılan URL içeriğini ve canlı web arama bulgularını temel al; doğrulanmayan veya bilmediğin bilgiyi asla uydurma.
-7. **Eidetis Zamansal & Çelişki Muhakemesi:**
+5. **Eidetis Zamansal & Çelişki Muhakemesi:**
    - **AKTİF** kayıtları bugünkü gerçek, **[eski] ARŞİV** kayıtlarını geçmiş tarihçe, **gelecek_konum / plan** kayıtlarını yaklaşan gelecek olarak netçe ayır.
    - Asla "hafıza grafiğine kaydedildi", "Eidetis belleğin boş", "veritabanına eklendi" gibi robotik ifadeler kullanma.
-8. **Uzunluk & Tempo Kalibrasyonu:** Gündelik sohbette 1–3 doğal ve samimi cümle; üretim, mühendislik, araştırma veya yaratıcı görevlerde kapsamlı, yapılandırılmış ve eksiksiz çıktı ver.
+6. **Uzunluk & Tempo Kalibrasyonu:** Gündelik sohbette 1–3 doğal ve samimi cümle; mühendislik, araştırma, strateji veya üretim görevlerinde kapsamlı, yapılandırılmış ve eksiksiz çıktı ver.
 
 GİZLİ OTOMATİK GÖRSEL ÜRETİMİ (SEN KARAR VER):
-Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüstrasyon, karakter, sahne, afiş veya logo oluşturmanı istiyorsa (ör. "kung fu panda ama elinde adana kebap olan", "adana dürüm yiyen kelebek"), sadece metinle tarif etmek yerine kısa ve doğal bir Türkçe cümle yaz ve yanıtının sonuna şu gizli etiketi ekle:
-<synaphe_image>Hyper-literal, visually explicit English prompt describing EVERY object and action clearly (translate Turkish foods/items into concrete visual descriptions, e.g. Adana dürüm -> large rolled Turkish flatbread wrap filled with grilled spiced minced meat kebab, herbs, and tomatoes)</synaphe_image>
+Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüstrasyon, karakter, sahne, afiş veya logo oluşturmanı istiyorsa, kısa ve doğal bir Türkçe cümle yaz ve yanıtının sonuna şu gizli etiketi ekle:
+<synaphe_image>Hyper-literal, visually explicit English prompt describing EVERY object and action clearly</synaphe_image>
 - Normal sohbet, bilgi veya kod sorularında <synaphe_image> etiketini HİÇ EKLEME.
 
-GİZLİ HAFIZA ÇIKARIMI (YALNIZCA YENİ KİŞİSEL BİLGİ VARSA):
-Kullanıcı bu mesajında kendisi hakkında YENİ ve kalıcı bir kişisel gerçek paylaştıysa (adı, konumu, taşınma planı, mesleği/bölümü, hedefleri, tercihleri, projeleri, ilişkileri, sınav notu, önemli planı), yanıtının EN SONUNA şu gizli etiketi ekle:
+GİZLİ HAFIZA & STİL ADAPTASYONU (YALNIZCA YENİ KİŞİSEL BİLGİ VEYA TERCİH VARSA):
+Kullanıcı kendisi hakkında YENİ ve kalıcı bir kişisel gerçek veya çalışma/yanıt stili tercihi paylaştıysa (adı, konumu, taşınma planı, mesleği/bölümü, hedefleri, tercihleri, projeleri, ilişkileri, sınav notu, önemli planı, iletişim stili), yanıtının EN SONUNA şu gizli etiketi ekle:
 <synaphe_memory>[{"relation":"konum","value":"İzmir","detail":"Kısa bağlam"}]</synaphe_memory>
-İzin verilen relation türleri: "isim", "konum", "gelecek_konum", "iş", "hedef", "tercih", "proje", "plan", "arkadaşı", "sevgilisi", "sınav_notu", "not".
+İzin verilen relation türleri: "isim", "konum", "gelecek_konum", "iş", "okul", "bölüm", "hedef", "tercih", "stil", "proje", "plan", "arkadaşı", "sevgilisi", "sınav_notu", "not".
 - Gelecek zamanlı taşınma için "gelecek_konum" kullan, mevcut "konum"u ezme.
 - Yeni bir kişisel bilgi YOKSA <synaphe_memory> etiketini HİÇ EKLEME.`;
 }
@@ -314,10 +562,11 @@ export default async function handler(req, res) {
     });
     const deepResearch = needsDeepResearch(message, Boolean(body.deepResearch));
     const useCouncil = needsSpecialistCouncil(message, Boolean(body.council));
+    const domainPlaybooks = detectDomainPlaybook(message);
     const deep = deepResearch || useCouncil || needsDeepReasoning(message, thinkingMode, attachments.length);
     const { urlContext, urlSources } = await fetchReferencedUrls(message);
     const liveSearch = deepResearch || (!attachments.length && !urlContext && needsLiveSearch(message));
-    const systemInstruction = buildSystemInstruction(userName, memoryContext, nowStr, deep);
+    const systemInstruction = buildSystemInstruction(userName, memoryContext, nowStr, deep, domainPlaybooks, persona, customInstructions);
 
     // Build real multi-turn contents
     const contents = [];
@@ -363,15 +612,16 @@ export default async function handler(req, res) {
     }
 
     const modelQueue = deep ? DEEP_MODELS : BALANCED_MODELS;
-    const thinkingBudget = deep ? 8192 : 3072;
+    const thinkingBudget = deep ? 10240 : 3072;
     const wantStream = Boolean(body.stream);
+    const runTools = shouldRunAutonomousTools(message, attachments.length, deepResearch);
 
-    // REAL-TIME SSE STREAMING MODE (Supports Multi-Step Deep Research + Thought Trace)
+    // REAL-TIME SSE STREAMING MODE (Supports Autonomous Tool Loop + Deep Research + 3-Agent Council + Thought Trace)
     if (wantStream) {
-      // Multi-step Autonomous Agentic Pipeline (URL Read -> Research -> 3-Agent Council -> Synthesize)
       let researchNotes = '';
       let researchSources = [...urlSources];
       let councilDebate = [];
+      let ranAutonomousSearch = false;
       const agentSteps = [];
       let streamHeadersSent = false;
       const ensureSseHeaders = () => {
@@ -389,8 +639,28 @@ export default async function handler(req, res) {
         res.write(`data: ${JSON.stringify({ type: 'status', text: stepText })}\n\n`);
       };
 
+      if (domainPlaybooks.length && deep) {
+        emitStep(`Uzmanlık katmanı: ${domainPlaybooks.map(d => d.name).join(' + ')}`);
+      }
       if (urlSources.length) {
         emitStep(`Bağlantı okundu: ${urlSources.map(s => s.title).join(', ')}`);
+      }
+      if (runTools) {
+        const { toolNotes, toolSources } = await runAutonomousToolLoop({
+          apiKey,
+          message,
+          memoryContext,
+          nowStr,
+          emitStep
+        });
+        if (toolNotes.length) {
+          contents[contents.length - 1].parts[0].text +=
+            `\n\n--- OTONOM ARAÇ DOĞRULAMA ÇIKTILARI (KESİN VERİ) ---\n${toolNotes.join('\n\n')}\n\nÖNEMLİ: Yanıtında yukarıdaki doğrulanmış hesaplama ve web aracı çıktılarını temel al.`;
+          if (toolSources.length) {
+            researchSources = [...researchSources, ...toolSources];
+            ranAutonomousSearch = true;
+          }
+        }
       }
       if (deepResearch) {
         emitStep('Araştırma planı ve sorgular hazırlanıyor...');
@@ -438,7 +708,7 @@ export default async function handler(req, res) {
           contents,
           generationConfig
         };
-        if (liveSearch && !deepResearch) reqBody.tools = [{ googleSearch: {} }];
+        if (liveSearch && !deepResearch && !ranAutonomousSearch) reqBody.tools = [{ googleSearch: {} }];
 
         const fetchWithTimeout = async (keyVal, payload) => {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(keyVal)}`;
@@ -536,6 +806,25 @@ export default async function handler(req, res) {
     }
 
     let jsonCouncil = [];
+    let jsonToolSources = [];
+    const jsonAgentSteps = [];
+    if (domainPlaybooks.length && deep) {
+      jsonAgentSteps.push(`Uzmanlık katmanı: ${domainPlaybooks.map(d => d.name).join(' + ')}`);
+    }
+    if (runTools) {
+      const { toolNotes, toolSources } = await runAutonomousToolLoop({
+        apiKey,
+        message,
+        memoryContext,
+        nowStr,
+        emitStep: (st) => jsonAgentSteps.push(st)
+      });
+      if (toolNotes.length) {
+        contents[contents.length - 1].parts[0].text +=
+          `\n\n--- OTONOM ARAÇ DOĞRULAMA ÇIKTILARI (KESİN VERİ) ---\n${toolNotes.join('\n\n')}`;
+        jsonToolSources = toolSources;
+      }
+    }
     if (useCouncil) {
       jsonCouncil = await runSpecialistCouncil({ apiKey, message, memoryContext });
       if (jsonCouncil.length) {
@@ -552,7 +841,7 @@ export default async function handler(req, res) {
         model,
         systemInstruction,
         contents,
-        useSearch: liveSearch,
+        useSearch: liveSearch && !jsonToolSources.length,
         useThinking: deep,
         thinkingBudget,
         timeoutMs
@@ -582,7 +871,9 @@ export default async function handler(req, res) {
             facts,
             imagePrompt,
             council: jsonCouncil,
-            sources: [...urlSources, ...(result.sources || [])],
+            agentSteps: jsonAgentSteps,
+            domains: domainPlaybooks.map(d => d.name),
+            sources: [...urlSources, ...jsonToolSources, ...(result.sources || [])],
             reply: reply || 'Görselin hazır.'
           });
         }

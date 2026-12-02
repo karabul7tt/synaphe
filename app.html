@@ -1009,6 +1009,25 @@
       box-shadow: 0 24px 60px rgba(0,0,0,0.85);
     }
     .camera-modal-card video { width: 100%; max-height: 55vh; border-radius: 12px; background: #000; object-fit: cover; }
+
+    /* SLASH COMMAND PALETTE (/) */
+    .slash-menu {
+      display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 80;
+      background: rgba(10, 12, 19, 0.96); backdrop-filter: blur(16px);
+      border: 1px solid var(--gold-border); border-radius: 14px; padding: 6px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78); max-height: 280px; overflow-y: auto;
+    }
+    .slash-menu.open { display: flex; flex-direction: column; gap: 2px; }
+    .slash-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 9px; border: none; background: transparent;
+      color: #e2e8f0; cursor: pointer; text-align: left; width: 100%; transition: background 0.12s;
+    }
+    .slash-item:hover, .slash-item.active { background: rgba(251, 191, 36, 0.13); color: #fff; }
+    .slash-cmd { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--gold); min-width: 84px; }
+    .slash-desc { font-size: 12px; color: var(--text-soft); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .slash-item.active .slash-desc { color: #e2e8f0; }
+    .slash-tag { font-size: 10px; font-family: var(--mono); color: #5eead4; background: rgba(42, 123, 118, 0.22); border: 1px solid rgba(60, 174, 163, 0.35); padding: 2px 6px; border-radius: 6px; }
     .research-status-bar {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: 12.5px; color: var(--gold); padding: 6px 12px;
@@ -1207,7 +1226,8 @@
         <div class="messages" id="messages"></div>
 
         <!-- FLOATING GLASS COMPOSER -->
-        <div class="composer-wrap">
+        <div class="composer-wrap" style="position:relative;">
+          <div class="slash-menu" id="slashMenu" role="listbox" aria-label="Synaphe Komutları"></div>
           <div class="contradiction-banner" id="contradictionBanner"></div>
           <div class="attach-preview" id="attachPreview"></div>
           <div class="composer">
@@ -1222,7 +1242,7 @@
                 <button type="button" class="export-dd-item" onclick="closeAttachMenu(); captureScreenSnapshot()"><span>Ekran Görüntüsü Al</span><span>🖥</span></button>
               </div>
             </div>
-            <textarea id="inputBox" rows="1" placeholder="Synaphe'ye herhangi bir şey sor..."></textarea>
+            <textarea id="inputBox" rows="1" placeholder="Synaphe'ye herhangi bir şey sor... (komutlar için /)"></textarea>
             <button type="button" class="icon-btn" id="micBtn" title="Sesli Mesaj / Dikte" onclick="toggleVoice()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </button>
@@ -2316,7 +2336,7 @@ _buf.getvalue()
 
       // ACT-R + Wixted-Ebbinghaus + Hebbian LTP + 3-Hop Associative Spread
       const qWords = trLower(String(queryText || '')).replace(/[^a-z0-9ğüşıöç\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
-      const coreRels = new Set(['isim', 'konum', 'gelecek_konum']);
+      const coreRels = new Set(['isim', 'konum', 'gelecek_konum', 'stil', 'iş', 'bölüm']);
       const hop1Tokens = new Set(qWords);
       const hop2Tokens = new Set();
       // 1st hop seed entities
@@ -2441,7 +2461,15 @@ _buf.getvalue()
               }
             } catch (_) {}
           }
-          return { text: data.reply, imageUrl, fallbackUrl, traces, sources: Array.isArray(data.sources) ? data.sources : [] };
+          return {
+            text: data.reply,
+            imageUrl,
+            fallbackUrl,
+            traces,
+            council: Array.isArray(data.council) ? data.council : [],
+            agentSteps: Array.isArray(data.agentSteps) ? data.agentSteps : [],
+            sources: Array.isArray(data.sources) ? data.sources : []
+          };
         }
       } catch (_) {}
 
@@ -3542,8 +3570,47 @@ _buf.getvalue()
     async function handleSend() {
       if (isSending) return;
       const box = document.getElementById('inputBox');
-      const text = box.value.trim();
-      if (!text && !pendingAttachments.length) return;
+      const rawInputText = box.value.trim();
+      if (!rawInputText && !pendingAttachments.length) return;
+      closeSlashMenu();
+
+      // Parse /slash commands cleanly while keeping user's visible message natural
+      let text = rawInputText;
+      let cmdDeepResearch = Boolean(window._nextDeepResearch);
+      let cmdCouncil = false;
+      let cmdForceImage = false;
+      let cmdThinkingMode = 'auto';
+      const slashMatch = rawInputText.match(/^\/([a-zğüşıöç]+)(?:\s+([\s\S]*))?$/i);
+      if (slashMatch) {
+        const cmd = slashMatch[1].toLowerCase();
+        const arg = (slashMatch[2] || '').trim();
+        if (cmd === 'arastir' || cmd === 'araştır') {
+          cmdDeepResearch = true;
+          text = arg || 'Güncel yapay zekâ gelişmelerini kapsamlı araştır.';
+        } else if (cmd === 'konsey') {
+          cmdCouncil = true;
+          text = arg || 'Kararımı 3 uzman bakış açısıyla analiz et.';
+        } else if (cmd === 'gorsel' || cmd === 'görsel') {
+          cmdForceImage = true;
+          text = arg || 'Fütüristik altın ışıklar içinde minimalist çalışma masası';
+        } else if (cmd === 'kod') {
+          cmdThinkingMode = 'deep';
+          text = `Üretime hazır, sıfır placeholder içeren eksiksiz kod veya tek dosya çalışan Canlı Canvas uygulaması oluştur: ${arg}`;
+        } else if (cmd === 'python') {
+          cmdThinkingMode = 'deep';
+          text = `Tarayıcıda (Pyodide) doğrudan çalıştırılabilir temiz Python kodu yaz ve sayısal analizini yap: ${arg}`;
+        } else if (cmd === 'diyagram') {
+          cmdThinkingMode = 'deep';
+          text = `Bu konuyu temiz ve okunaklı bir \`\`\`mermaid diyagramı ile görselleştirip kısaca açıkla: ${arg}`;
+        } else if (cmd === 'grafik') {
+          cmdThinkingMode = 'deep';
+          text = `Bu veriyi etkileşimli \`\`\`chart JSON grafiği ile görselleştir ve temel çıkarımları özetle: ${arg}`;
+        } else if (cmd === 'sunum') {
+          cmdThinkingMode = 'deep';
+          text = `İndirilebilir 16:9 PowerPoint (.pptx) sunumu olacak şekilde ## slayt başlıkları ve öz maddelerle kapsamlı sunum hazırla: ${arg}`;
+        }
+      }
+
       const sendAtts = [...pendingAttachments];
       pendingAttachments = [];
       renderAttachments();
@@ -3554,7 +3621,7 @@ _buf.getvalue()
       box.value = '';
       box.style.height = 'auto';
 
-      const displayMsg = text || `📎 ${sendAtts.map(a => a.name).join(', ')}`;
+      const displayMsg = rawInputText || `📎 ${sendAtts.map(a => a.name).join(', ')}`;
       const sess = getActiveSession();
       if (sess.messages.length === 0) {
         sess.title = displayMsg.slice(0, 30) + (displayMsg.length > 30 ? '…' : '');
@@ -3572,7 +3639,7 @@ _buf.getvalue()
 
       try {
         // 1. Fast Direct AI Image Generation Flow
-        if (isImageGenPrompt(text) && !sendAtts.length && profile.mode !== 'local') {
+        if ((cmdForceImage || isImageGenPrompt(text)) && !sendAtts.length && profile.mode !== 'local') {
           const res = await fetch('/api/image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3607,8 +3674,9 @@ _buf.getvalue()
                 message: text,
                 userName,
                 memoryContext: buildMemoryContext(text),
-                thinkingMode: 'auto',
-                deepResearch: Boolean(window._nextDeepResearch),
+                thinkingMode: cmdThinkingMode,
+                deepResearch: cmdDeepResearch,
+                council: cmdCouncil,
                 persona: profile.persona || 'general',
                 customInstructions: profile.customInstructions || '',
                 attachments: sendAtts,
@@ -4394,12 +4462,72 @@ _buf.getvalue()
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    const SLASH_COMMANDS = [
+      { cmd: '/arastir',  desc: 'Derin web araştırması & kaynaklı rapor', tag: 'Araştırma' },
+      { cmd: '/konsey',   desc: '3 uzman perspektifiyle (Stratejist, Eleştirmen, Mühendis) karar analizi', tag: 'Konsey' },
+      { cmd: '/kod',      desc: 'Üretime hazır mimari & Canlı Canvas uygulaması', tag: 'Canvas' },
+      { cmd: '/python',   desc: 'Tarayıcıda (Pyodide) çalışan Python hesaplama & veri analizi', tag: 'Python' },
+      { cmd: '/diyagram', desc: 'Canlı Mermaid akış şeması, mimari veya zaman çizelgesi', tag: 'SVG' },
+      { cmd: '/grafik',   desc: 'İnteraktif Chart.js veri karşılaştırma grafiği', tag: 'Chart' },
+      { cmd: '/sunum',    desc: 'İndirilebilir 16:9 PowerPoint (.pptx) sunum taslağı', tag: 'PPTX' },
+      { cmd: '/gorsel',   desc: 'Filigransız yüksek çözünürlüklü yapay zekâ görseli üret', tag: 'FLUX' }
+    ];
+    let slashFiltered = [];
+    let slashActiveIdx = 0;
+
+    function closeSlashMenu() {
+      const m = document.getElementById('slashMenu');
+      if (m) m.classList.remove('open');
+      slashFiltered = [];
+    }
+
+    function applySlashCommand(cmd) {
+      inputBox.value = cmd + ' ';
+      inputBox.focus();
+      inputBox.style.height = 'auto';
+      inputBox.style.height = Math.min(inputBox.scrollHeight, 160) + 'px';
+      closeSlashMenu();
+    }
+
+    function updateSlashMenu() {
+      const m = document.getElementById('slashMenu');
+      if (!m) return;
+      const val = inputBox.value;
+      if (!val.startsWith('/') || /\s/.test(val)) {
+        closeSlashMenu();
+        return;
+      }
+      const q = val.toLowerCase();
+      slashFiltered = SLASH_COMMANDS.filter(item => item.cmd.startsWith(q) || item.desc.toLowerCase().includes(q.slice(1)));
+      if (!slashFiltered.length) {
+        closeSlashMenu();
+        return;
+      }
+      slashActiveIdx = Math.min(slashActiveIdx, slashFiltered.length - 1);
+      m.innerHTML = slashFiltered.map((item, i) => `
+        <button type="button" class="slash-item ${i === slashActiveIdx ? 'active' : ''}" onmousedown="event.preventDefault(); applySlashCommand('${item.cmd}')">
+          <span class="slash-cmd">${item.cmd}</span>
+          <span class="slash-desc">${item.desc}</span>
+          <span class="slash-tag">${item.tag}</span>
+        </button>`).join('');
+      m.classList.add('open');
+    }
+
     const inputBox = document.getElementById('inputBox');
     inputBox.addEventListener('input', () => {
       inputBox.style.height = 'auto';
       inputBox.style.height = Math.min(inputBox.scrollHeight, 160) + 'px';
+      slashActiveIdx = 0;
+      updateSlashMenu();
     });
     inputBox.addEventListener('keydown', (e) => {
+      const menuOpen = document.getElementById('slashMenu')?.classList.contains('open') && slashFiltered.length > 0;
+      if (menuOpen) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); slashActiveIdx = (slashActiveIdx + 1) % slashFiltered.length; updateSlashMenu(); return; }
+        if (e.key === 'ArrowUp') { e.preventDefault(); slashActiveIdx = (slashActiveIdx - 1 + slashFiltered.length) % slashFiltered.length; updateSlashMenu(); return; }
+        if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); applySlashCommand(slashFiltered[slashActiveIdx].cmd); return; }
+        if (e.key === 'Escape') { e.preventDefault(); closeSlashMenu(); return; }
+      }
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
     });
     window.addEventListener('keydown', (e) => {
