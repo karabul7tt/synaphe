@@ -110,6 +110,7 @@ async function runSpecialistCouncil({ apiKey, message, memoryContext }) {
 function extractMetaTags(rawText) {
   let reply = String(rawText || '').trim();
   let facts = [];
+  let tasks = [];
   let imagePrompt = '';
 
   const memRegex = /<synaphe_memory>([\s\S]*?)<\/synaphe_memory>/i;
@@ -126,6 +127,20 @@ function extractMetaTags(rawText) {
     }
   }
 
+  const taskRegex = /<synaphe_tasks>([\s\S]*?)<\/synaphe_tasks>/i;
+  const taskMatch = reply.match(taskRegex);
+  if (taskMatch) {
+    reply = reply.replace(taskRegex, '').trim();
+    try {
+      const parsed = JSON.parse(taskMatch[1].trim());
+      if (Array.isArray(parsed)) {
+        tasks = parsed.filter(t => t && t.title).slice(0, 6);
+      }
+    } catch (_) {
+      tasks = [];
+    }
+  }
+
   const imgRegex = /<synaphe_image>([\s\S]*?)<\/synaphe_image>/i;
   const imgMatch = reply.match(imgRegex);
   if (imgMatch) {
@@ -133,7 +148,7 @@ function extractMetaTags(rawText) {
     imagePrompt = String(imgMatch[1] || '').trim().slice(0, 600);
   }
 
-  return { reply, facts, imagePrompt };
+  return { reply, facts, tasks, imagePrompt };
 }
 
 function extractGroundingSources(data) {
@@ -461,7 +476,12 @@ Kullanıcı kendisi hakkında YENİ ve kalıcı bir kişisel gerçek veya çalı
 <synaphe_memory>[{"relation":"konum","value":"İzmir","detail":"Kısa bağlam"}]</synaphe_memory>
 İzin verilen relation türleri: "isim", "konum", "gelecek_konum", "iş", "okul", "bölüm", "hedef", "tercih", "stil", "proje", "plan", "arkadaşı", "sevgilisi", "sınav_notu", "not".
 - Gelecek zamanlı taşınma için "gelecek_konum" kullan, mevcut "konum"u ezme.
-- Yeni bir kişisel bilgi YOKSA <synaphe_memory> etiketini HİÇ EKLEME.`;
+- Yeni bir kişisel bilgi YOKSA <synaphe_memory> etiketini HİÇ EKLEME.
+
+GİZLİ GÖREV & AJANDA ÇIKARIMI (YALNIZCA SOMUT YAPILACAK İŞ / TESLİM / HATIRLATMA VARSA):
+Kullanıcı somut bir yapılacak iş, ödev teslimi, toplantı, sınav veya hatırlatıcı belirttiyse (ör. "Yarın saat 14'te sunumu bitirmem lazım", "Bu hafta veritabanı projesini tamamlayacağım"), yanıtının EN SONUNA şu gizli etiketi ekle:
+<synaphe_tasks>[{"title":"Sunumu bitir","due":"Yarın 14:00","priority":"high"}]</synaphe_tasks>
+- priority: "high" | "normal" | "low". Somut bir görev YOKSA <synaphe_tasks> etiketini HİÇ EKLEME.`;
 }
 
 async function callGeminiModel({ apiKey, model, systemInstruction, contents, useSearch, useThinking, thinkingBudget, timeoutMs }) {
@@ -775,12 +795,8 @@ export default async function handler(req, res) {
                   fullText += p.text;
                 }
               }
-              // Stream safe visible prefix (hold back if '<synaphe_memory' or '<synaphe_image' tag starts forming)
-              const memIdx = fullText.indexOf('<synaphe_memory');
-              const imgIdx = fullText.indexOf('<synaphe_image');
-              let tagIdx = -1;
-              if (memIdx >= 0 && imgIdx >= 0) tagIdx = Math.min(memIdx, imgIdx);
-              else tagIdx = Math.max(memIdx, imgIdx);
+              // Stream safe visible prefix (hold back if '<synaphe_memory', '<synaphe_tasks', or '<synaphe_image' tag starts forming)
+              const tagIdx = fullText.indexOf('<synaphe_');
               const safeEnd = tagIdx >= 0 ? tagIdx : Math.max(0, fullText.length - 18);
               if (safeEnd > emittedLen) {
                 const delta = fullText.slice(emittedLen, safeEnd);
@@ -791,11 +807,11 @@ export default async function handler(req, res) {
           }
         }
 
-        const { reply, facts, imagePrompt } = extractMetaTags(fullText);
+        const { reply, facts, tasks, imagePrompt } = extractMetaTags(fullText);
         if (reply.length > emittedLen) {
           res.write(`data: ${JSON.stringify({ type: 'delta', text: reply.slice(emittedLen) })}\n\n`);
         }
-        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), council: councilDebate, agentSteps, usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, tasks, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), council: councilDebate, agentSteps, usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
         return res.end();
       }
       if (streamHeadersSent) {
@@ -862,13 +878,14 @@ export default async function handler(req, res) {
 
       lastStatus = result.status || lastStatus;
       if (result.ok && result.text) {
-        const { reply, facts, imagePrompt } = extractMetaTags(result.text);
+        const { reply, facts, tasks, imagePrompt } = extractMetaTags(result.text);
         if (reply || imagePrompt) {
           return res.status(200).json({
             configured: true,
             model,
             usedDeep: deep,
             facts,
+            tasks,
             imagePrompt,
             council: jsonCouncil,
             agentSteps: jsonAgentSteps,

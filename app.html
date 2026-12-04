@@ -1028,6 +1028,65 @@
     .slash-desc { font-size: 12px; color: var(--text-soft); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .slash-item.active .slash-desc { color: #e2e8f0; }
     .slash-tag { font-size: 10px; font-family: var(--mono); color: #5eead4; background: rgba(42, 123, 118, 0.22); border: 1px solid rgba(60, 174, 163, 0.35); padding: 2px 6px; border-radius: 6px; }
+
+    /* PROJECTS / WORKSPACES, TASKS AGENDA, CANVAS 2.0 & CMD+K UNIVERSAL SEARCH */
+    .proj-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .proj-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+      color: var(--text-soft); font-size: 11px; cursor: pointer; transition: all 0.14s; max-width: 100%;
+    }
+    .proj-chip:hover { color: #fff; border-color: var(--border-strong); }
+    .proj-chip.active { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold); font-weight: 600; }
+    .proj-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .proj-del { margin-left: 2px; opacity: 0.65; font-size: 12px; line-height: 1; }
+    .proj-del:hover { opacity: 1; color: var(--rose); }
+    .task-list { display: flex; flex-direction: column; gap: 7px; max-height: 320px; overflow-y: auto; margin: 12px 0; }
+    .task-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 9px;
+      padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    }
+    .task-row.done { opacity: 0.52; }
+    .task-row.done .task-title { text-decoration: line-through; }
+    .task-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+    .task-check { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; }
+    .task-title { font-size: 12.5px; color: #f8fafc; word-break: break-word; }
+    .task-due { font-size: 10.5px; font-family: var(--mono); color: var(--gold); background: var(--gold-dim); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+    .task-pri-high { border-left: 2.5px solid #f87171; }
+    .canvas-iframe.is-mobile {
+      width: 390px !important; max-width: calc(100% - 24px); height: calc(100% - 24px) !important;
+      margin: 12px auto; border-radius: 24px; border: 6px solid #1e2330; box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+    }
+    .canvas-error-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 12px; background: rgba(248, 113, 113, 0.14); border-top: 1px solid rgba(248, 113, 113, 0.38);
+      font-size: 11.5px; color: #fecaca; font-family: var(--mono);
+    }
+    .canvas-error-bar.open { display: flex; }
+    .py-plot-wrap { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .py-plot-img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border-strong); background: #fff; cursor: zoom-in; }
+    .omni-bg {
+      display: none; position: fixed; inset: 0; z-index: 960; background: rgba(4, 6, 11, 0.78);
+      backdrop-filter: blur(12px); align-items: flex-start; justify-content: center; padding: 11vh 16px 20px;
+    }
+    .omni-bg.open { display: flex; }
+    .omni-card {
+      width: min(600px, 100%); background: #0c0f18; border: 1px solid var(--gold-border);
+      border-radius: 16px; overflow: hidden; box-shadow: 0 28px 70px rgba(0,0,0,0.88);
+    }
+    .omni-input {
+      width: 100%; border: none; border-bottom: 1px solid var(--border); background: transparent;
+      color: #fff; padding: 14px 16px; font-size: 14.5px; outline: none;
+    }
+    .omni-results { max-height: 360px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .omni-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: 9px; border: none; background: transparent;
+      color: #e2e8f0; cursor: pointer; text-align: left; width: 100%;
+    }
+    .omni-item:hover, .omni-item.active { background: rgba(251, 191, 36, 0.14); color: #fff; }
+    .omni-meta { font-size: 10px; font-family: var(--mono); color: var(--gold); background: var(--gold-dim); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+    .omni-sub { font-size: 11.5px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .research-status-bar {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: 12.5px; color: var(--gold); padding: 6px 12px;
@@ -1127,12 +1186,22 @@
       </div>
 
       <div class="sb-body">
-        <button class="btn-new" onclick="createNewSession()">
-          <span>+ Yeni Sohbet</span>
-          <span style="font-family:var(--mono); font-size:10.5px; opacity:0.6;">⌘K</span>
-        </button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-new" style="flex:1;" onclick="createNewSession()">
+            <span>+ Yeni Sohbet</span>
+          </button>
+          <button type="button" class="tb-btn" onclick="openOmniSearch()" title="Evrensel Arama (⌘K)" style="padding:0 10px; font-family:var(--mono); font-size:11px; flex-shrink:0;">⌘K</button>
+        </div>
 
         <input type="search" id="sessionSearchInput" class="sb-search" placeholder="Sohbetlerde ara..." oninput="renderSessions()">
+
+        <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+            <div class="sb-label" style="margin:0;">Projeler</div>
+            <button type="button" onclick="openProjectModal()" style="border:none; background:none; color:var(--gold); font-size:11px; cursor:pointer; font-weight:600;">+ Yeni</button>
+          </div>
+          <div class="proj-bar" id="projectBar"></div>
+        </div>
 
         <div>
           <div class="sb-label">Sohbetler</div>
@@ -1188,9 +1257,17 @@
           <div class="tb-menu-wrap">
             <button type="button" class="tb-btn" id="toolsMenuBtn" onclick="toggleToolsMenu(event)" title="Seçenekler" aria-label="Seçenekler">⋯</button>
             <div class="tb-dropdown" id="toolsDropdown">
+              <button type="button" class="tb-dd-item" onclick="closeToolsMenu(); openTasksModal()">
+                <span>Görevler &amp; Ajanda</span>
+                <span class="tb-dd-badge" id="tasksMenuBadge">0</span>
+              </button>
               <button type="button" class="tb-dd-item" onclick="closeToolsMenu(); openLibraryModal()">
                 <span>Belgelerim</span>
                 <span class="tb-dd-badge" id="libMenuBadge">0</span>
+              </button>
+              <button type="button" class="tb-dd-item" onclick="closeToolsMenu(); openOmniSearch()">
+                <span>Evrensel Arama</span>
+                <span class="tb-dd-badge">⌘K</span>
               </button>
               <button type="button" class="tb-dd-item" onclick="closeToolsMenu(); toggleVoiceOutput()">
                 <span>Otomatik Sesli Yanıt</span>
@@ -1344,10 +1421,14 @@
     <aside class="canvas-panel" id="canvasPanel">
       <div class="canvas-head">
         <span class="canvas-title" id="canvasTitle">Synaphe Canvas</span>
-        <div style="display:flex; align-items:center; gap:6px;">
+        <div style="display:flex; align-items:center; gap:5px;">
           <div class="canvas-tabs">
             <button type="button" class="canvas-tab active" id="cvTabPreview" onclick="switchCanvasTab('preview')">Önizle</button>
             <button type="button" class="canvas-tab" id="cvTabEdit" onclick="switchCanvasTab('edit')">Düzenle</button>
+          </div>
+          <div class="canvas-tabs" id="cvViewportTabs" title="Önizleme Ekran Boyutu">
+            <button type="button" class="canvas-tab active" id="cvVpDesktop" onclick="switchCanvasViewport('desktop')" title="Masaüstü">💻</button>
+            <button type="button" class="canvas-tab" id="cvVpMobile" onclick="switchCanvasViewport('mobile')" title="Mobil (390px)">📱</button>
           </div>
           <button type="button" class="tb-btn" onclick="copyCanvas()" style="padding:4px 8px; font-size:11.5px;">Kopyala</button>
           <button type="button" class="tb-btn" onclick="downloadCanvas()" style="padding:4px 8px; font-size:11.5px;">İndir</button>
@@ -1358,6 +1439,10 @@
         <textarea id="canvasEditor" class="canvas-editor" style="display:none;" oninput="syncCanvasPreviewFromEditor()"></textarea>
         <iframe id="canvasIframe" class="canvas-iframe" sandbox="allow-scripts allow-forms allow-modals" style="display:none;"></iframe>
         <div id="canvasMarkdownView" class="canvas-md-view"></div>
+        <div class="canvas-error-bar" id="canvasErrorBar">
+          <span id="canvasErrorMsg" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;"></span>
+          <button type="button" class="gnp-btn" onclick="autoFixCanvasError()">✦ Hatayı Otomatik Düzelt</button>
+        </div>
       </div>
       <div class="canvas-foot">
         <div class="canvas-quick-row">
@@ -1402,6 +1487,49 @@
       <div id="libStatusMsg" style="font-size:12px; color:var(--gold); margin-top:8px; min-height:16px;"></div>
       <div class="lib-list" id="libraryList"></div>
       <button type="button" class="btn-primary-full" onclick="closeLibraryModal()">Tamam</button>
+    </div>
+  </div>
+
+  <!-- PROJECT WORKSPACE MODAL -->
+  <div class="modal-bg" id="projectModal" onclick="if(event.target===this) closeProjectModal()">
+    <div class="modal-card" style="max-width:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Yeni Proje / Çalışma Alanı</h3>
+        <button type="button" class="tb-btn" style="padding:4px 9px;" onclick="closeProjectModal()">×</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--text-soft); margin-bottom:12px;">Her projenin kendi sohbetleri ve özel talimatları olur; Eidetis bellek ağınla ortak çalışır.</p>
+      <input type="text" id="projectNameInput" class="gnp-input" style="padding:9px 11px; font-size:13px; margin-bottom:8px;" placeholder="Proje adı (ör. Bitirme Projesi, Sınavlar, Yazılım)">
+      <textarea id="projectInstInput" class="gnp-input" rows="3" style="padding:9px 11px; font-size:12.5px; resize:vertical; margin-bottom:12px;" placeholder="Bu proje için özel talimat (opsiyonel — ör. Akademik üslup kullan, Python 3.12 yaz...)"></textarea>
+      <button type="button" class="btn-primary-full" onclick="saveNewProject()">Proje Oluştur</button>
+    </div>
+  </div>
+
+  <!-- SMART TASKS & AGENDA MODAL -->
+  <div class="modal-bg" id="tasksModal" onclick="if(event.target===this) closeTasksModal()">
+    <div class="modal-card" style="max-width:490px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Görevler &amp; Ajanda</h3>
+        <button type="button" class="tb-btn" style="padding:4px 9px;" onclick="closeTasksModal()">×</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-soft); margin-bottom:10px;">Sohbette bahsettiğin tarihli işler buraya otomatik eklenir; tamamladığında bellek ağın güncellenir.</p>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <input type="text" id="newTaskTitle" class="gnp-input" style="flex:1; padding:8px 10px;" placeholder="Yeni görev ekle..." onkeydown="if(event.key==='Enter') addManualTask()">
+        <input type="text" id="newTaskDue" class="gnp-input" style="width:118px; padding:8px 10px;" placeholder="Tarih / Saat" onkeydown="if(event.key==='Enter') addManualTask()">
+        <button type="button" class="gnp-btn" style="padding:0 12px;" onclick="addManualTask()">Ekle</button>
+      </div>
+      <div class="task-list" id="tasksList"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="tb-btn" style="font-size:11.5px;" onclick="clearCompletedTasks()">Tamamlananları Temizle</button>
+        <button type="button" class="tb-btn" style="font-size:11.5px; color:var(--gold); border-color:var(--gold-border);" onclick="closeTasksModal(); quickSend('Ajandamdaki açık görevlerime göre bugünkü en verimli çalışma planını çıkar.')">Ajandayı Planla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CMD+K UNIVERSAL SEARCH PALETTE -->
+  <div class="omni-bg" id="omniModal" onclick="if(event.target===this) closeOmniSearch()">
+    <div class="omni-card">
+      <input type="text" id="omniInput" class="omni-input" placeholder="Sohbetler, bellek düğümleri, belgeler, görevler veya /komut ara..." oninput="renderOmniResults()" onkeydown="handleOmniKeydown(event)">
+      <div class="omni-results" id="omniResults"></div>
     </div>
   </div>
 
@@ -1622,9 +1750,10 @@
       return pyodideReadyPromise;
     }
 
-    async function runPythonSandbox(btn) {
+    async function runPythonSandbox(btn, autoHealAttempt = 0) {
       const wrap = btn.closest('.code-box-wrap');
-      const code = wrap?.querySelector('code')?.innerText;
+      const codeEl = wrap?.querySelector('code');
+      const code = codeEl?.innerText;
       if (!code) return;
       let outBox = wrap.querySelector('.code-run-output');
       if (!outBox) {
@@ -1636,7 +1765,7 @@
       outBox.textContent = pyodideReadyPromise ? 'Python çalıştırılıyor...' : 'Python motoru (Pyodide) ilk kez yükleniyor (~3-5 sn)...';
       try {
         const py = await loadPyodideEngine();
-        // Auto-load imported scientific packages (numpy, scipy, pandas, sympy, etc.)
+        // Auto-load imported scientific packages (numpy, pandas, scipy, sympy, matplotlib, etc.)
         if (/^\s*(import|from)\s+(numpy|pandas|scipy|sympy|matplotlib|micropip)/m.test(code)) {
           outBox.textContent = 'Bilimsel Python paketleri hazırlanıyor...';
           try { await py.loadPackagesFromImports(code); } catch (_) {}
@@ -1650,32 +1779,103 @@
           }
         } catch (_) {}
         py.globals.set('_syn_code', code);
-        const out = await py.runPythonAsync(`
-import sys, io, traceback
+        const rawJson = await py.runPythonAsync(`
+import sys, io, json, base64, traceback
 _buf = io.StringIO()
+_plots = []
 _old_out, _old_err = sys.stdout, sys.stderr
 sys.stdout = sys.stderr = _buf
 try:
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        def _syn_show(*args, **kwargs):
+            for num in list(plt.get_fignums()):
+                fig = plt.figure(num)
+                b = io.BytesIO()
+                fig.savefig(b, format='png', dpi=130, bbox_inches='tight')
+                _plots.append('data:image/png;base64,' + base64.b64encode(b.getvalue()).decode('ascii'))
+            plt.close('all')
+        plt.show = _syn_show
+    except Exception:
+        plt = None
     exec(_syn_code, {})
+    if plt is not None and plt.get_fignums():
+        for num in list(plt.get_fignums()):
+            fig = plt.figure(num)
+            b = io.BytesIO()
+            fig.savefig(b, format='png', dpi=130, bbox_inches='tight')
+            _plots.append('data:image/png;base64,' + base64.b64encode(b.getvalue()).decode('ascii'))
+        plt.close('all')
 except Exception:
     traceback.print_exc()
 finally:
     sys.stdout, sys.stderr = _old_out, _old_err
-_buf.getvalue()
+json.dumps({"out": _buf.getvalue(), "plots": _plots})
 `);
-        const finalOut = (out || '').trim() || '(Çıktı yok — Python başarıyla çalıştı)';
+        const parsed = JSON.parse(rawJson || '{}');
+        const finalOut = (parsed.out || '').trim() || ((parsed.plots && parsed.plots.length) ? 'Grafik başarıyla oluşturuldu.' : '(Çıktı yok — Python başarıyla çalıştı)');
+        const plots = Array.isArray(parsed.plots) ? parsed.plots : [];
         const isErr = /Traceback \(most recent call last\)|Error:/i.test(finalOut);
+
+        // Self-healing auto-fix on first automatic error
+        if (isErr && autoHealAttempt === 1) {
+          outBox.classList.add('is-err');
+          outBox.textContent = 'Hata yakalandı — Synaphe kodu otomatik düzeltip yeniden çalıştırıyor...';
+          const fixed = await healBrokenPythonCode(code, finalOut);
+          if (fixed) {
+            codeEl.textContent = fixed;
+            return runPythonSandbox(btn, 2);
+          }
+        }
+
         outBox.classList.toggle('is-err', isErr);
         outBox.innerHTML = '';
         const pre = document.createElement('pre');
         pre.style.cssText = 'margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;';
         pre.textContent = finalOut;
         outBox.appendChild(pre);
+
+        if (plots.length) {
+          const pWrap = document.createElement('div');
+          pWrap.className = 'py-plot-wrap';
+          plots.forEach((src, pi) => {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = `Python Grafiği ${pi + 1}`;
+            img.className = 'py-plot-img';
+            img.onclick = () => openImageLightbox(src);
+            pWrap.appendChild(img);
+          });
+          outBox.appendChild(pWrap);
+        }
+
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;';
+        if (isErr) {
+          const healBtn = document.createElement('button');
+          healBtn.type = 'button';
+          healBtn.className = 'gnp-btn';
+          healBtn.textContent = '✦ Otomatik Düzelt ve Çalıştır';
+          healBtn.onclick = async () => {
+            healBtn.disabled = true;
+            healBtn.textContent = 'Düzeltiliyor...';
+            const fixed = await healBrokenPythonCode(code, finalOut);
+            if (fixed) {
+              codeEl.textContent = fixed;
+              runPythonSandbox(btn, 2);
+            } else {
+              healBtn.disabled = false;
+              healBtn.textContent = '✦ Otomatik Düzelt ve Çalıştır';
+            }
+          };
+          btnRow.appendChild(healBtn);
+        }
         const followBtn = document.createElement('button');
         followBtn.type = 'button';
         followBtn.className = 'gnp-btn ghost';
-        followBtn.style.marginTop = '8px';
-        followBtn.textContent = isErr ? '✦ Hatayı Synaphe ile Düzelt' : '✦ Sonucu Synaphe ile Yorumla';
+        followBtn.textContent = isErr ? 'Sohbette Sor' : '✦ Sonucu Synaphe ile Yorumla';
         followBtn.onclick = () => {
           const box = document.getElementById('inputBox');
           box.value = isErr
@@ -1683,10 +1883,33 @@ _buf.getvalue()
             : `Python çalıştırma çıktısı şöyle geldi, bunu kısaca yorumla ve bir sonraki adımı öner:\n\`\`\`\n${finalOut.slice(0, 1200)}\n\`\`\``;
           box.focus();
         };
-        outBox.appendChild(followBtn);
+        btnRow.appendChild(followBtn);
+        outBox.appendChild(btnRow);
       } catch (err) {
         outBox.classList.add('is-err');
         outBox.textContent = String(err);
+      }
+    }
+
+    async function healBrokenPythonCode(brokenCode, errorTrace) {
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `Aşağıdaki Python kodu tarayıcıda (Pyodide) şu hatayı verdi. Hatanın nedenini giderip YALNIZCA çalışan düzeltilmiş Python kodunu döndür (açıklama ekleme).\n\nHATA:\n${errorTrace.slice(0, 1200)}\n\nKOD:\n\`\`\`python\n${brokenCode}\n\`\`\``,
+            thinkingMode: 'deep',
+            history: []
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.reply) return '';
+        let txt = data.reply.trim();
+        const m = txt.match(/```(?:python|py)?\n?([\s\S]*?)```/i);
+        if (m) txt = m[1].trim();
+        return txt;
+      } catch (_) {
+        return '';
       }
     }
 
@@ -1926,15 +2149,28 @@ _buf.getvalue()
         if (d && d.id && !mergedLibMap.has(d.id)) mergedLibMap.set(d.id, d);
       });
 
+      const mergedProjMap = new Map();
+      [...(cloudSt.projects || []), ...(localSt.projects || [])].forEach(p => {
+        if (p && p.id) mergedProjMap.set(p.id, p);
+      });
+
+      const mergedTaskMap = new Map();
+      [...(cloudSt.tasks || []), ...(localSt.tasks || [])].forEach(t => {
+        if (t && t.id) mergedTaskMap.set(t.id, t);
+      });
+
       const activeId = sessions.some(s => s.id === localSt.activeSessionId)
         ? localSt.activeSessionId
         : (cloudSt.activeSessionId && sessions.some(s => s.id === cloudSt.activeSessionId) ? cloudSt.activeSessionId : sessions[0].id);
 
       return {
         activeSessionId: activeId,
+        activeProjectId: localSt.activeProjectId ?? cloudSt.activeProjectId ?? null,
         sessions,
         facts: Array.from(mergedFactsMap.values()),
         library: Array.from(mergedLibMap.values()),
+        projects: Array.from(mergedProjMap.values()),
+        tasks: Array.from(mergedTaskMap.values()),
         updatedAt: Math.max(localSt.updatedAt || 0, cloudSt.updatedAt || 0)
       };
     }
@@ -2495,6 +2731,7 @@ _buf.getvalue()
       list.innerHTML = '';
       const sorted = [...state.sessions].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
       sorted.filter(s => {
+        if (state.activeProjectId && s.projectId !== state.activeProjectId) return false;
         if (!q) return true;
         return s.title.toLowerCase().includes(q) || s.messages.some(m => (m.text || '').toLowerCase().includes(q));
       }).forEach(s => {
@@ -2589,7 +2826,7 @@ _buf.getvalue()
             : '';
           const actionsHtml = isImageMsg
             ? `<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button>`
-            : `${showCanvasBtn ? `<button type="button" class="msg-copy-btn" onclick="openCanvasFromMessage(${idx})">Canvas</button>` : ''}${exportDdHtml}<button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button><button type="button" class="msg-copy-btn" onclick="speakText(this.dataset.raw)">Dinle</button><button type="button" class="msg-copy-btn" onclick="copyMessageText(this)">Kopyala</button>`;
+            : `${showCanvasBtn ? `<button type="button" class="msg-copy-btn" onclick="openCanvasFromMessage(${idx})">Canvas</button>` : ''}${exportDdHtml}<button type="button" class="msg-copy-btn" onclick="branchFromIndex(${idx})" title="Bu noktadan paralel sohbet dalı aç">Dal Aç</button><button type="button" class="msg-copy-btn" onclick="regenerateFromIndex(${idx})">↻ Yenile</button><button type="button" class="msg-copy-btn" onclick="speakText(this.dataset.raw)">Dinle</button><button type="button" class="msg-copy-btn" onclick="copyMessageText(this)">Kopyala</button>`;
           el.innerHTML = `<div class="bubble"><div class="ai-meta"><span class="ai-meta-left"><span class="ai-dots-mark" aria-hidden="true"><span></span><span></span><span></span></span></span><div style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">${actionsHtml}</div></div>${agentStepsHtml}${councilHtml}${thoughtHtml}<div class="msg-body">${renderMarkdown(m.text)}</div>${imgHtml}${sourcesHtml}${reasoningBtnHtml}${traceHtml}</div>`;
           el.querySelectorAll('.msg-copy-btn').forEach(b => { b.dataset.raw = m.text; });
         } else {
@@ -3533,11 +3770,13 @@ _buf.getvalue()
     }
 
     function renderAll() {
+      renderProjects();
       renderSessions();
       renderMessages();
       renderFacts();
       renderDailyBrief();
       updateProfileLabels();
+      updateTasksBadge();
       const tb = document.getElementById('ttsToggleBtn');
       if (tb) tb.textContent = voiceOutputEnabled ? 'Açık' : 'Kapalı';
       updateLibraryBadges();
@@ -3579,6 +3818,7 @@ _buf.getvalue()
       let cmdDeepResearch = Boolean(window._nextDeepResearch);
       let cmdCouncil = false;
       let cmdForceImage = false;
+      let cmdAutoRunPython = false;
       let cmdThinkingMode = 'auto';
       const slashMatch = rawInputText.match(/^\/([a-zğüşıöç]+)(?:\s+([\s\S]*))?$/i);
       if (slashMatch) {
@@ -3598,7 +3838,8 @@ _buf.getvalue()
           text = `Üretime hazır, sıfır placeholder içeren eksiksiz kod veya tek dosya çalışan Canlı Canvas uygulaması oluştur: ${arg}`;
         } else if (cmd === 'python') {
           cmdThinkingMode = 'deep';
-          text = `Tarayıcıda (Pyodide) doğrudan çalıştırılabilir temiz Python kodu yaz ve sayısal analizini yap: ${arg}`;
+          cmdAutoRunPython = true;
+          text = `Tarayıcıda (Pyodide) doğrudan çalıştırılabilir temiz Python kodu yaz (gerekirse matplotlib ile grafik çiz) ve sayısal analizini yap: ${arg}`;
         } else if (cmd === 'diyagram') {
           cmdThinkingMode = 'deep';
           text = `Bu konuyu temiz ve okunaklı bir \`\`\`mermaid diyagramı ile görselleştirip kısaca açıkla: ${arg}`;
@@ -3678,7 +3919,7 @@ _buf.getvalue()
                 deepResearch: cmdDeepResearch,
                 council: cmdCouncil,
                 persona: profile.persona || 'general',
-                customInstructions: profile.customInstructions || '',
+                customInstructions: getEffectiveCustomInstructions(),
                 attachments: sendAtts,
                 history,
                 stream: true
@@ -3696,6 +3937,7 @@ _buf.getvalue()
               let accThought = '';
               let liveStatus = '';
               let finalFacts = [];
+              let finalTasks = [];
               let finalSources = [];
               let finalImagePrompt = '';
               let finalUsedDeep = false;
@@ -3744,6 +3986,7 @@ _buf.getvalue()
                     } else if (ev.type === 'done') {
                       if (ev.reply) accText = ev.reply;
                       if (Array.isArray(ev.facts)) finalFacts = ev.facts;
+                      if (Array.isArray(ev.tasks)) finalTasks = ev.tasks;
                       if (Array.isArray(ev.sources)) finalSources = ev.sources;
                       if (ev.imagePrompt) finalImagePrompt = String(ev.imagePrompt);
                       if (ev.usedDeep) finalUsedDeep = true;
@@ -3773,6 +4016,10 @@ _buf.getvalue()
                   });
                   if (resolvedAny) traces.push('↻ Hafıza güncellendi');
                   else if (savedAny) traces.push('✦ Hafızaya eklendi');
+                }
+                if (finalTasks.length) {
+                  const addedT = upsertTasksFromAI(finalTasks);
+                  if (addedT > 0) traces.push(`✓ ${addedT} görev ajandaya eklendi`);
                 }
 
                 let autoImageUrl = '';
@@ -3811,6 +4058,13 @@ _buf.getvalue()
                 });
                 persist(); renderAll();
                 if (usedReasoningIds.length) triggerSpiderwebReasoningPulse(usedReasoningIds);
+                if (cmdAutoRunPython) {
+                  setTimeout(() => {
+                    const lastMsg = document.querySelector('#messages .msg.ai:last-child');
+                    const pyBtn = lastMsg?.querySelector('button[onclick*="runPythonSandbox"]');
+                    if (pyBtn) runPythonSandbox(pyBtn, 1);
+                  }, 120);
+                }
                 // Auto-open interactive HTML artifacts in Live Canvas on desktop (Claude Artifacts style)
                 const autoHtml = finalText.match(/```(?:html|svg)\n?([\s\S]*?)```/i);
                 if (autoHtml && autoHtml[1].trim().length > 180 && window.innerWidth >= 1080) {
@@ -3859,7 +4113,7 @@ _buf.getvalue()
 
     function createNewSession() {
       const id = 's_' + Date.now();
-      state.sessions.unshift({ id, title: 'Yeni Sohbet', messages: [] });
+      state.sessions.unshift({ id, title: 'Yeni Sohbet', projectId: state.activeProjectId || null, messages: [] });
       state.activeSessionId = id;
       persist(); renderAll(); closeMobilePanels();
       document.getElementById('inputBox').focus();
@@ -4531,8 +4785,8 @@ _buf.getvalue()
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
     });
     window.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewSession(); }
-      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeCameraCapture(); closeMobilePanels(); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openOmniSearch(); }
+      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeCameraCapture(); closeProjectModal(); closeTasksModal(); closeOmniSearch(); closeMobilePanels(); }
     });
     // Clipboard screenshot paste (Cmd+V / Ctrl+V) + Drag & Drop files
     document.addEventListener('paste', (e) => {
@@ -4838,15 +5092,48 @@ _buf.getvalue()
         syncCanvasPreviewFromEditor();
       }
     }
+    let lastCanvasRuntimeError = '';
+    function switchCanvasViewport(vp) {
+      const ifr = document.getElementById('canvasIframe');
+      document.getElementById('cvVpDesktop')?.classList.toggle('active', vp === 'desktop');
+      document.getElementById('cvVpMobile')?.classList.toggle('active', vp === 'mobile');
+      if (ifr) ifr.classList.toggle('is-mobile', vp === 'mobile');
+    }
+    function hideCanvasErrorBar() {
+      lastCanvasRuntimeError = '';
+      document.getElementById('canvasErrorBar')?.classList.remove('open');
+    }
+    function autoFixCanvasError() {
+      if (!lastCanvasRuntimeError) return;
+      const errTxt = lastCanvasRuntimeError;
+      hideCanvasErrorBar();
+      refineCanvas(`Canlı önizlemede şu çalışma zamanı hatası oluştu, bunu tamamen gider ve kodu eksiksiz düzelt: ${errTxt}`);
+    }
+    window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'synaphe_canvas_error' && canvasState.open) {
+        lastCanvasRuntimeError = String(ev.data.msg || 'Çalışma zamanı hatası').slice(0, 260);
+        const msgEl = document.getElementById('canvasErrorMsg');
+        if (msgEl) msgEl.textContent = '⚠ ' + lastCanvasRuntimeError;
+        document.getElementById('canvasErrorBar')?.classList.add('open');
+      }
+    });
+
     function syncCanvasPreviewFromEditor() {
       canvasState.content = document.getElementById('canvasEditor').value;
       const ifr = document.getElementById('canvasIframe');
       const mdv = document.getElementById('canvasMarkdownView');
+      const vpTabs = document.getElementById('cvViewportTabs');
+      hideCanvasErrorBar();
+      if (vpTabs) vpTabs.style.display = canvasState.type === 'html' ? 'inline-flex' : 'none';
       if (canvasState.tab !== 'preview') return;
       if (canvasState.type === 'html') {
         mdv.style.display = 'none';
         ifr.style.display = 'block';
-        ifr.srcdoc = canvasState.content;
+        const errProbe = `<script>window.addEventListener('error',function(e){try{parent.postMessage({type:'synaphe_canvas_error',msg:(e.message||'JS Hatası')+(e.lineno?' (satır '+e.lineno+')':'')},'*');}catch(_){}});window.addEventListener('unhandledrejection',function(e){try{parent.postMessage({type:'synaphe_canvas_error',msg:String(e.reason||'Promise hatası')},'*');}catch(_){}});<\/script>`;
+        const htmlDoc = canvasState.content || '';
+        ifr.srcdoc = /<head[^>]*>/i.test(htmlDoc)
+          ? htmlDoc.replace(/<head([^>]*)>/i, `<head$1>${errProbe}`)
+          : `${errProbe}${htmlDoc}`;
       } else {
         ifr.style.display = 'none';
         mdv.style.display = 'block';
@@ -5032,6 +5319,346 @@ _buf.getvalue()
       if (inp) inp.value = '';
       persist();
       renderLibraryList();
+    }
+
+    // =========================================================================
+    // v10: PROJECTS WORKSPACES, SMART TASKS AGENDA, BRANCHING & CMD+K SEARCH
+    // =========================================================================
+    const PROJECT_COLORS = ['#fbbf24', '#3caea3', '#d97724', '#ead29c', '#2a7b76', '#eab308'];
+
+    function ensureProjectsAndTasks() {
+      if (!Array.isArray(state.projects)) state.projects = [];
+      if (!Array.isArray(state.tasks)) state.tasks = [];
+    }
+
+    function getEffectiveCustomInstructions() {
+      ensureProjectsAndTasks();
+      const base = (profile.customInstructions || '').trim();
+      const activeProj = state.projects.find(p => p.id === state.activeProjectId);
+      if (activeProj && activeProj.instruction) {
+        const projPart = `AKTİF PROJE ÇALIŞMA ALANI: "${activeProj.name}"\nProje Talimatı: ${activeProj.instruction}`;
+        return base ? `${base}\n\n${projPart}` : projPart;
+      }
+      return base;
+    }
+
+    function renderProjects() {
+      ensureProjectsAndTasks();
+      const bar = document.getElementById('projectBar');
+      if (!bar) return;
+      bar.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'proj-chip' + (!state.activeProjectId ? ' active' : '');
+      allBtn.textContent = 'Tümü';
+      allBtn.onclick = () => selectProject(null);
+      bar.appendChild(allBtn);
+
+      state.projects.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'proj-chip' + (state.activeProjectId === p.id ? ' active' : '');
+        btn.title = p.instruction || p.name;
+        btn.innerHTML = `<span class="proj-dot" style="background:${escapeHtml(p.color || '#fbbf24')};"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;">${escapeHtml(p.name)}</span><span class="proj-del" title="Projeyi sil">×</span>`;
+        btn.onclick = (e) => {
+          if (e.target.classList.contains('proj-del')) {
+            e.stopPropagation();
+            deleteProject(p.id);
+            return;
+          }
+          selectProject(p.id);
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function selectProject(projId) {
+      state.activeProjectId = projId || null;
+      const match = state.sessions.find(s => !state.activeProjectId || s.projectId === state.activeProjectId);
+      if (match) state.activeSessionId = match.id;
+      persist(); renderAll();
+    }
+
+    function openProjectModal() {
+      document.getElementById('projectNameInput').value = '';
+      document.getElementById('projectInstInput').value = '';
+      document.getElementById('projectModal')?.classList.add('open');
+      setTimeout(() => document.getElementById('projectNameInput')?.focus(), 40);
+    }
+    function closeProjectModal() {
+      document.getElementById('projectModal')?.classList.remove('open');
+    }
+    function saveNewProject() {
+      ensureProjectsAndTasks();
+      const name = (document.getElementById('projectNameInput').value || '').trim().slice(0, 36);
+      const instruction = (document.getElementById('projectInstInput').value || '').trim().slice(0, 800);
+      if (!name) return;
+      const proj = {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name,
+        instruction,
+        color: PROJECT_COLORS[state.projects.length % PROJECT_COLORS.length],
+        createdAt: Date.now()
+      };
+      state.projects.push(proj);
+      state.activeProjectId = proj.id;
+      const newSessId = 's_' + Date.now();
+      state.sessions.unshift({ id: newSessId, title: `${name} — Yeni`, projectId: proj.id, messages: [] });
+      state.activeSessionId = newSessId;
+      persist(); renderAll();
+      closeProjectModal();
+    }
+    function deleteProject(projId) {
+      if (!confirm('Bu proje çalışma alanını silmek istiyor musun? (Sohbetler Tümü altında kalır.)')) return;
+      state.projects = (state.projects || []).filter(p => p.id !== projId);
+      state.sessions.forEach(s => { if (s.projectId === projId) s.projectId = null; });
+      if (state.activeProjectId === projId) state.activeProjectId = null;
+      persist(); renderAll();
+    }
+
+    // Smart Tasks & Agenda Engine
+    function updateTasksBadge() {
+      ensureProjectsAndTasks();
+      const openCount = state.tasks.filter(t => !t.done).length;
+      const el = document.getElementById('tasksMenuBadge');
+      if (el) el.textContent = openCount;
+    }
+    function upsertTasksFromAI(items = []) {
+      ensureProjectsAndTasks();
+      let added = 0;
+      items.forEach(item => {
+        const title = String(item?.title || '').trim().slice(0, 140);
+        if (!title) return;
+        const dup = state.tasks.find(t => !t.done && trLower(t.title) === trLower(title));
+        if (dup) {
+          if (item.due) dup.due = String(item.due).slice(0, 40);
+          return;
+        }
+        state.tasks.unshift({
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          title,
+          due: String(item.due || '').slice(0, 40),
+          priority: ['high', 'normal', 'low'].includes(item.priority) ? item.priority : 'normal',
+          done: false,
+          projectId: state.activeProjectId || null,
+          createdAt: Date.now()
+        });
+        added++;
+      });
+      updateTasksBadge();
+      return added;
+    }
+    function openTasksModal() {
+      renderTasksList();
+      document.getElementById('tasksModal')?.classList.add('open');
+      setTimeout(() => document.getElementById('newTaskTitle')?.focus(), 40);
+    }
+    function closeTasksModal() {
+      document.getElementById('tasksModal')?.classList.remove('open');
+    }
+    function renderTasksList() {
+      ensureProjectsAndTasks();
+      updateTasksBadge();
+      const box = document.getElementById('tasksList');
+      if (!box) return;
+      if (!state.tasks.length) {
+        box.innerHTML = '<div style="text-align:center;color:var(--text-faint);font-size:12.5px;padding:20px;">Henüz açık görev yok. Yukarıdan ekle veya sohbette yapılacak işlerinden bahset.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      const ordered = [...state.tasks].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+      ordered.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'task-row' + (t.done ? ' done' : '') + (t.priority === 'high' && !t.done ? ' task-pri-high' : '');
+        row.innerHTML = `
+          <label class="task-left" style="cursor:pointer;">
+            <input type="checkbox" class="task-check" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')">
+            <span class="task-title">${escapeHtml(t.title)}</span>
+          </label>
+          <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+            ${t.due ? `<span class="task-due">${escapeHtml(t.due)}</span>` : ''}
+            <button type="button" class="fact-del-btn" onclick="deleteTask('${t.id}')" title="Sil">×</button>
+          </div>`;
+        box.appendChild(row);
+      });
+    }
+    function addManualTask() {
+      ensureProjectsAndTasks();
+      const titleInp = document.getElementById('newTaskTitle');
+      const dueInp = document.getElementById('newTaskDue');
+      const title = (titleInp?.value || '').trim().slice(0, 140);
+      if (!title) return;
+      const due = (dueInp?.value || '').trim().slice(0, 40);
+      state.tasks.unshift({
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        title,
+        due,
+        priority: 'normal',
+        done: false,
+        projectId: state.activeProjectId || null,
+        createdAt: Date.now()
+      });
+      if (titleInp) titleInp.value = '';
+      if (dueInp) dueInp.value = '';
+      persist(); renderTasksList();
+    }
+    function toggleTaskDone(id) {
+      ensureProjectsAndTasks();
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      // Sync completed task back to Eidetis Cognitive Memory
+      if (t.done) {
+        upsertFact('plan', t.title, 'Tamamlandı (' + new Date().toLocaleDateString('tr-TR') + ')');
+      }
+      persist(); renderTasksList(); renderFacts(); drawGraph();
+    }
+    function deleteTask(id) {
+      ensureProjectsAndTasks();
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      persist(); renderTasksList();
+    }
+    function clearCompletedTasks() {
+      ensureProjectsAndTasks();
+      state.tasks = state.tasks.filter(x => !x.done);
+      persist(); renderTasksList();
+    }
+
+    // Conversation Branching (Fork from any AI reply without altering original chat)
+    function branchFromIndex(msgIdx) {
+      const sess = getActiveSession();
+      if (!sess || !Array.isArray(sess.messages)) return;
+      const clonedMsgs = JSON.parse(JSON.stringify(sess.messages.slice(0, msgIdx + 1)));
+      const branchId = 's_' + Date.now() + '_br';
+      const baseTitle = (sess.title || 'Sohbet').replace(/\s*\(Dal\)$/, '');
+      state.sessions.unshift({
+        id: branchId,
+        title: `${baseTitle.slice(0, 24)} (Dal)`,
+        projectId: sess.projectId || null,
+        messages: clonedMsgs
+      });
+      state.activeSessionId = branchId;
+      persist(); renderAll();
+      const box = document.getElementById('inputBox');
+      if (box) {
+        box.placeholder = 'Yeni sohbet dalında devam et... (orijinal sohbet korundu)';
+        box.focus();
+      }
+    }
+
+    // Cmd+K / Ctrl+K Universal Search Palette
+    let omniItems = [];
+    let omniActiveIdx = 0;
+
+    function openOmniSearch() {
+      const modal = document.getElementById('omniModal');
+      const inp = document.getElementById('omniInput');
+      if (!modal || !inp) return;
+      inp.value = '';
+      omniActiveIdx = 0;
+      modal.classList.add('open');
+      renderOmniResults();
+      setTimeout(() => inp.focus(), 30);
+    }
+    function closeOmniSearch() {
+      document.getElementById('omniModal')?.classList.remove('open');
+    }
+    function renderOmniResults() {
+      ensureProjectsAndTasks();
+      const q = (document.getElementById('omniInput')?.value || '').trim().toLowerCase();
+      const items = [];
+
+      // 1. Quick actions & slash commands
+      const quickActions = [
+        { title: '+ Yeni Sohbet Başlat', sub: 'Temiz bir sohbet aç', tag: 'Aksiyon', run: () => createNewSession() },
+        { title: 'Görevler & Ajanda', sub: `${state.tasks.filter(t => !t.done).length} açık görev`, tag: 'Ajanda', run: () => openTasksModal() },
+        { title: 'Yeni Proje / Çalışma Alanı', sub: 'Özel talimatlı klasör oluştur', tag: 'Proje', run: () => openProjectModal() },
+        ...SLASH_COMMANDS.map(c => ({
+          title: c.cmd,
+          sub: c.desc,
+          tag: c.tag,
+          run: () => applySlashCommand(c.cmd)
+        }))
+      ];
+      quickActions.forEach(a => {
+        if (!q || a.title.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q)) items.push(a);
+      });
+
+      // 2. Projects
+      state.projects.forEach(p => {
+        if (!q || p.name.toLowerCase().includes(q) || (p.instruction || '').toLowerCase().includes(q)) {
+          items.push({ title: p.name, sub: p.instruction || 'Proje çalışma alanı', tag: 'Proje', run: () => selectProject(p.id) });
+        }
+      });
+
+      // 3. Memory Graph Facts
+      state.facts.forEach(f => {
+        const hay = `${f.relation} ${f.value} ${f.detail || ''}`.toLowerCase();
+        if (q && hay.includes(q)) {
+          items.push({
+            title: f.value,
+            sub: `${f.relation} • ${f.status === 'archived' ? 'Arşiv' : 'Aktif'}`,
+            tag: 'Bellek',
+            run: () => inspectReasoningInGraph([f.id])
+          });
+        }
+      });
+
+      // 4. Tasks
+      state.tasks.forEach(t => {
+        if (q && t.title.toLowerCase().includes(q)) {
+          items.push({ title: t.title, sub: t.due || (t.done ? 'Tamamlandı' : 'Açık görev'), tag: 'Görev', run: () => openTasksModal() });
+        }
+      });
+
+      // 5. Past Sessions & Full-Text Messages
+      state.sessions.forEach(s => {
+        const titleHit = !q || s.title.toLowerCase().includes(q);
+        const msgHit = q ? s.messages.find(m => (m.text || '').toLowerCase().includes(q)) : null;
+        if (titleHit || msgHit) {
+          items.push({
+            title: s.title,
+            sub: msgHit ? msgHit.text.slice(0, 75) : `${s.messages.length} mesaj`,
+            tag: 'Sohbet',
+            run: () => { state.activeSessionId = s.id; persist(); renderAll(); }
+          });
+        }
+      });
+
+      // 6. Document Library
+      (state.library || []).forEach(d => {
+        if (q && (d.name.toLowerCase().includes(q) || (d.chunks || []).some(c => c.toLowerCase().includes(q)))) {
+          items.push({ title: d.name, sub: `${(d.chunks || []).length} bölüm`, tag: 'Belge', run: () => openLibraryModal() });
+        }
+      });
+
+      omniItems = items.slice(0, 14);
+      omniActiveIdx = Math.min(omniActiveIdx, Math.max(0, omniItems.length - 1));
+      const box = document.getElementById('omniResults');
+      if (!box) return;
+      if (!omniItems.length) {
+        box.innerHTML = '<div style="padding:18px; text-align:center; font-size:12.5px; color:var(--text-faint);">Sonuç bulunamadı.</div>';
+        return;
+      }
+      box.innerHTML = omniItems.map((it, i) => `
+        <button type="button" class="omni-item ${i === omniActiveIdx ? 'active' : ''}" onmousedown="event.preventDefault(); executeOmniItem(${i})">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:13px; font-weight:500;">${escapeHtml(it.title)}</div>
+            <div class="omni-sub">${escapeHtml(it.sub)}</div>
+          </div>
+          <span class="omni-meta">${escapeHtml(it.tag)}</span>
+        </button>`).join('');
+    }
+    function executeOmniItem(i) {
+      const it = omniItems[i];
+      closeOmniSearch();
+      if (it && typeof it.run === 'function') it.run();
+    }
+    function handleOmniKeydown(e) {
+      if (!omniItems.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); omniActiveIdx = (omniActiveIdx + 1) % omniItems.length; renderOmniResults(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); omniActiveIdx = (omniActiveIdx - 1 + omniItems.length) % omniItems.length; renderOmniResults(); }
+      else if (e.key === 'Enter') { e.preventDefault(); executeOmniItem(omniActiveIdx); }
     }
 
     renderAll();
