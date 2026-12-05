@@ -1359,7 +1359,16 @@
       </div>
       <div class="gp-canvas-wrap">
         <canvas id="graphCanvas" style="cursor:grab; touch-action:none;"></canvas>
+        <div id="graphLayerBar" style="position:absolute; top:10px; left:10px; z-index:6; display:inline-flex; align-items:center; gap:2px; background:rgba(8,9,14,0.82); backdrop-filter:blur(10px); border:1px solid var(--border); border-radius:10px; padding:3px;">
+          <button type="button" class="glayer-btn active" data-layer="all" onclick="setGraphMemoryLayer('all', this)" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:7px; cursor:pointer;">Tümü</button>
+          <button type="button" class="glayer-btn" data-layer="epizodik" onclick="setGraphMemoryLayer('epizodik', this)" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:500; padding:3px 7px; border-radius:7px; cursor:pointer;">Epizodik</button>
+          <button type="button" class="glayer-btn" data-layer="semantik" onclick="setGraphMemoryLayer('semantik', this)" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:500; padding:3px 7px; border-radius:7px; cursor:pointer;">Semantik</button>
+          <button type="button" class="glayer-btn" data-layer="prosedurel" onclick="setGraphMemoryLayer('prosedurel', this)" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:500; padding:3px 7px; border-radius:7px; cursor:pointer;">Prosedürel</button>
+        </div>
+        <div id="proofStatusPill" style="display:none; position:absolute; top:44px; left:10px; z-index:7; max-width:340px; padding:7px 11px; border-radius:10px; background:rgba(10,12,19,0.95); border:1px solid var(--gold-border); color:#fef3c7; font-size:11.5px; box-shadow:0 10px 28px rgba(0,0,0,0.7);"></div>
         <div style="position:absolute; top:10px; right:10px; z-index:6; display:inline-flex; align-items:center; gap:4px; background:rgba(8,9,14,0.82); backdrop-filter:blur(10px); border:1px solid var(--border); border-radius:10px; padding:3px 4px;">
+          <button type="button" onclick="openMemoryHealthModal()" title="Bellek Sağlığı &amp; Konsolidasyon" style="border:none; background:transparent; color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer;">✦ Sağlık</button>
+          <span style="width:1px; height:14px; background:var(--border); margin:0 1px;"></span>
           <button type="button" onclick="zoomGraphBy(0.84)" title="Uzaklaştır" style="border:none; background:transparent; color:var(--text-soft); font-size:13px; font-weight:600; width:24px; height:22px; border-radius:6px; cursor:pointer;">−</button>
           <button type="button" onclick="zoomGraphBy(1.18)" title="Yakınlaştır" style="border:none; background:transparent; color:var(--text-soft); font-size:13px; font-weight:600; width:24px; height:22px; border-radius:6px; cursor:pointer;">+</button>
           <button type="button" onclick="resetGraphCamera()" title="Merkezle" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer;">Merkezle</button>
@@ -1367,7 +1376,7 @@
           <button type="button" id="btnGraph2D" onclick="setGraphDim('2d')" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">2D</button>
           <button type="button" id="btnGraph3D" onclick="setGraphDim('3d')" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">3D</button>
         </div>
-        <div id="graphNodePopover" style="display:none; position:absolute; top:10px; left:10px; z-index:7; width:276px; max-width:calc(100% - 20px); background:rgba(10,12,19,0.95); backdrop-filter:blur(14px); border:1px solid var(--gold-border); border-radius:13px; padding:11px 13px; box-shadow:0 14px 34px rgba(0,0,0,0.72);">
+        <div id="graphNodePopover" style="display:none; position:absolute; top:44px; left:10px; z-index:8; width:286px; max-width:calc(100% - 20px); background:rgba(10,12,19,0.96); backdrop-filter:blur(14px); border:1px solid var(--gold-border); border-radius:13px; padding:11px 13px; box-shadow:0 14px 34px rgba(0,0,0,0.72);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
             <span id="gnpRel" style="font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--gold);"></span>
             <button type="button" onclick="clearSelectedGraphNode()" style="border:none; background:none; color:var(--text-soft); cursor:pointer; font-size:15px; line-height:1;">×</button>
@@ -1415,7 +1424,9 @@
         </div>
         <div class="gp-facts" id="factsList"></div>
         <div class="gp-foot">
-          <button onclick="exportMemory()">JSON İndir</button>
+          <input type="file" id="synapheBrainImportInput" accept=".synaphe,.json" style="display:none;" onchange="importSynapheBrain(this.files)">
+          <button onclick="exportSynapheBrain()">.synaphe İndir</button>
+          <button onclick="document.getElementById('synapheBrainImportInput').click()">.synaphe Yükle</button>
           <button onclick="resetMemory()" style="color:var(--rose);">Sıfırla</button>
         </div>
       </div>
@@ -1492,6 +1503,22 @@
       <div id="libStatusMsg" style="font-size:12px; color:var(--gold); margin-top:8px; min-height:16px;"></div>
       <div class="lib-list" id="libraryList"></div>
       <button type="button" class="btn-primary-full" onclick="closeLibraryModal()">Tamam</button>
+    </div>
+  </div>
+
+  <!-- MEMORY HEALTH & SLEEP CONSOLIDATION MODAL -->
+  <div class="modal-bg" id="memoryHealthModal" onclick="if(event.target===this) closeMemoryHealthModal()">
+    <div class="modal-card" style="max-width:520px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Eidetis Bellek Sağlığı &amp; Konsolidasyon</h3>
+        <button type="button" class="tb-btn" style="padding:4px 9px;" onclick="closeMemoryHealthModal()">×</button>
+      </div>
+      <div id="memoryHealthBody" style="display:flex; flex-direction:column; gap:12px; font-size:12.5px; color:var(--text-soft);"></div>
+      <div id="consolidationStatus" style="font-size:12px; color:var(--gold); min-height:18px; margin-top:8px;"></div>
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button type="button" class="tb-btn" onclick="exportSynapheBrain()" style="font-size:11.5px;">.synaphe Beyin İndir</button>
+        <button type="button" class="btn-primary" id="btnRunConsolidation" onclick="runMemoryConsolidation()" style="padding:8px 16px; font-size:12.5px;">✦ Bellek Konsolidasyonu Çalıştır</button>
+      </div>
     </div>
   </div>
 
@@ -2737,8 +2764,9 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     }
 
     function buildMemoryContext(queryText = '') {
-      const activeAll = state.facts.filter(f => f.status === 'active');
-      const archivedAll = state.facts.filter(f => f.status === 'archived');
+      // Strictly exclude user-locked private facts (local-only privacy guarantee!)
+      const activeAll = state.facts.filter(f => f.status === 'active' && !f.privateLocked);
+      const archivedAll = state.facts.filter(f => f.status === 'archived' && !f.privateLocked);
       const lib = retrieveLibraryContext(queryText);
       if (!activeAll.length && !archivedAll.length && !lib.context) return 'Henüz kayıtlı bilgi yok.';
 
@@ -3250,6 +3278,358 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       if (graphDimMode === '2d') renderGraph2DFrame();
     }
 
+    // =========================================================================
+    // TULVING 3-LAYER MEMORY TAXONOMY, PRIVACY LOCK, MULTI-HOP PROOF EXPLORER,
+    // REAL SLEEP CONSOLIDATION & .SYNAPHE PORTABLE BRAIN
+    // =========================================================================
+    let activeGraphLayer = 'all';
+    let proofSourceNodeId = null;
+
+    function classifyMemoryLayer(fact) {
+      if (!fact) return 'semantik';
+      const r = String(fact.relation || '').toLowerCase();
+      if (/plan|etkinlik|toplantı|toplanti|gelecek_konum|sınav|sinav|not$/.test(r)) return 'epizodik';
+      if (/stil|tercih|hobi|ilgi|dil|sentez|alışkanlık|kural/.test(r)) return 'prosedurel';
+      return 'semantik';
+    }
+
+    function memoryLayerLabel(layer) {
+      if (layer === 'epizodik') return 'EPİZODİK';
+      if (layer === 'prosedurel') return 'PROSEDÜREL';
+      return 'SEMANTİK';
+    }
+
+    function setGraphMemoryLayer(layer, btn) {
+      activeGraphLayer = layer || 'all';
+      document.querySelectorAll('.glayer-btn').forEach(b => {
+        const on = b.dataset.layer === activeGraphLayer;
+        b.style.background = on ? 'var(--gold-dim)' : 'transparent';
+        b.style.color = on ? 'var(--gold)' : 'var(--text-soft)';
+        b.style.fontWeight = on ? '600' : '500';
+      });
+      if (graphDimMode === '2d') renderGraph2DFrame();
+    }
+
+    function togglePrivacyLockGraphNode(factId) {
+      const f = state.facts.find(x => x.id === factId);
+      if (!f) return;
+      f.privateLocked = !f.privateLocked;
+      gSimSig = '';
+      persist(); renderAll();
+      const nd = gSimNodes.find(n => n.id === factId);
+      if (nd) showGraphNodePopover(nd);
+    }
+
+    function clearProofMode() {
+      proofSourceNodeId = null;
+      const pill = document.getElementById('proofStatusPill');
+      if (pill) pill.style.display = 'none';
+    }
+
+    function startProofPathFromNode(nodeId) {
+      proofSourceNodeId = nodeId;
+      clearSelectedGraphNode();
+      const src = gSimNodes.find(n => n.id === nodeId);
+      const pill = document.getElementById('proofStatusPill');
+      if (pill && src) {
+        pill.innerHTML = `<span>⚡ <strong>İspat Yolu:</strong> "${escapeHtml(src.fullLabel || src.label)}" seçildi — bağ kurmak için <strong>ikinci daireye tıkla</strong>.</span> <button type="button" onclick="clearProofMode()" style="border:none;background:none;color:var(--gold);cursor:pointer;margin-left:6px;font-weight:700;">İptal</button>`;
+        pill.style.display = 'block';
+      }
+    }
+
+    function computeSpiderwebProofPath(fromId, toId) {
+      if (fromId === toId) return null;
+      const adj = new Map();
+      const addAdj = (u, v, label) => {
+        if (!adj.has(u)) adj.set(u, []);
+        adj.get(u).push({ to: v, label: label || 'ilişkili' });
+      };
+      gSimEdges.forEach(e => {
+        addAdj(e.from, e.to, e.label || 'bağ');
+        addAdj(e.to, e.from, e.label || 'bağ');
+      });
+
+      const queue = [[{ id: fromId, rel: '' }]];
+      const visited = new Set([fromId]);
+      while (queue.length) {
+        const path = queue.shift();
+        const curr = path[path.length - 1].id;
+        if (curr === toId) return path;
+        if (path.length >= 5) continue;
+        for (const nb of (adj.get(curr) || [])) {
+          if (!visited.has(nb.to)) {
+            visited.add(nb.to);
+            queue.push([...path, { id: nb.to, rel: nb.label }]);
+          }
+        }
+      }
+      return null;
+    }
+
+    function finishProofPathSelection(targetNode) {
+      const fromId = proofSourceNodeId;
+      proofSourceNodeId = null;
+      const pill = document.getElementById('proofStatusPill');
+      const path = computeSpiderwebProofPath(fromId, targetNode.id);
+      if (!path || path.length < 2) {
+        if (pill) {
+          pill.innerHTML = `Bu iki düğüm arasında doğrudan bir ispat yolu bulunamadı. <button type="button" onclick="clearProofMode()" style="border:none;background:none;color:var(--gold);cursor:pointer;margin-left:6px;">Kapat</button>`;
+          pill.style.display = 'block';
+        }
+        return;
+      }
+      const nodeMap = new Map(gSimNodes.map(n => [n.id, n]));
+      const ids = path.map(p => p.id);
+      triggerSpiderwebReasoningPulse(ids);
+
+      // Compute real ACT-R attenuated path activation score (decay 0.65 per hop)
+      const hops = path.length - 1;
+      let avgLtp = 1.0;
+      const factHops = path.map(p => nodeMap.get(p.id)?.fact).filter(Boolean);
+      if (factHops.length) {
+        avgLtp = factHops.reduce((acc, f) => acc + (f.strength || 1.0), 0) / factHops.length;
+      }
+      const activationPct = Math.min(99, Math.round(Math.pow(0.76, hops - 1) * (0.65 + 0.14 * avgLtp) * 100));
+      const chainText = path.map((step, i) => {
+        const lbl = nodeMap.get(step.id)?.fullLabel || step.id;
+        return i === 0 ? `<strong>${escapeHtml(lbl)}</strong>` : `<span style="color:var(--gold);">—[${escapeHtml(step.rel)}]→</span> <strong>${escapeHtml(lbl)}</strong>`;
+      }).join(' ');
+      const plainChain = path.map(s => nodeMap.get(s.id)?.fullLabel || s.id).join(' → ');
+
+      if (pill) {
+        pill.innerHTML = `
+          <div style="margin-bottom:5px; line-height:1.45;">⚡ <strong>${hops}-Hop İspat Zinciri</strong> (ACT-R Aktivasyon: <strong>%${activationPct}</strong>)<br>${chainText}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="gnp-btn" onclick="explainProofInChat('${escapeHtml(plainChain).replace(/'/g, '')}')">Bu Bağı Sohbette Açıkla</button>
+            <button type="button" class="gnp-btn ghost" onclick="clearProofMode()">Kapat</button>
+          </div>`;
+        pill.style.display = 'block';
+      }
+    }
+
+    function explainProofInChat(chainStr) {
+      clearProofMode();
+      setViewMode('chat');
+      const box = document.getElementById('inputBox');
+      if (box) {
+        box.value = `Bellek ağımdaki şu bağlantıyı yorumla ve benim için ne anlama geldiğini özetle: ${chainStr}`;
+        box.focus();
+      }
+    }
+
+    function exportSynapheBrain() {
+      const payload = {
+        format: 'synaphe-brain-v1',
+        exportedAt: new Date().toISOString(),
+        owner: authUser?.name || profile.name || 'Synaphe Kullanıcısı',
+        facts: state.facts || [],
+        projects: state.projects || [],
+        tasks: state.tasks || []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `synaphe_beyin_${new Date().toISOString().slice(0, 10)}.synaphe`;
+      a.click();
+    }
+
+    async function importSynapheBrain(files) {
+      const file = files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const importedFacts = Array.isArray(data.facts) ? data.facts : [];
+        if (!importedFacts.length) {
+          alert('Bu .synaphe dosyasında geçerli bellek kaydı bulunamadı.');
+          return;
+        }
+        let added = 0;
+        importedFacts.forEach(f => {
+          if (!f || !f.relation || !f.value) return;
+          const exists = state.facts.some(x => x.relation === f.relation && trLower(x.value) === trLower(f.value));
+          if (!exists) {
+            state.facts.push({
+              id: f.id || ('f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              relation: String(f.relation),
+              value: String(f.value),
+              detail: String(f.detail || ''),
+              status: f.status === 'archived' ? 'archived' : 'active',
+              privateLocked: Boolean(f.privateLocked),
+              accessCount: Number(f.accessCount || 1),
+              strength: Number(f.strength || 1.0),
+              updatedAt: Number(f.updatedAt || Date.now()),
+              ts: f.ts || new Date().toLocaleDateString('tr-TR')
+            });
+            added++;
+          }
+        });
+        if (Array.isArray(data.projects)) {
+          ensureProjectsAndTasks();
+          data.projects.forEach(p => {
+            if (p && p.id && !state.projects.some(x => x.id === p.id)) state.projects.push(p);
+          });
+        }
+        if (Array.isArray(data.tasks)) {
+          ensureProjectsAndTasks();
+          data.tasks.forEach(t => {
+            if (t && t.id && !state.tasks.some(x => x.id === t.id)) state.tasks.push(t);
+          });
+        }
+        gSimSig = '';
+        persist(); renderAll();
+        alert(`Taşınabilir beyin dosyası başarıyla birleştirildi (+${added} yeni bellek düğümü).`);
+      } catch (_) {
+        alert('Geçersiz .synaphe / JSON dosyası.');
+      }
+      const inp = document.getElementById('synapheBrainImportInput');
+      if (inp) inp.value = '';
+    }
+
+    function openMemoryHealthModal() {
+      renderMemoryHealthReport();
+      document.getElementById('consolidationStatus').textContent = '';
+      document.getElementById('memoryHealthModal')?.classList.add('open');
+    }
+    function closeMemoryHealthModal() {
+      document.getElementById('memoryHealthModal')?.classList.remove('open');
+    }
+
+    function renderMemoryHealthReport() {
+      const box = document.getElementById('memoryHealthBody');
+      if (!box) return;
+      const active = state.facts.filter(f => f.status === 'active');
+      const archived = state.facts.filter(f => f.status === 'archived');
+      const locked = state.facts.filter(f => f.privateLocked).length;
+
+      const layers = { epizodik: 0, semantik: 0, prosedurel: 0 };
+      let retSum = 0;
+      const weakening = [];
+      const strong = [];
+
+      active.forEach(f => {
+        layers[classifyMemoryLayer(f)]++;
+        const str = f.strength || computeHebbianStrength(f.accessCount || 1);
+        const ret = computeWixtedRetention(f.updatedAt || Date.now(), str);
+        retSum += ret;
+        if (ret < 0.72) weakening.push({ fact: f, retPct: Math.round(ret * 100) });
+        strong.push({ fact: f, str, retPct: Math.round(ret * 100) });
+      });
+
+      const avgRet = active.length ? Math.round((retSum / active.length) * 100) : 100;
+      const layerDiversity = Object.values(layers).filter(v => v > 0).length;
+      const healthScore = active.length
+        ? Math.min(100, Math.round(avgRet * 0.65 + (layerDiversity / 3) * 25 + Math.min(10, active.length)))
+        : 100;
+      const somatic = computeSomaticSummary(active);
+      strong.sort((a, b) => b.str - a.str);
+      weakening.sort((a, b) => a.retPct - b.retPct);
+
+      box.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+          <div style="padding:10px; border-radius:10px; background:rgba(251,191,36,0.08); border:1px solid var(--gold-border); text-align:center;">
+            <div style="font-size:10.5px; color:var(--text-soft);">Sağlık Skoru</div>
+            <div style="font-size:20px; font-weight:700; color:var(--gold);">${healthScore}/100</div>
+          </div>
+          <div style="padding:10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); text-align:center;">
+            <div style="font-size:10.5px; color:var(--text-soft);">Ort. Kalıcılık</div>
+            <div style="font-size:20px; font-weight:700; color:#fff;">%${avgRet}</div>
+          </div>
+          <div style="padding:10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); text-align:center;">
+            <div style="font-size:10.5px; color:var(--text-soft);">Kilitli / Arşiv</div>
+            <div style="font-size:16px; font-weight:700; color:#5eead4; margin-top:3px;">🔒 ${locked} • ${archived.length}</div>
+          </div>
+        </div>
+        <div style="padding:9px 11px; border-radius:10px; background:rgba(255,255,255,0.025); border:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+          <span><strong>Tulving Katmanları:</strong> Epizodik ${layers.epizodik} • Semantik ${layers.semantik} • Prosedürel ${layers.prosedurel}</span>
+          <span style="color:var(--gold);">Somatik: ${escapeHtml(somatic.label)}</span>
+        </div>
+        ${strong.length ? `<div><div style="font-size:11px; font-weight:600; color:#fff; margin-bottom:5px;">En Güçlü Sinaptik Bağlar (Hebbian LTP)</div><div style="display:flex; flex-direction:column; gap:5px;">${strong.slice(0, 3).map(x => `<div style="display:flex; justify-content:space-between; padding:6px 9px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span><strong>${escapeHtml(x.fact.value)}</strong> <span style="opacity:0.65;">(${escapeHtml(x.fact.relation)})</span></span><span style="color:var(--gold); font-family:var(--mono); font-size:11px;">LTP ${x.str.toFixed(2)} • %${x.retPct}</span></div>`).join('')}</div></div>` : ''}
+        ${weakening.length ? `<div><div style="font-size:11px; font-weight:600; color:#fca5a5; margin-bottom:5px;">Zayıflayan Kayıtlar (Pekiştirebilirsin)</div><div style="display:flex; flex-direction:column; gap:5px;">${weakening.slice(0, 3).map(x => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 9px; border-radius:8px; background:rgba(248,113,113,0.07); border:1px solid rgba(248,113,113,0.22);"><span>${escapeHtml(x.fact.value)} (%${x.retPct})</span><button type="button" class="gnp-btn" onclick="boostGraphNode('${x.fact.id}'); renderMemoryHealthReport();">Pekiştir (+LTP)</button></div>`).join('')}</div></div>` : '<div style="font-size:12px; color:#34d399;">✓ Tüm aktif bellek düğümlerin yüksek kalıcılık düzeyinde.</div>'}
+      `;
+    }
+
+    // Real Sleep Consolidation Engine (Hippocampus -> Neocortex: Dedup + Wixted Pruning + AI Meta-Synthesis)
+    async function runMemoryConsolidation() {
+      const btn = document.getElementById('btnRunConsolidation');
+      const stEl = document.getElementById('consolidationStatus');
+      if (btn) btn.disabled = true;
+      if (stEl) stEl.textContent = 'Bellek konsolidasyonu çalışıyor: tekrarlar birleştiriliyor ve örüntüler sentezleniyor...';
+
+      let mergedCount = 0;
+      let prunedCount = 0;
+      let synthesizedCount = 0;
+
+      // 1. Deterministic Deduplication & Synaptic LTP Merge
+      const dedupMap = new Map();
+      const kept = [];
+      for (const f of state.facts) {
+        if (f.status !== 'active') { kept.push(f); continue; }
+        const key = `${f.relation}::${trLower(f.value)}`;
+        if (dedupMap.has(key)) {
+          const primary = dedupMap.get(key);
+          primary.accessCount = (primary.accessCount || 1) + (f.accessCount || 1);
+          primary.strength = computeHebbianStrength(primary.accessCount);
+          primary.updatedAt = Math.max(primary.updatedAt || 0, f.updatedAt || 0);
+          mergedCount++;
+        } else {
+          dedupMap.set(key, f);
+          kept.push(f);
+        }
+      }
+      state.facts = kept;
+
+      // 2. Wixted-Ebbinghaus Low-Retention Noise Archiving (< 22% retention, non-core, non-locked)
+      const protectedRels = new Set(['isim', 'konum', 'hedef', 'proje', 'stil', 'sentez']);
+      state.facts.forEach(f => {
+        if (f.status !== 'active' || f.privateLocked || protectedRels.has(f.relation)) return;
+        const ret = computeWixtedRetention(f.updatedAt || Date.now(), f.strength || 1.0);
+        if (ret < 0.22) {
+          f.status = 'archived';
+          prunedCount++;
+        }
+      });
+
+      // 3. Real AI Meta-Memory Synthesis (extract 1-2 higher-order abstract procedural patterns)
+      const unlockedActive = state.facts.filter(f => f.status === 'active' && !f.privateLocked && f.relation !== 'sentez');
+      if (unlockedActive.length >= 4 && profile.mode !== 'local') {
+        try {
+          const summaryLines = unlockedActive.slice(0, 24).map(f => `- ${f.relation}: ${f.value}`).join('\n');
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: `Aşağıdaki aktif kullanıcı bellek kayıtlarından tekrar eden örüntüleri birleştirip en fazla 2 adet kısa, somut, üst-düzey kişilik/çalışma çıkarımı sentezle. YALNIZCA geçerli JSON dizisi döndür: [{"value":"Kısa çıkarım (maks 55 karakter)","detail":"Hangi kayıtlardan sentezlendi"}]\n\nKAYITLAR:\n${summaryLines}`,
+              thinkingMode: 'balanced',
+              history: []
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.reply) {
+            const m = data.reply.match(/\[[\s\S]*\]/);
+            if (m) {
+              const arr = JSON.parse(m[0]);
+              if (Array.isArray(arr)) {
+                arr.slice(0, 2).forEach(item => {
+                  const val = String(item?.value || '').trim().slice(0, 70);
+                  if (!val) return;
+                  const r = upsertFact('sentez', val, String(item?.detail || 'Uyku konsolidasyonu sentezi').slice(0, 120));
+                  if (r && r.isNew) synthesizedCount++;
+                });
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      gSimSig = '';
+      persist(); renderAll(); renderMemoryHealthReport();
+      if (btn) btn.disabled = false;
+      if (stEl) {
+        stEl.textContent = `✓ Konsolidasyon tamamlandı: ${mergedCount} tekrar birleştirildi, ${prunedCount} zayıf kayıt arşivlendi, ${synthesizedCount} yeni üst-düzey çıkarım sentezlendi.`;
+      }
+    }
+
     function showGraphNodePopover(nd) {
       const pop = document.getElementById('graphNodePopover');
       const acts = document.getElementById('gnpActions');
@@ -3258,20 +3638,24 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       gNodeFormMode = null;
       if (form) form.style.display = 'none';
       const st = GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik;
+      const layerBadge = nd.kind === 'fact' ? ` • ${memoryLayerLabel(classifyMemoryLayer(nd.fact))}` : '';
       document.getElementById('gnpRel').textContent = nd.kind === 'center'
         ? 'KÖK DÜĞÜM'
-        : `${st.label.toUpperCase()} • ${nd.fact.relation}${nd.fact.status === 'archived' ? ' (ARŞİV)' : ''}`;
+        : `${st.label.toUpperCase()}${layerBadge} • ${nd.fact.relation}${nd.fact.status === 'archived' ? ' (ARŞİV)' : ''}${nd.fact.privateLocked ? ' 🔒' : ''}`;
       document.getElementById('gnpVal').textContent = nd.fullLabel || nd.label;
       if (nd.kind === 'fact' && nd.fact) {
         const str = nd.fact.strength || computeHebbianStrength(nd.fact.accessCount || 1);
         const retPct = Math.round(computeWixtedRetention(nd.fact.updatedAt || Date.now(), str) * 100);
-        document.getElementById('gnpMeta').textContent = `Kalıcılık: %${retPct} • LTP: ${str.toFixed(2)}${nd.fact.detail ? ' • ' + nd.fact.detail : ''}`;
+        document.getElementById('gnpMeta').textContent = `Kalıcılık: %${retPct} • LTP: ${str.toFixed(2)}${nd.fact.privateLocked ? ' • 🔒 LLM’e gönderilmez (yalnızca yerel)' : ''}${nd.fact.detail ? ' • ' + nd.fact.detail : ''}`;
         if (acts) {
           const isArch = nd.fact.status === 'archived';
+          const isLock = Boolean(nd.fact.privateLocked);
           acts.innerHTML = `
             <button type="button" class="gnp-btn" onclick="askAboutGraphNode('${nd.fact.id}')">Sohbette Sor</button>
+            <button type="button" class="gnp-btn ghost" onclick="startProofPathFromNode('${nd.fact.id}')">Bağlantı İspatı</button>
             <button type="button" class="gnp-btn ghost" onclick="openGraphNodeEditForm('${nd.fact.id}')">Düzenle</button>
             <button type="button" class="gnp-btn ghost" onclick="boostGraphNode('${nd.fact.id}')">Güçlendir</button>
+            <button type="button" class="gnp-btn ghost" onclick="togglePrivacyLockGraphNode('${nd.fact.id}')">${isLock ? '🔓 LLM’e Aç' : '🔒 Gizle'}</button>
             <button type="button" class="gnp-btn ghost" onclick="toggleArchiveGraphNode('${nd.fact.id}')">${isArch ? 'Aktifleştir' : 'Arşivle'}</button>
             <button type="button" class="gnp-btn danger" onclick="deleteGraphNode('${nd.fact.id}')">Sil</button>
           `;
@@ -3283,6 +3667,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (acts) {
           acts.innerHTML = `
             <button type="button" class="gnp-btn" onclick="openGraphNodeAddForm()">+ Yeni Bellek Ekle</button>
+            <button type="button" class="gnp-btn ghost" onclick="openMemoryHealthModal()">✦ Sağlık &amp; Konsolidasyon</button>
             <button type="button" class="gnp-btn ghost" onclick="resetGraphCamera()">Merkezle</button>
           `;
         }
@@ -3580,8 +3965,12 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
             const pt = screenToGraphWorld(c, e.clientX, e.clientY);
             const hit = hitTestGraphNode(pt.x, pt.y);
             if (hit) {
-              gSelectedNodeId = hit.id;
-              showGraphNodePopover(hit);
+              if (proofSourceNodeId) {
+                finishProofPathSelection(hit);
+              } else {
+                gSelectedNodeId = hit.id;
+                showGraphNodePopover(hit);
+              }
             } else {
               clearSelectedGraphNode();
             }
@@ -3778,15 +4167,18 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         ctx.restore();
       });
 
-      // 2. Draw glowing filled entity circles with crisp borders & labels below
+      // 2. Draw glowing filled entity circles with crisp borders, Tulving layer filter & privacy lock badge
       gSimNodes.forEach(n => {
         const st = GRAPH_ENTITY_STYLES[n.etype] || GRAPH_ENTITY_STYLES.ozellik;
         const inEgo = !gSelectedNodeId || egoSet.has(n.id);
+        const inLayer = activeGraphLayer === 'all' || n.kind === 'center' || classifyMemoryLayer(n.fact) === activeGraphLayer;
         const isSel = n.id === gSelectedNodeId;
         const isHov = n.id === gHoverNodeId;
         const isReasoningNode = pulseActive && gReasoningNodeIds.has(n.id);
         ctx.save();
-        ctx.globalAlpha = inEgo ? (pulseActive && !isReasoningNode ? 0.34 : 1.0) : 0.2;
+        let nodeAlpha = inEgo ? (pulseActive && !isReasoningNode ? 0.34 : 1.0) : 0.2;
+        if (!inLayer && !isReasoningNode) nodeAlpha *= 0.18;
+        ctx.globalAlpha = nodeAlpha;
 
         // Animated pulsing reasoning ring
         if (isReasoningNode) {
@@ -3829,9 +4221,9 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         ctx.textBaseline = 'top';
         ctx.lineWidth = 3.2;
         ctx.strokeStyle = '#08090e';
-        ctx.strokeText(n.label, n.x, n.y + n.r + 5);
+        ctx.strokeText((n.fact?.privateLocked ? '🔒 ' : '') + n.label, n.x, n.y + n.r + 5);
         ctx.fillStyle = n.archived ? '#94a3b8' : '#ffffff';
-        ctx.fillText(n.label, n.x, n.y + n.r + 5);
+        ctx.fillText((n.fact?.privateLocked ? '🔒 ' : '') + n.label, n.x, n.y + n.r + 5);
         ctx.restore();
       });
 
@@ -4969,7 +5361,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     });
     window.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openOmniSearch(); }
-      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeCameraCapture(); closeProjectModal(); closeTasksModal(); closeOmniSearch(); closeMobilePanels(); }
+      if (e.key === 'Escape') { closeAuthModal(); closeArtifactPreview(); closeImageLightbox(); closeLibraryModal(); closeCameraCapture(); closeProjectModal(); closeTasksModal(); closeOmniSearch(); closeMemoryHealthModal(); clearProofMode(); closeMobilePanels(); }
     });
     // Clipboard screenshot paste (Cmd+V / Ctrl+V) + Drag & Drop files
     document.addEventListener('paste', (e) => {
