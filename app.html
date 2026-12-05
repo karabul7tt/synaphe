@@ -861,9 +861,13 @@
       border: 1px solid var(--gold-border); color: var(--gold); font-family: var(--mono);
     }
     @media (max-width: 1024px) {
-      .studio, .studio.mode-split, .studio.mode-memory, .studio.sidebar-collapsed { grid-template-columns: 1fr; }
+      .studio, .studio.mode-memory, .studio.sidebar-collapsed { grid-template-columns: 1fr; }
+      .studio.mode-split, .studio.sidebar-collapsed.mode-split {
+        grid-template-columns: minmax(220px, var(--split-chat-fr, 50fr)) 6px minmax(220px, var(--split-graph-fr, 50fr));
+      }
       .sidebar { display: none !important; }
-      .studio.mode-split .graph-panel { display: none; }
+      .studio.mode-split .graph-panel { display: flex !important; }
+      .studio.mode-split .split-resizer { display: flex !important; }
       .studio.mode-memory .graph-panel { display: flex !important; }
       .sidebar.mobile-open {
         display: flex !important; position: fixed; top: 0; left: 0; bottom: 0;
@@ -874,12 +878,14 @@
       }
       .mobile-only-btn { display: inline-flex; }
       .desktop-only-btn { display: none; }
-      .vs-split-btn { display: none; }
-      .split-resizer { display: none !important; }
       .studio.mode-memory .gp-filter-bar { flex-direction: column; align-items: stretch; }
       .studio.mode-memory .gp-search, .studio.mode-memory .gp-tabs { max-width: none; width: 100%; }
     }
     @media (max-width: 600px) {
+      .studio.mode-split { grid-template-columns: 1fr; }
+      .studio.mode-split .graph-panel { display: none !important; }
+      .vs-split-btn { display: none; }
+      .split-resizer { display: none !important; }
       .topbar { padding: 0 12px; height: 54px; }
       .messages { padding: 16px 14px 20px; }
       .composer-wrap { padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); }
@@ -1249,10 +1255,7 @@
           <div class="view-switcher" role="tablist" aria-label="Görünüm Modu">
             <button type="button" class="vs-btn active" id="vsChat" onclick="setViewMode('chat')">Sohbet</button>
             <button type="button" class="vs-btn vs-split-btn" id="vsSplit" onclick="setViewMode('split')">Beraber</button>
-            <button type="button" class="vs-btn" id="vsMemory" onclick="setViewMode('memory')">
-              <span>Bilişsel Bellek</span>
-              <span class="mem-count-dot" id="memCountBadge">0</span>
-            </button>
+            <button type="button" class="vs-btn" id="vsMemory" onclick="setViewMode('memory')">Bilişsel Bellek</button>
           </div>
           <div class="tb-menu-wrap">
             <button type="button" class="tb-btn" id="toolsMenuBtn" onclick="toggleToolsMenu(event)" title="Seçenekler" aria-label="Seçenekler">⋯</button>
@@ -3060,7 +3063,8 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       const list = document.getElementById('factsList');
       const activeCount = state.facts.filter(f => f.status === 'active').length;
       const archCount = state.facts.filter(f => f.status === 'archived').length;
-      document.getElementById('memCountBadge').textContent = activeCount;
+      const memBadgeEl = document.getElementById('memCountBadge');
+      if (memBadgeEl) memBadgeEl.textContent = activeCount;
       document.getElementById('statNodes').textContent = `Düğüm: ${state.facts.length + 1}`;
       document.getElementById('statEdges').textContent = `Aktif: ${activeCount} • Arşiv: ${archCount}`;
       updateMemoryDrawerLabel();
@@ -3214,7 +3218,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (!draggingSplit) return;
         const studioRect = studio.getBoundingClientRect();
         const sb = document.getElementById('sidebar');
-        const sbW = studio.classList.contains('sidebar-collapsed') ? 0 : (sb ? sb.getBoundingClientRect().width : 260);
+        const sbW = (window.innerWidth <= 1024 || studio.classList.contains('sidebar-collapsed')) ? 0 : (sb ? sb.getBoundingClientRect().width : 260);
         const availW = Math.max(200, studioRect.width - sbW - 6);
         const relX = e.clientX - (studioRect.left + sbW);
         const pct = (relX / availW) * 100;
