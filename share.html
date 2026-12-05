@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Paylaşılan İçerik — Synaphe AI</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
@@ -20,7 +20,7 @@
       display: flex; flex-direction: column;
     }
     header {
-      height: 58px; padding: 0 20px; border-bottom: 1px solid var(--border);
+      min-height: 58px; padding: env(safe-area-inset-top) 20px 0; border-bottom: 1px solid var(--border);
       background: rgba(10, 12, 19, 0.9); backdrop-filter: blur(12px);
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       position: sticky; top: 0; z-index: 20;
@@ -52,8 +52,18 @@
     .bubble table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
     .bubble th, .bubble td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
     .bubble th { background: var(--gold-dim); color: var(--gold); }
-    .canvas-frame { flex: 1; width: 100%; min-height: calc(100vh - 58px); border: none; background: #fff; }
+    .canvas-frame { flex: 1; width: 100%; min-height: calc(100vh - 58px); min-height: calc(100dvh - 58px); border: none; background: #fff; }
     .status { max-width: 520px; margin: 80px auto; text-align: center; color: var(--soft); font-size: 14px; line-height: 1.6; padding: 0 20px; }
+    @media (max-width: 600px) {
+      header { padding: 0 12px; height: 54px; gap: 8px; }
+      .brand span { display: none; }
+      .title { font-size: 12.5px; text-align: left; }
+      .cta { padding: 6px 11px; font-size: 12px; }
+      .chat-wrap { margin: 16px auto; padding: 0 12px 36px; gap: 12px; }
+      .msg.user .bubble { max-width: 90%; font-size: 14px; padding: 10px 13px; overflow-wrap: anywhere; }
+      .msg.ai .bubble { font-size: 14px; padding: 13px 14px; overflow-x: auto; overflow-wrap: anywhere; }
+      .canvas-frame { min-height: calc(100dvh - 54px); }
+    }
   </style>
 </head>
 <body>

@@ -1,7 +1,7 @@
 // Synaphe PWA Service Worker
-// Enables real native "Install App" on Android, Windows, macOS Chrome/Edge & iOS standalone launch.
+// Enables native "Install App" on Android, Windows, macOS Chrome/Edge & iOS standalone launch.
 
-const CACHE_NAME = 'synaphe-app-v2';
+const CACHE_NAME = 'synaphe-app-v3';
 const SHELL_ASSETS = [
   '/app',
   '/static/manifest.json',
@@ -33,31 +33,49 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never cache API calls
-  if (url.pathname.startsWith('/api/')) return;
+  // Only handle same-origin requests
+  if (url.origin !== self.location.origin) return;
 
-  // Network-first with 6s timeout for HTML pages (resilient on slow school/cafe Wi-Fi)
+  // Never intercept API calls or installer downloads
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/download/')) return;
+
+  // Network-first with 6s timeout for HTML navigations (resilient on slow Wi-Fi / mobile)
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
       new Promise((resolve) => {
         let settled = false;
-        const fallback = () => caches.match(req).then((r) => r || caches.match('/app'));
-        const timer = setTimeout(() => {
+        const done = (res) => {
           if (!settled) {
             settled = true;
-            fallback().then((cached) => { if (cached) resolve(cached); });
+            resolve(res);
           }
+        };
+        const fallback = () =>
+          caches.match(req).then((r) => r || caches.match('/app')).then((cached) =>
+            cached || new Response('Çevrimdışı — bağlantı kurulduğunda sayfayı yenileyin.', {
+              status: 503,
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+            })
+          );
+
+        const timer = setTimeout(() => {
+          caches.match(req).then((r) => r || caches.match('/app')).then((cached) => {
+            if (cached) done(cached);
+          });
         }, 6000);
+
         fetch(req)
           .then((res) => {
             clearTimeout(timer);
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-            if (!settled) { settled = true; resolve(res); }
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            }
+            done(res);
           })
           .catch(() => {
             clearTimeout(timer);
-            if (!settled) { settled = true; fallback().then(resolve); }
+            fallback().then(done);
           });
       })
     );
