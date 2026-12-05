@@ -473,9 +473,11 @@ Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüs
 - Normal sohbet, bilgi veya kod sorularında <synaphe_image> etiketini HİÇ EKLEME.
 
 GİZLİ HAFIZA & STİL ADAPTASYONU (YALNIZCA YENİ KİŞİSEL BİLGİ VEYA TERCİH VARSA):
-Kullanıcı kendisi hakkında YENİ ve kalıcı bir kişisel gerçek veya çalışma/yanıt stili tercihi paylaştıysa (adı, konumu, taşınma planı, mesleği/bölümü, hedefleri, tercihleri, projeleri, ilişkileri, sınav notu, önemli planı, iletişim stili), yanıtının EN SONUNA şu gizli etiketi ekle:
-<synaphe_memory>[{"relation":"konum","value":"İzmir","detail":"Kısa bağlam"}]</synaphe_memory>
+Kullanıcı kendisi veya çevresindeki kişiler/projeler hakkında YENİ ve kalıcı bir gerçek, zaman aralığı veya çalışma/yanıt stili paylaştıysa yanıtının EN SONUNA şu gizli etiketi ekle:
+<synaphe_memory>[{"subject":"Sen","relation":"konum","value":"İzmir","validFrom":"2025","validUntil":"","detail":"Kısa bağlam"}]</synaphe_memory>
 İzin verilen relation türleri: "isim", "konum", "gelecek_konum", "iş", "okul", "bölüm", "hedef", "tercih", "stil", "proje", "plan", "arkadaşı", "sevgilisi", "sınav_notu", "not".
+- **Eş-gönderim (Coreference):** Kullanıcı "o / orası / kendisi" gibi zamirler kullandıysa son mesajlardaki gerçek kişi/yer/proje adını çözüp "subject" veya "value" alanına gerçek adıyla yaz (ör. "Kardeşim Emre İTÜ'de okuyor" -> {"subject":"Emre","relation":"okul","value":"İTÜ"}).
+- **Çift-Zamansal (Bi-Temporal):** Kullanıcı geçmiş bir tarih/yıl aralığı belirttiyse (ör. "2022-2024 arası Bursa'da yaşadım"), "validFrom":"2022","validUntil":"2024" ekle ve mevcut aktif konumu ezme.
 - Gelecek zamanlı taşınma için "gelecek_konum" kullan, mevcut "konum"u ezme.
 - Yeni bir kişisel bilgi YOKSA <synaphe_memory> etiketini HİÇ EKLEME.
 

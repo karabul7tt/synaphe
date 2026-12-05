@@ -1359,16 +1359,7 @@
       </div>
       <div class="gp-canvas-wrap">
         <canvas id="graphCanvas" style="cursor:grab; touch-action:none;"></canvas>
-        <div id="graphLayerBar" style="position:absolute; top:10px; left:10px; z-index:6; display:inline-flex; align-items:center; gap:2px; background:rgba(8,9,14,0.82); backdrop-filter:blur(10px); border:1px solid var(--border); border-radius:10px; padding:3px;">
-          <button type="button" class="glayer-btn active" data-layer="all" onclick="setGraphMemoryLayer('all', this)" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:7px; cursor:pointer;">Tümü</button>
-          <button type="button" class="glayer-btn" data-layer="epizodik" onclick="setGraphMemoryLayer('epizodik', this)" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:500; padding:3px 7px; border-radius:7px; cursor:pointer;">Epizodik</button>
-          <button type="button" class="glayer-btn" data-layer="semantik" onclick="setGraphMemoryLayer('semantik', this)" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:500; padding:3px 7px; border-radius:7px; cursor:pointer;">Semantik</button>
-          <button type="button" class="glayer-btn" data-layer="prosedurel" onclick="setGraphMemoryLayer('prosedurel', this)" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:500; padding:3px 7px; border-radius:7px; cursor:pointer;">Prosedürel</button>
-        </div>
-        <div id="proofStatusPill" style="display:none; position:absolute; top:44px; left:10px; z-index:7; max-width:340px; padding:7px 11px; border-radius:10px; background:rgba(10,12,19,0.95); border:1px solid var(--gold-border); color:#fef3c7; font-size:11.5px; box-shadow:0 10px 28px rgba(0,0,0,0.7);"></div>
         <div style="position:absolute; top:10px; right:10px; z-index:6; display:inline-flex; align-items:center; gap:4px; background:rgba(8,9,14,0.82); backdrop-filter:blur(10px); border:1px solid var(--border); border-radius:10px; padding:3px 4px;">
-          <button type="button" onclick="openMemoryHealthModal()" title="Bellek Sağlığı &amp; Konsolidasyon" style="border:none; background:transparent; color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer;">✦ Sağlık</button>
-          <span style="width:1px; height:14px; background:var(--border); margin:0 1px;"></span>
           <button type="button" onclick="zoomGraphBy(0.84)" title="Uzaklaştır" style="border:none; background:transparent; color:var(--text-soft); font-size:13px; font-weight:600; width:24px; height:22px; border-radius:6px; cursor:pointer;">−</button>
           <button type="button" onclick="zoomGraphBy(1.18)" title="Yakınlaştır" style="border:none; background:transparent; color:var(--text-soft); font-size:13px; font-weight:600; width:24px; height:22px; border-radius:6px; cursor:pointer;">+</button>
           <button type="button" onclick="resetGraphCamera()" title="Merkezle" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer;">Merkezle</button>
@@ -1376,7 +1367,7 @@
           <button type="button" id="btnGraph2D" onclick="setGraphDim('2d')" style="border:none; background:var(--gold-dim); color:var(--gold); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">2D</button>
           <button type="button" id="btnGraph3D" onclick="setGraphDim('3d')" style="border:none; background:transparent; color:var(--text-soft); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:7px; cursor:pointer;">3D</button>
         </div>
-        <div id="graphNodePopover" style="display:none; position:absolute; top:44px; left:10px; z-index:8; width:286px; max-width:calc(100% - 20px); background:rgba(10,12,19,0.96); backdrop-filter:blur(14px); border:1px solid var(--gold-border); border-radius:13px; padding:11px 13px; box-shadow:0 14px 34px rgba(0,0,0,0.72);">
+        <div id="graphNodePopover" style="display:none; position:absolute; top:10px; left:10px; z-index:8; width:276px; max-width:calc(100% - 20px); background:rgba(10,12,19,0.96); backdrop-filter:blur(14px); border:1px solid var(--gold-border); border-radius:13px; padding:11px 13px; box-shadow:0 14px 34px rgba(0,0,0,0.72);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
             <span id="gnpRel" style="font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--gold);"></span>
             <button type="button" onclick="clearSelectedGraphNode()" style="border:none; background:none; color:var(--text-soft); cursor:pointer; font-size:15px; line-height:1;">×</button>
@@ -2604,44 +2595,59 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       }
     }
 
-    function upsertFact(relation, value, detail = '') {
+    function upsertFact(relation, value, detail = '', opts = {}) {
       const cleanVal = value.trim();
       if (!cleanVal) return null;
+      const subject = String(opts.subject || 'Sen').trim() || 'Sen';
+      const validFrom = String(opts.validFrom || '').trim();
+      const validUntil = String(opts.validUntil || '').trim();
+      const isPastInterval = Boolean(validUntil && Number(validUntil.slice(0, 4)) < new Date().getFullYear());
       const singular = ['isim', 'konum', 'gelecek_konum', 'sevgilisi', 'iş', 'okul', 'bölüm'];
       let conflictResolved = false;
       let archivedOldFact = null;
 
-      if (singular.includes(relation)) {
+      if (singular.includes(relation) && !isPastInterval) {
         state.facts.forEach(f => {
-          if (f.relation === relation && f.status === 'active' && trLower(f.value) !== trLower(cleanVal)) {
+          const sameSubj = trLower(f.subject || 'Sen') === trLower(subject);
+          if (sameSubj && f.relation === relation && f.status === 'active' && trLower(f.value) !== trLower(cleanVal)) {
             f.status = 'archived';
             conflictResolved = true;
             archivedOldFact = f;
           }
         });
       }
-      const existing = state.facts.find(f => f.relation === relation && trLower(f.value) === trLower(cleanVal) && f.status === 'active');
+      const existing = state.facts.find(f =>
+        trLower(f.subject || 'Sen') === trLower(subject) &&
+        f.relation === relation &&
+        trLower(f.value) === trLower(cleanVal) &&
+        f.status === (isPastInterval ? 'archived' : 'active')
+      );
       if (existing) {
         existing.accessCount = (existing.accessCount || 1) + 1;
         existing.strength = computeHebbianStrength(existing.accessCount);
         existing.updatedAt = Date.now();
         existing.ts = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
         if (detail) existing.detail = detail;
+        if (validFrom) existing.validFrom = validFrom;
+        if (validUntil) existing.validUntil = validUntil;
         return { fact: existing, conflictResolved: false, isNew: false };
       }
       const fact = {
         id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        subject,
         relation,
         value: cleanVal,
+        validFrom,
+        validUntil,
         detail,
-        status: 'active',
+        status: isPastInterval ? 'archived' : 'active',
         accessCount: 1,
         strength: computeHebbianStrength(1),
         updatedAt: Date.now(),
         ts: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
       };
       state.facts.unshift(fact);
-      if (relation === 'isim' && !profile.name) profile.name = cleanVal;
+      if (subject === 'Sen' && relation === 'isim' && !profile.name) profile.name = cleanVal;
       if (conflictResolved && archivedOldFact) {
         showContradictionBanner(archivedOldFact, fact);
       }
@@ -2821,11 +2827,19 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       const lines = [];
       if (scoredActive.length) {
         lines.push(`AKTİF BİLGİLER (ACT-R 3-HOP & WIXTED-EBBINGHAUS | SOMATİK DURUM: ${somatic.label}, V=${somatic.valence}):`);
-        scoredActive.forEach(f => lines.push(`- ${f.relation}: ${f.value}${f.detail ? ' (' + f.detail + ')' : ''}`));
+        scoredActive.forEach(f => {
+          const subj = f.subject && f.subject !== 'Sen' ? `[${f.subject}] ` : '';
+          const per = (f.validFrom || f.validUntil) ? ` [${f.validFrom || ''}..${f.validUntil || 'şimdi'}]` : '';
+          lines.push(`- ${subj}${f.relation}: ${f.value}${per}${f.detail ? ' (' + f.detail + ')' : ''}`);
+        });
       }
       if (archivedAll.length) {
-        lines.push('GEÇMİŞ (ARŞİVLENMİŞ) BİLGİLER:');
-        archivedAll.slice(0, 8).forEach(f => lines.push(`- [eski] ${f.relation}: ${f.value}`));
+        lines.push('GEÇMİŞ (ARŞİVLENMİŞ / Bİ-TEMPORAL) BİLGİLER:');
+        archivedAll.slice(0, 10).forEach(f => {
+          const subj = f.subject && f.subject !== 'Sen' ? `[${f.subject}] ` : '';
+          const per = (f.validFrom || f.validUntil) ? ` [${f.validFrom || ''}..${f.validUntil || ''}]` : '';
+          lines.push(`- [eski] ${subj}${f.relation}: ${f.value}${per}`);
+        });
       }
       if (lib.context) lines.push('\n' + lib.context);
       return lines.join('\n');
@@ -3023,10 +3037,6 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
             councilHtml = `<details class="council-box"><summary>✦ Uzman Konseyi Tartışması (${m.council.length} Perspektif)</summary><div class="council-grid">${m.council.map(c => `<div class="council-card"><div class="council-role">${escapeHtml(c.role)}</div><div class="council-txt">${escapeHtml(c.verdict)}</div></div>`).join('')}</div></details>`;
           }
           let reasoningBtnHtml = '';
-          if (Array.isArray(m.reasoningIds) && m.reasoningIds.length) {
-            const idsJson = escapeHtml(JSON.stringify(m.reasoningIds));
-            reasoningBtnHtml = `<div style="margin-top:8px;"><button type="button" class="reasoning-jump-btn" onclick="inspectReasoningInGraph(${idsJson})">⚡ ${m.reasoningIds.length} bellek düğümüyle çıkarım yapıldı — Ağda Gör</button></div>`;
-          }
           const isImageMsg = Boolean(m.imageUrl);
           const showCanvasBtn = !isImageMsg && (String(m.text || '').length > 320 || String(m.text || '').includes('```'));
           const exportDdHtml = !isImageMsg
@@ -3055,15 +3065,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       document.getElementById('statEdges').textContent = `Aktif: ${activeCount} • Arşiv: ${archCount}`;
       updateMemoryDrawerLabel();
       const somEl = document.getElementById('statSomatic');
-      if (somEl) {
-        if (activeCount > 0) {
-          const som = computeSomaticSummary(state.facts);
-          somEl.textContent = `Somatik: ${som.label} (V ${som.valence})`;
-          somEl.style.display = 'inline-flex';
-        } else {
-          somEl.style.display = 'none';
-        }
-      }
+      if (somEl) somEl.style.display = 'none';
 
       const q = (document.getElementById('factSearchInput')?.value || '').trim().toLowerCase();
       const filtered = state.facts.filter(f => {
@@ -3638,36 +3640,37 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       gNodeFormMode = null;
       if (form) form.style.display = 'none';
       const st = GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik;
-      const layerBadge = nd.kind === 'fact' ? ` • ${memoryLayerLabel(classifyMemoryLayer(nd.fact))}` : '';
       document.getElementById('gnpRel').textContent = nd.kind === 'center'
-        ? 'KÖK DÜĞÜM'
-        : `${st.label.toUpperCase()}${layerBadge} • ${nd.fact.relation}${nd.fact.status === 'archived' ? ' (ARŞİV)' : ''}${nd.fact.privateLocked ? ' 🔒' : ''}`;
+        ? 'PROFİL'
+        : `${st.label.toUpperCase()} • ${nd.fact.relation}${nd.fact.status === 'archived' ? ' (ESKİ)' : ''}${nd.fact.privateLocked ? ' 🔒' : ''}`;
       document.getElementById('gnpVal').textContent = nd.fullLabel || nd.label;
       if (nd.kind === 'fact' && nd.fact) {
-        const str = nd.fact.strength || computeHebbianStrength(nd.fact.accessCount || 1);
-        const retPct = Math.round(computeWixtedRetention(nd.fact.updatedAt || Date.now(), str) * 100);
-        document.getElementById('gnpMeta').textContent = `Kalıcılık: %${retPct} • LTP: ${str.toFixed(2)}${nd.fact.privateLocked ? ' • 🔒 LLM’e gönderilmez (yalnızca yerel)' : ''}${nd.fact.detail ? ' • ' + nd.fact.detail : ''}`;
+        const period = (nd.fact.validFrom || nd.fact.validUntil)
+          ? `${nd.fact.validFrom || ''}${nd.fact.validUntil ? '–' + nd.fact.validUntil : '+'}`
+          : '';
+        const metaParts = [];
+        if (nd.fact.subject && nd.fact.subject !== 'Sen') metaParts.push(`İlgili: ${nd.fact.subject}`);
+        if (period) metaParts.push(`Dönem: ${period}`);
+        if (nd.fact.privateLocked) metaParts.push('🔒 Yalnızca sende saklı');
+        if (nd.fact.detail) metaParts.push(nd.fact.detail);
+        document.getElementById('gnpMeta').textContent = metaParts.join(' • ') || (nd.fact.status === 'archived' ? 'Geçmiş kayıt' : 'Aktif bellek kaydı');
         if (acts) {
           const isArch = nd.fact.status === 'archived';
           const isLock = Boolean(nd.fact.privateLocked);
           acts.innerHTML = `
             <button type="button" class="gnp-btn" onclick="askAboutGraphNode('${nd.fact.id}')">Sohbette Sor</button>
-            <button type="button" class="gnp-btn ghost" onclick="startProofPathFromNode('${nd.fact.id}')">Bağlantı İspatı</button>
             <button type="button" class="gnp-btn ghost" onclick="openGraphNodeEditForm('${nd.fact.id}')">Düzenle</button>
-            <button type="button" class="gnp-btn ghost" onclick="boostGraphNode('${nd.fact.id}')">Güçlendir</button>
-            <button type="button" class="gnp-btn ghost" onclick="togglePrivacyLockGraphNode('${nd.fact.id}')">${isLock ? '🔓 LLM’e Aç' : '🔒 Gizle'}</button>
+            <button type="button" class="gnp-btn ghost" onclick="togglePrivacyLockGraphNode('${nd.fact.id}')">${isLock ? '🔓 Aç' : '🔒 Gizle'}</button>
             <button type="button" class="gnp-btn ghost" onclick="toggleArchiveGraphNode('${nd.fact.id}')">${isArch ? 'Aktifleştir' : 'Arşivle'}</button>
             <button type="button" class="gnp-btn danger" onclick="deleteGraphNode('${nd.fact.id}')">Sil</button>
           `;
         }
       } else {
         const activeCnt = state.facts.filter(f => f.status === 'active').length;
-        const archCnt = state.facts.filter(f => f.status === 'archived').length;
-        document.getElementById('gnpMeta').textContent = `${activeCnt} aktif, ${archCnt} arşiv bellek varlığı bağlı.`;
+        document.getElementById('gnpMeta').textContent = `${activeCnt} aktif kayıt bağlı.`;
         if (acts) {
           acts.innerHTML = `
-            <button type="button" class="gnp-btn" onclick="openGraphNodeAddForm()">+ Yeni Bellek Ekle</button>
-            <button type="button" class="gnp-btn ghost" onclick="openMemoryHealthModal()">✦ Sağlık &amp; Konsolidasyon</button>
+            <button type="button" class="gnp-btn" onclick="openGraphNodeAddForm()">+ Yeni Kayıt Ekle</button>
             <button type="button" class="gnp-btn ghost" onclick="resetGraphCamera()">Merkezle</button>
           `;
         }
@@ -3829,11 +3832,24 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         };
         if (prevPos.has(nd.id)) Object.assign(nd, prevPos.get(nd.id));
         nodes.push(nd);
+      });
+
+      // Connect each fact from its real subject (true Multi-Subject Knowledge Graph: Sen -> X or Entity -> Y)
+      const valToNodeId = new Map();
+      nodes.forEach(n => {
+        if (n.kind === 'fact') valToNodeId.set(trLower(n.fullLabel), n.id);
+      });
+      nodes.filter(n => n.kind === 'fact').forEach(nd => {
+        const f = nd.fact;
+        const subj = String(f.subject || 'Sen').trim();
+        const sourceId = (subj && subj !== 'Sen' && valToNodeId.has(trLower(subj)))
+          ? valToNodeId.get(trLower(subj))
+          : 'root_user';
         edges.push({
-          from: 'root_user', to: nd.id,
-          kind: isArch ? 'archived' : 'primary',
+          from: sourceId, to: nd.id,
+          kind: nd.archived ? 'archived' : 'primary',
           label: String(f.relation || '').replace(/_/g, ' '),
-          color: (GRAPH_ENTITY_STYLES[etype] || GRAPH_ENTITY_STYLES.ozellik).edge
+          color: (GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik).edge
         });
       });
 
@@ -4584,7 +4600,11 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
                   let savedAny = false, resolvedAny = false;
                   finalFacts.forEach(f => {
                     if (f && f.relation && f.value) {
-                      const r = upsertFact(String(f.relation).toLowerCase(), String(f.value), f.detail || '');
+                      const r = upsertFact(String(f.relation).toLowerCase(), String(f.value), f.detail || '', {
+                        subject: f.subject || 'Sen',
+                        validFrom: f.validFrom || '',
+                        validUntil: f.validUntil || ''
+                      });
                       if (r && r.isNew) savedAny = true;
                       if (r && r.conflictResolved) resolvedAny = true;
                     }
