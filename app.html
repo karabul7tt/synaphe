@@ -2666,6 +2666,38 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       }
     }
 
+    // State-transition awareness: "Telefonu bozuldu" is superseded by "Telefonu düzeldi".
+    const STATE_PAIRS = [
+      ['bozul', 'düzel'], ['bozul', 'tamir'], ['bozul', 'onarıl'], ['kırıl', 'tamir'], ['kırıl', 'onarıl'],
+      ['hasta', 'iyileş'], ['hasta', 'iyi'], ['kaybol', 'bulun'], ['kaybet', 'buld'], ['ayrıl', 'barış'],
+      ['açık', 'kapa'], ['boş', 'doldu'], ['arızalı', 'düzel'], ['arayış', 'buld']
+    ];
+    function isOppositeState(a, b) {
+      const x = trLower(String(a || '')).trim();
+      const y = trLower(String(b || '')).trim();
+      if (!x || !y || x === y) return false;
+      const hx = x.split(/\s+/)[0].slice(0, 5);
+      const hy = y.split(/\s+/)[0].slice(0, 5);
+      if (hx.length < 4 || hx !== hy) return false;
+      return STATE_PAIRS.some(([p, q]) => (x.includes(p) && y.includes(q)) || (x.includes(q) && y.includes(p)));
+    }
+    // One-time cleanup for older memories: the newer state archives the older opposite one.
+    function reconcileStateFacts() {
+      let changed = false;
+      const act = (state.facts || []).filter(f => f.status === 'active')
+        .sort((p, q) => (q.updatedAt || 0) - (p.updatedAt || 0));
+      for (let i = 0; i < act.length; i++) {
+        if (act[i].status !== 'active') continue;
+        for (let j = i + 1; j < act.length; j++) {
+          if (act[j].status === 'active' && trLower(act[i].subject || 'Sen') === trLower(act[j].subject || 'Sen') && isOppositeState(act[i].value, act[j].value)) {
+            act[j].status = 'archived';
+            changed = true;
+          }
+        }
+      }
+      if (changed) { gSimSig = ''; persist(); }
+    }
+
     function upsertFact(relation, value, detail = '', opts = {}) {
       const cleanVal = value.trim();
       if (!cleanVal) return null;
@@ -2681,6 +2713,15 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         state.facts.forEach(f => {
           const sameSubj = trLower(f.subject || 'Sen') === trLower(subject);
           if (sameSubj && f.relation === relation && f.status === 'active' && trLower(f.value) !== trLower(cleanVal)) {
+            f.status = 'archived';
+            conflictResolved = true;
+            archivedOldFact = f;
+          }
+        });
+      }
+      if (!isPastInterval) {
+        state.facts.forEach(f => {
+          if (f.status === 'active' && trLower(f.subject || 'Sen') === trLower(subject) && isOppositeState(f.value, cleanVal)) {
             f.status = 'archived';
             conflictResolved = true;
             archivedOldFact = f;
@@ -6490,6 +6531,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       else if (e.key === 'Enter') { e.preventDefault(); executeOmniItem(omniActiveIdx); }
     }
 
+    try { reconcileStateFacts(); } catch (_) {}
     renderAll();
     loadAuthConfig().then(() => pullCloudSync());
 
