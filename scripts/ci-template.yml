@@ -1,0 +1,38 @@
+name: Synaphe CI Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check serverless API functions
+        run: |
+          for f in api/*.js; do
+            echo "Checking $f..."
+            node --check "$f"
+          done
+      - name: Validate vercel.json and embedded HTML scripts
+        run: |
+          node -e '
+            const fs = require("fs");
+            JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+            for (const file of ["app.html", "share.html"]) {
+              const html = fs.readFileSync(file, "utf8");
+              const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+              scripts.forEach((m, i) => {
+                const code = m[1].trim();
+                if (!code) return;
+                new Function(code);
+              });
+              console.log(file, "OK");
+            }
+          '

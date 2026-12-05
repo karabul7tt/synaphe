@@ -609,7 +609,7 @@ export default async function handler(req, res) {
     for (const att of attachments) {
       if (!att || !att.data) continue;
       const mime = String(att.mimeType || '');
-      if (mime.startsWith('image/') || mime === 'application/pdf') {
+      if (mime.startsWith('image/') || mime === 'application/pdf' || mime.startsWith('audio/')) {
         userParts.push({
           inlineData: {
             mimeType: mime,

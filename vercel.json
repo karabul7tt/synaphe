@@ -1,6 +1,7 @@
 {
   "cleanUrls": true,
   "rewrites": [
+    { "source": "/share/:id", "destination": "/share.html" },
     { "source": "/download/macos", "destination": "/static/Synaphe.dmg" },
     { "source": "/download/windows", "destination": "/static/Synaphe-Windows.zip" },
     { "source": "/download/ios", "destination": "/static/Synaphe-iOS.mobileconfig" }
