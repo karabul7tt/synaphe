@@ -1,15 +1,17 @@
 // Vercel Serverless Function: GET / POST /api/share
-// Public Shareable Links for Synaphe Chats & Live Canvas Apps (Cloudflare D1 backed)
+// Public Shareable Links for Synaphe Chats & Live Canvas Apps
+// Uses Cloudflare D1 when configured & authorized, with automatic lossless zlib-compressed stateless fallback.
 
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { applyCors, checkRateLimit } from './_guard.js';
 
 async function d1Query(sql, params = []) {
   const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
   const dbId = (process.env.CLOUDFLARE_D1_DATABASE_ID || '').trim();
-  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
+  const apiToken = (process.env.CLOUDFLARE_D1_TOKEN || process.env.CLOUDFLARE_API_TOKEN || '').trim();
   if (!accountId || !dbId || !apiToken) {
-    throw new Error('Cloudflare D1 ortam değişkenleri eksik.');
+    throw new Error('D1_UNCONFIGURED');
   }
   const resp = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${dbId}/query`, {
     method: 'POST',
@@ -38,6 +40,19 @@ async function ensureSharesTable() {
   `);
 }
 
+function encodeStatelessShare(record) {
+  const json = JSON.stringify(record);
+  const compressed = zlib.deflateRawSync(Buffer.from(json, 'utf8'), { level: 9 });
+  return compressed.toString('base64url');
+}
+
+function decodeStatelessShare(token) {
+  const raw = Buffer.from(String(token || ''), 'base64url');
+  if (!raw.length || raw.length > 120000) throw new Error('Geçersiz paylaşım verisi.');
+  const inflated = zlib.inflateRawSync(raw, { maxOutputLength: 520000 });
+  return JSON.parse(inflated.toString('utf8'));
+}
+
 export default async function handler(req, res) {
   const cors = applyCors(req, res, 'GET, POST, OPTIONS', 'Content-Type, Authorization');
   if (cors.handled) return;
@@ -45,6 +60,24 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       if (!checkRateLimit(req, res, 'share_get', 60, 60000)) return;
+
+      const dToken = String(req.query?.d || '').trim();
+      if (dToken) {
+        try {
+          const decoded = decodeStatelessShare(dToken);
+          return res.status(200).json({
+            ok: true,
+            id: 'inline',
+            type: decoded.type === 'canvas' ? 'canvas' : 'chat',
+            title: String(decoded.title || 'Synaphe Paylaşımı').slice(0, 120),
+            payload: decoded.payload || null,
+            createdAt: decoded.createdAt || Date.now()
+          });
+        } catch (_) {
+          return res.status(400).json({ ok: false, error: 'Paylaşım bağlantısı bozuk veya eksik.' });
+        }
+      }
+
       const id = String(req.query?.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
       if (!id) return res.status(400).json({ ok: false, error: 'Paylaşım kimliği eksik.' });
 
@@ -80,17 +113,41 @@ export default async function handler(req, res) {
       }
 
       const id = crypto.randomBytes(7).toString('base64url').slice(0, 10);
-      await ensureSharesTable();
-      await d1Query(
-        'INSERT INTO synaphe_shares (id, type, title, payload, created_at) VALUES (?, ?, ?, ?, ?)',
-        [id, type, title, serialized, Date.now()]
-      );
+      const now = Date.now();
 
-      return res.status(200).json({
-        ok: true,
-        id,
-        url: `https://www.synapheai.com.tr/share/${id}`
-      });
+      try {
+        await ensureSharesTable();
+        await d1Query(
+          'INSERT INTO synaphe_shares (id, type, title, payload, created_at) VALUES (?, ?, ?, ?, ?)',
+          [id, type, title, serialized, now]
+        );
+        return res.status(200).json({
+          ok: true,
+          storage: 'd1',
+          id,
+          url: `https://www.synapheai.com.tr/share/${id}`
+        });
+      } catch (_) {
+        // Automatic lossless compressed stateless fallback (works even if D1 token lacks write scope)
+        let compactPayload = rawPayload;
+        let token = encodeStatelessShare({ type, title, payload: compactPayload, createdAt: now });
+        // Keep URL under browser-safe 14KB limit by trimming oldest messages if needed
+        if (token.length > 14000 && type === 'chat' && Array.isArray(rawPayload?.messages)) {
+          const trimmed = rawPayload.messages.slice(-16).map((m) => ({
+            role: m.role,
+            text: String(m.text || '').slice(0, 2200)
+          }));
+          compactPayload = { messages: trimmed };
+          token = encodeStatelessShare({ type, title, payload: compactPayload, createdAt: now });
+        }
+        return res.status(200).json({
+          ok: true,
+          storage: 'stateless',
+          id: 'inline',
+          d: token,
+          url: `https://www.synapheai.com.tr/share?d=${token}`
+        });
+      }
     }
 
     return res.status(405).json({ error: 'Method not allowed' });

@@ -106,19 +106,23 @@
       const root = document.getElementById('shareRoot');
       const titleEl = document.getElementById('shareTitle');
       const params = new URLSearchParams(location.search);
+      const dToken = params.get('d') || '';
       let id = params.get('id') || '';
-      if (!id) {
+      if (!id && !dToken) {
         const parts = location.pathname.split('/').filter(Boolean);
         if (parts[0] === 'share' && parts[1]) id = parts[1];
       }
-      if (!id) {
+      if (!id && !dToken) {
         titleEl.textContent = 'Geçersiz Bağlantı';
         root.innerHTML = '<div class="status">Paylaşım kimliği bulunamadı.</div>';
         return;
       }
 
       try {
-        const res = await fetch('/api/share?id=' + encodeURIComponent(id));
+        const endpoint = dToken
+          ? '/api/share?d=' + encodeURIComponent(dToken)
+          : '/api/share?id=' + encodeURIComponent(id);
+        const res = await fetch(endpoint);
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Paylaşım bulunamadı.');
         titleEl.textContent = data.title || 'Synaphe Paylaşımı';
