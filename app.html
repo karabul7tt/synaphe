@@ -577,6 +577,26 @@
     .trace-tag.conflict {
       background: var(--gold-dim); color: var(--gold); border-color: var(--gold-border);
     }
+    .mem-note-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+    .mem-note {
+      display: inline-flex; align-items: center; max-width: 100%; overflow: hidden;
+      border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,0.03);
+      animation: memNoteIn 0.35s ease both; transition: border-color 0.15s, background 0.15s;
+    }
+    .mem-note:hover { border-color: var(--gold-border); background: var(--gold-dim); }
+    .mem-note-main {
+      display: inline-flex; align-items: center; gap: 7px; min-width: 0; border: none; background: none;
+      color: var(--text-soft); font-size: 11.5px; padding: 4px 4px 4px 10px; cursor: pointer; font-family: inherit;
+    }
+    .mem-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px rgba(251,191,36,0.55); flex-shrink: 0; }
+    .mem-note.updated .mem-dot { background: #f59e0b; }
+    .mem-note-k { color: var(--gold); font-weight: 600; white-space: nowrap; }
+    .mem-note-v { color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+    .mem-note-x { border: none; background: none; color: var(--text-faint); cursor: pointer; padding: 4px 9px 4px 4px; font-size: 14px; line-height: 1; }
+    .mem-note-x:hover { color: var(--rose); }
+    .mem-note-more { font-size: 11px; color: var(--text-faint); font-family: var(--mono); }
+    @keyframes memNoteIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 600px) { .mem-note-v { max-width: 150px; } }
 
     /* FLOATING GLASS COMPOSER */
     .composer-wrap {
@@ -2701,7 +2721,46 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       if (conflictResolved && archivedOldFact) {
         showContradictionBanner(archivedOldFact, fact);
       }
-      return { fact, conflictResolved, isNew: true };
+      return { fact, conflictResolved, isNew: true, archivedOld: archivedOldFact };
+    }
+
+    // Quiet, informative memory receipts (replaces the old generic green pills)
+    function memLabel(f) {
+      const rel = String(f.relation || '').replace(/_/g, ' ').trim();
+      const r = rel.charAt(0).toLocaleUpperCase('tr-TR') + rel.slice(1);
+      const t = r + ': ' + String(f.value || '').trim();
+      return t.length > 60 ? t.slice(0, 59) + '…' : t;
+    }
+    function applyFactsToMemory(facts) {
+      const notes = [];
+      (Array.isArray(facts) ? facts : []).forEach(f => {
+        if (!f || !f.relation || !f.value) return;
+        const val = String(f.value).trim();
+        if (val.length < 2) return;
+        const r = upsertFact(String(f.relation).toLowerCase(), val, f.detail || '', {
+          subject: f.subject || 'Sen', validFrom: f.validFrom || '', validUntil: f.validUntil || ''
+        });
+        if (!r) return;
+        if (r.conflictResolved) notes.push({ id: r.fact.id, oldId: r.archivedOld ? r.archivedOld.id : '', kind: 'updated', label: memLabel(r.fact) });
+        else if (r.isNew) notes.push({ id: r.fact.id, oldId: '', kind: 'new', label: memLabel(r.fact) });
+      });
+      return notes;
+    }
+    function undoMemNote(msgIdx, ni) {
+      const sess = getActiveSession();
+      const m = sess.messages[msgIdx];
+      const n = m && m.memNotes && m.memNotes[ni];
+      if (!n || n.undone) return;
+      state.facts = state.facts.filter(f => f.id !== n.id);
+      if (n.oldId) {
+        const o = state.facts.find(f => f.id === n.oldId);
+        if (o) o.status = 'active';
+      }
+      n.undone = true;
+      const bn = document.getElementById('contradictionBanner');
+      if (bn) bn.classList.remove('open');
+      gSimSig = '';
+      persist(); renderAll();
     }
 
     // =========================================================================
@@ -2938,19 +2997,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const data = await res.json();
         if (res.ok && data.reply) {
           const traces = [];
-          if (Array.isArray(data.facts) && data.facts.length) {
-            let savedAny = false;
-            let resolvedAny = false;
-            data.facts.forEach(f => {
-              if (f && f.relation && f.value) {
-                const r = upsertFact(String(f.relation).toLowerCase(), String(f.value), f.detail || '');
-                if (r && r.isNew) savedAny = true;
-                if (r && r.conflictResolved) resolvedAny = true;
-              }
-            });
-            if (resolvedAny) traces.push('↻ Hafıza güncellendi');
-            else if (savedAny) traces.push('✦ Hafızaya eklendi');
-          }
+          const memNotes = applyFactsToMemory(data.facts);
           if (data.usedDeep) traces.unshift('✦ Derin Düşünme');
           let imageUrl = '';
           let fallbackUrl = '';
@@ -2974,6 +3021,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
             imageUrl,
             fallbackUrl,
             traces,
+            memNotes,
             council: Array.isArray(data.council) ? data.council : [],
             agentSteps: Array.isArray(data.agentSteps) ? data.agentSteps : [],
             sources: Array.isArray(data.sources) ? data.sources : []
@@ -3056,12 +3104,18 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const el = document.createElement('div');
         el.className = 'msg ' + m.role;
         if (m.role === 'ai') {
-          const visibleTraces = (m.traces || []).filter(t => !t.includes('Otomatik Görsel') && !t.includes('Görsel Üretildi'));
+          const visibleTraces = (m.traces || []).filter(t => !t.includes('Otomatik Görsel') && !t.includes('Görsel Üretildi') && !t.includes('Hafızaya eklendi') && !t.includes('Hafıza güncellendi'));
           let traceHtml = '';
           if (visibleTraces.length) {
             traceHtml = '<div class="trace-row">' + visibleTraces.map(t =>
               `<span class="trace-tag ${t.includes('güncellendi') ? 'conflict' : ''}">${escapeHtml(t)}</span>`
             ).join('') + '</div>';
+          }
+          const liveNotes = (m.memNotes || []).map((n, ni) => ({ n, ni })).filter(x => !x.n.undone);
+          if (liveNotes.length) {
+            traceHtml += '<div class="mem-note-row">' + liveNotes.slice(0, 3).map(({ n, ni }) =>
+              `<span class="mem-note ${n.kind}"><button type="button" class="mem-note-main" onclick="setViewMode('memory')" title="Bellekte göster"><i class="mem-dot"></i><span class="mem-note-k">${n.kind === 'updated' ? 'Güncellendi' : 'Hafızaya eklendi'}</span><span class="mem-note-v">${escapeHtml(n.label)}</span></button><button type="button" class="mem-note-x" onclick="undoMemNote(${idx}, ${ni})" title="Geri al" aria-label="Geri al">×</button></span>`
+            ).join('') + (liveNotes.length > 3 ? `<span class="mem-note-more">+${liveNotes.length - 3}</span>` : '') + '</div>';
           }
           let sourcesHtml = '';
           if (m.sources && m.sources.length) {
@@ -4674,22 +4728,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
                 if (finalUsedResearch) traces.push('✦ Derin Araştırma');
                 else if (finalUsedDeep) traces.push('✦ Derin Düşünme');
                 if (libHit.matchedDocs.length) traces.push(`✦ Kütüphane: ${libHit.matchedDocs[0]}`);
-                if (finalFacts.length) {
-                  let savedAny = false, resolvedAny = false;
-                  finalFacts.forEach(f => {
-                    if (f && f.relation && f.value) {
-                      const r = upsertFact(String(f.relation).toLowerCase(), String(f.value), f.detail || '', {
-                        subject: f.subject || 'Sen',
-                        validFrom: f.validFrom || '',
-                        validUntil: f.validUntil || ''
-                      });
-                      if (r && r.isNew) savedAny = true;
-                      if (r && r.conflictResolved) resolvedAny = true;
-                    }
-                  });
-                  if (resolvedAny) traces.push('↻ Hafıza güncellendi');
-                  else if (savedAny) traces.push('✦ Hafızaya eklendi');
-                }
+                const memNotes = applyFactsToMemory(finalFacts);
                 if (finalTasks.length) {
                   const addedT = upsertTasksFromAI(finalTasks);
                   if (addedT > 0) traces.push(`✓ ${addedT} görev ajandaya eklendi`);
@@ -4727,6 +4766,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
                   imageUrl: autoImageUrl,
                   fallbackUrl: autoFallbackUrl,
                   traces,
+                  memNotes,
                   sources: finalSources
                 });
                 persist(); renderAll();
@@ -4756,7 +4796,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         // 3. Fallback / Local Server Flow
         const reply = await generateReply(text, sendAtts);
         liveEl.remove();
-        sess.messages.push({ role: 'ai', text: reply.text, imageUrl: reply.imageUrl || '', fallbackUrl: reply.fallbackUrl || '', traces: reply.traces, sources: reply.sources || [] });
+        sess.messages.push({ role: 'ai', text: reply.text, imageUrl: reply.imageUrl || '', fallbackUrl: reply.fallbackUrl || '', traces: reply.traces, memNotes: reply.memNotes || [], sources: reply.sources || [] });
         persist(); renderAll();
         if (voiceOutputEnabled) speakText(reply.text);
       } catch (err) {
@@ -5676,7 +5716,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         sess.messages.push({ role: 'user', text: spoken });
         const reply = await generateReply(spoken, []);
         if (!voiceLiveActive) return;
-        sess.messages.push({ role: 'ai', text: reply.text, traces: reply.traces, sources: reply.sources || [], council: reply.council || [] });
+        sess.messages.push({ role: 'ai', text: reply.text, traces: reply.traces, memNotes: reply.memNotes || [], sources: reply.sources || [], council: reply.council || [] });
         persist(); renderAll();
         document.getElementById('voiceLiveCaption').textContent = reply.text.slice(0, 260) + (reply.text.length > 260 ? '…' : '');
         document.getElementById('voiceLiveStatus').textContent = 'Konuşuyor... (Sözü kesmek için kelebeğe bas)';
