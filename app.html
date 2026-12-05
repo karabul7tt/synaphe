@@ -25,6 +25,7 @@
 
   <style>
     :root {
+      color-scheme: dark;
       --bg: #06070b;
       --surface: #0c0e15;
       --surface-2: #121520;
@@ -434,7 +435,7 @@
       height: 50px; padding: 0 16px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; background: var(--surface);
     }
-    .preview-iframe { flex: 1; width: 100%; border: none; background: #fff; }
+    .preview-iframe { flex: 1; width: 100%; border: none; background: #0a0c13; }
     .chat-panel.drag-over::after {
       content: "Dosyaları veya görselleri buraya bırak";
       position: absolute; inset: 16px; z-index: 40; border: 2px dashed var(--gold);
@@ -937,7 +938,7 @@
       background: #07090f; color: #e4e4e7; padding: 18px;
       font-family: var(--mono); font-size: 13px; line-height: 1.65;
     }
-    .canvas-iframe { flex: 1; width: 100%; border: none; background: #fff; }
+    .canvas-iframe { flex: 1; width: 100%; border: none; background: #0a0c13; }
     .canvas-md-view { flex: 1; overflow-y: auto; padding: 22px 24px; color: #e4e4e7; font-size: 14.5px; line-height: 1.7; }
     .canvas-foot {
       padding: 10px 14px; border-top: 1px solid var(--border); background: rgba(10, 12, 19, 0.96);
@@ -1239,6 +1240,77 @@
       #topAuthBtn { padding: 4px 7px; font-size: 11px; max-width: 72px; }
       .tb-btn { padding: 5px 8px; }
     }
+
+    /* UNIFIED SYNAPHE DARK-GOLD DIALOG & TOAST SYSTEM (NO WHITE BROWSER PROMPTS) */
+    .syn-toast-host {
+      position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 1200; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      pointer-events: none; width: max-content; max-width: calc(100vw - 28px);
+    }
+    .syn-toast {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 9px;
+      padding: 10px 16px; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(16, 19, 29, 0.97) 0%, rgba(10, 12, 19, 0.98) 100%);
+      border: 1px solid var(--gold-border); color: #f8fafc; font-size: 13px; font-weight: 500;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(251, 191, 36, 0.08);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      animation: synToastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; cursor: pointer;
+    }
+    .syn-toast.error { border-color: rgba(248, 113, 113, 0.42); }
+    .syn-toast-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--gold);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); flex-shrink: 0;
+    }
+    .syn-toast.error .syn-toast-dot { background: var(--rose); box-shadow: 0 0 8px rgba(248, 113, 113, 0.7); }
+    @keyframes synToastIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .syn-dialog-bg {
+      display: none; position: fixed; inset: 0; z-index: 1150;
+      background: rgba(4, 5, 9, 0.76); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    .syn-dialog-bg.open { display: flex; }
+    .syn-dialog-card {
+      width: 100%; max-width: 440px; border-radius: 22px; padding: 24px 22px 20px;
+      background: linear-gradient(180deg, rgba(16, 19, 29, 0.98) 0%, rgba(10, 12, 19, 0.99) 100%);
+      border: 1px solid var(--gold-border);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.92), 0 0 32px rgba(251, 191, 36, 0.07);
+      animation: synToastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .syn-dialog-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .syn-dialog-head img {
+      width: 24px; height: 24px; object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    }
+    .syn-dialog-title { font-size: 16.5px; font-weight: 600; color: #fff; letter-spacing: -0.015em; }
+    .syn-dialog-msg { font-size: 13.5px; color: var(--text-soft); line-height: 1.55; margin-bottom: 16px; }
+    .syn-share-box {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(251, 191, 36, 0.26);
+      border-radius: 12px; padding: 8px 10px;
+    }
+    .syn-share-input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      color: #fef3c7; font-family: var(--mono); font-size: 12.5px;
+    }
+    .syn-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .syn-btn {
+      height: 38px; padding: 0 15px; border-radius: 11px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.05); color: #e2e8f0;
+    }
+    .syn-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .syn-btn.gold {
+      border: none; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #050608;
+      box-shadow: 0 6px 20px rgba(251, 191, 36, 0.25);
+    }
+    .syn-btn.gold:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(251, 191, 36, 0.38); }
+    .syn-btn.danger {
+      border-color: rgba(248, 113, 113, 0.36); background: rgba(248, 113, 113, 0.14); color: #fca5a5;
+    }
+    .syn-btn.danger:hover { background: rgba(248, 113, 113, 0.24); color: #fff; }
   </style>
 </head>
 <body>
@@ -1793,6 +1865,12 @@
     </div>
   </div>
 
+  <!-- UNIFIED SYNAPHE THEMED TOAST & DIALOG OVERLAY -->
+  <div class="syn-toast-host" id="synToastHost" aria-live="polite"></div>
+  <div class="syn-dialog-bg" id="synDialogBg" onclick="if(event.target===this) closeSynDialog(null)">
+    <div class="syn-dialog-card" id="synDialogCard" role="dialog" aria-modal="true"></div>
+  </div>
+
   <script>
     // =========================================================================
     // SYNAPHE WEB STUDIO — ZERO-FRICTION FLAGSHIP PERSONAL AI
@@ -1804,6 +1882,118 @@
     function safeJsonParse(raw, fallback = null) {
       try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
     }
+
+    // Unified Synaphe Dark-Gold Toast & Modal Helpers
+    let synDialogResolver = null;
+    function synToast(msg, kind = 'gold', durationMs = 3400) {
+      const host = document.getElementById('synToastHost');
+      if (!host) return;
+      const el = document.createElement('div');
+      el.className = 'syn-toast' + (kind === 'error' ? ' error' : '');
+      const dot = document.createElement('span');
+      dot.className = 'syn-toast-dot';
+      const txt = document.createElement('span');
+      txt.textContent = String(msg || '');
+      el.append(dot, txt);
+      el.onclick = () => el.remove();
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'opacity 0.2s, transform 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, durationMs);
+    }
+    function closeSynDialog(val = null) {
+      const bg = document.getElementById('synDialogBg');
+      if (bg) bg.classList.remove('open');
+      if (synDialogResolver) {
+        const r = synDialogResolver;
+        synDialogResolver = null;
+        r(val);
+      }
+    }
+    function synConfirm({ title = 'Onayla', message = '', confirmText = 'Tamam', cancelText = 'Vazgeç', danger = false } = {}) {
+      return new Promise((resolve) => {
+        synDialogResolver = resolve;
+        const card = document.getElementById('synDialogCard');
+        const bg = document.getElementById('synDialogBg');
+        if (!card || !bg) { resolve(false); return; }
+        card.innerHTML = `
+          <div class="syn-dialog-head">
+            <img src="/static/synaphe-butterfly.png" alt="">
+            <div class="syn-dialog-title">${escapeHtml(title)}</div>
+          </div>
+          <div class="syn-dialog-msg">${escapeHtml(message)}</div>
+          <div class="syn-dialog-actions">
+            <button type="button" class="syn-btn" onclick="closeSynDialog(false)">${escapeHtml(cancelText)}</button>
+            <button type="button" class="syn-btn ${danger ? 'danger' : 'gold'}" onclick="closeSynDialog(true)">${escapeHtml(confirmText)}</button>
+          </div>`;
+        bg.classList.add('open');
+      });
+    }
+    function synChoice({ title = 'Seçim Yap', message = '', choices = [] } = {}) {
+      return new Promise((resolve) => {
+        synDialogResolver = resolve;
+        const card = document.getElementById('synDialogCard');
+        const bg = document.getElementById('synDialogBg');
+        if (!card || !bg) { resolve(null); return; }
+        const btns = choices.map(c =>
+          `<button type="button" class="syn-btn ${c.primary ? 'gold' : ''}" data-choice="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`
+        ).join('');
+        card.innerHTML = `
+          <div class="syn-dialog-head">
+            <img src="/static/synaphe-butterfly.png" alt="">
+            <div class="syn-dialog-title">${escapeHtml(title)}</div>
+          </div>
+          <div class="syn-dialog-msg">${escapeHtml(message)}</div>
+          <div class="syn-dialog-actions">
+            <button type="button" class="syn-btn" onclick="closeSynDialog(null)">Vazgeç</button>
+            ${btns}
+          </div>`;
+        card.querySelectorAll('[data-choice]').forEach(b => {
+          b.onclick = () => closeSynDialog(b.getAttribute('data-choice'));
+        });
+        bg.classList.add('open');
+      });
+    }
+    function openSynShareModal({ title = 'Paylaşım Bağlantısı Hazır', subtitle = 'Bağlantı panoya kopyalandı. İstediğin kişiyle paylaşabilirsin.', url = '' } = {}) {
+      const card = document.getElementById('synDialogCard');
+      const bg = document.getElementById('synDialogBg');
+      if (!card || !bg) return;
+      synDialogResolver = null;
+      card.innerHTML = `
+        <div class="syn-dialog-head">
+          <img src="/static/synaphe-butterfly.png" alt="">
+          <div class="syn-dialog-title">${escapeHtml(title)}</div>
+        </div>
+        <div class="syn-dialog-msg">${escapeHtml(subtitle)}</div>
+        <div class="syn-share-box">
+          <input type="text" class="syn-share-input" id="synShareUrlInput" readonly value="${escapeHtml(url)}" onclick="this.select()">
+        </div>
+        <div class="syn-dialog-actions">
+          <button type="button" class="syn-btn" onclick="closeSynDialog(null)">Kapat</button>
+          <a class="syn-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Yeni Sekmede Aç ↗</a>
+          <button type="button" class="syn-btn gold" id="synCopyShareBtn">✓ Kopyalandı</button>
+        </div>`;
+      const copyBtn = document.getElementById('synCopyShareBtn');
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          const inp = document.getElementById('synShareUrlInput');
+          inp?.select();
+          if (navigator.clipboard) await navigator.clipboard.writeText(url).catch(() => {});
+          copyBtn.textContent = '✓ Tekrar Kopyalandı';
+          synToast('Bağlantı panoya kopyalandı.');
+        };
+      }
+      bg.classList.add('open');
+      setTimeout(() => document.getElementById('synShareUrlInput')?.select(), 40);
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('synDialogBg')?.classList.contains('open')) {
+        closeSynDialog(null);
+      }
+    });
 
     let authConfig = { googleClientId: '', appleClientId: '', smsConfigured: false };
     let authUser = safeJsonParse(localStorage.getItem(AUTH_USER_KEY), null);
@@ -2127,7 +2317,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
 
           await pptx.writeFile({ fileName: `${title || 'synaphe_sunum'}.pptx` });
         } catch (err) {
-          alert('Sunum oluşturulamadı, PDF olarak indiriliyor.');
+          synToast('Sunum oluşturulamadı, PDF olarak indiriliyor.', 'error');
           exportMessageAs(idx, 'pdf');
         }
       }
@@ -2323,7 +2513,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     }
     async function openCameraCapture() {
       if (!navigator.mediaDevices?.getUserMedia) {
-        alert('Tarayıcınız canlı kamera erişimini desteklemiyor.');
+        synToast('Tarayıcınız canlı kamera erişimini desteklemiyor.', 'error');
         return;
       }
       try {
@@ -2332,7 +2522,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (vid) vid.srcObject = activeCameraStream;
         document.getElementById('cameraModal')?.classList.add('open');
       } catch (_) {
-        alert('Kamera izni alınamadı.');
+        synToast('Kamera izni alınamadı.', 'error');
       }
     }
     function closeCameraCapture() {
@@ -2363,7 +2553,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     }
     async function captureScreenSnapshot() {
       if (!navigator.mediaDevices?.getDisplayMedia) {
-        alert('Bu tarayıcıda ekran yakalama desteklenmiyor.');
+        synToast('Bu tarayıcıda ekran yakalama desteklenmiyor.', 'error');
         return;
       }
       let stream = null;
@@ -3568,7 +3758,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
 
     function copyMemoryForOtherAI() {
       const active = (state.facts || []).filter(f => f.status === 'active');
-      if (!active.length) { alert('Henüz paylaşılacak bir bellek kaydı yok.'); return; }
+      if (!active.length) { synToast('Henüz paylaşılacak bir bellek kaydı yok.', 'error'); return; }
       const owner = authUser?.name || profile.name || 'Kullanıcı';
       const bySubject = {};
       active.forEach(f => {
@@ -3587,7 +3777,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         });
       });
       const text = `Aşağıdaki bilgiler Synaphe hafızamda benim hakkımda kayıtlı olan güncel bilgilerdir. Bu konuşma boyunca bunları doğru kabul et, uygun olduğunda doğal şekilde kullan ve bana tekrar sorma. Çelişen bir şey söylersem yeni söylediğimi esas al.\n\n${lines.join('\n')}`;
-      const done = () => alert('Hafızan kopyalandı. ChatGPT, Claude veya Gemini sohbetinin ilk mesajına yapıştırabilirsin.');
+      const done = () => synToast('Hafızan kopyalandı — ChatGPT, Claude veya Gemini ilk mesajına yapıştırabilirsin.');
       const fallback = () => {
         const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
@@ -3623,7 +3813,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const data = JSON.parse(text);
         const importedFacts = Array.isArray(data.facts) ? data.facts : [];
         if (!importedFacts.length) {
-          alert('Bu .synaphe dosyasında geçerli bellek kaydı bulunamadı.');
+          synToast('Bu .synaphe dosyasında geçerli bellek kaydı bulunamadı.', 'error');
           return;
         }
         let added = 0;
@@ -3660,9 +3850,9 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         }
         gSimSig = '';
         persist(); renderAll();
-        alert(`Taşınabilir beyin dosyası başarıyla birleştirildi (+${added} yeni bellek düğümü).`);
+        synToast(`Taşınabilir beyin birleştirildi (+${added} yeni bellek düğümü).`);
       } catch (_) {
-        alert('Geçersiz .synaphe / JSON dosyası.');
+        synToast('Geçersiz .synaphe / JSON dosyası.', 'error');
       }
       const inp = document.getElementById('synapheBrainImportInput');
       if (inp) inp.value = '';
@@ -4927,10 +5117,18 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       a.click();
     }
 
-    function resetMemory() {
-      if (!confirm('Tüm hafıza kayıtlarını temizlemek istiyor musun?')) return;
+    async function resetMemory() {
+      const ok = await synConfirm({
+        title: 'Hafızayı Sıfırla',
+        message: 'Tüm hafıza kayıtlarını kalıcı olarak temizlemek istiyor musun?',
+        confirmText: 'Tümünü Sıfırla',
+        danger: true
+      });
+      if (!ok) return;
       state.facts = [];
+      gSimSig = '';
       persist(); renderAll();
+      synToast('Bilişsel bellek sıfırlandı.');
     }
 
     function closeMobilePanels() {
@@ -5036,7 +5234,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         callback: handleGoogleCredential
       });
       window.google.accounts.id.renderButton(wrap, {
-        theme: 'outline',
+        theme: 'filled_black',
         size: 'large',
         shape: 'pill',
         text: 'continue_with',
@@ -5228,7 +5426,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     let recognition = null;
     function toggleVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert('Tarayıcınız sesli girişi desteklemiyor.'); return; }
+      if (!SR) { synToast('Tarayıcınız sesli girişi desteklemiyor.', 'error'); return; }
       const btn = document.getElementById('micBtn');
       if (recognition) { recognition.stop(); recognition = null; btn.classList.remove('recording'); return; }
       recognition = new SR();
@@ -5710,11 +5908,19 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       closePersonaModal();
     }
 
-    function exportChatMenu() {
+    async function exportChatMenu() {
       const sess = getActiveSession();
-      if (!sess.messages.length) { alert('Dışa aktarılacak sohbet mesajı yok.'); return; }
-      const asPdf = confirm('PDF / Yazdırma görünümü için Tamam, Markdown (.md) indirmek için İptal seçin.');
-      if (asPdf) {
+      if (!sess.messages.length) { synToast('Dışa aktarılacak sohbet mesajı yok.', 'error'); return; }
+      const fmt = await synChoice({
+        title: 'Sohbeti Dışa Aktar',
+        message: 'Bu sohbeti hangi dosya biçiminde dışa aktarmak istersin?',
+        choices: [
+          { id: 'md', label: 'Markdown (.md)' },
+          { id: 'pdf', label: 'PDF / Yazdır', primary: true }
+        ]
+      });
+      if (!fmt) return;
+      if (fmt === 'pdf') {
         const w = window.open('', '_blank');
         if (!w) return;
         const body = sess.messages.map(m =>
@@ -5738,7 +5944,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     let voiceLiveRec = null;
     function openVoiceLive() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert('Tarayıcınız canlı sesli sohbeti desteklemiyor.'); return; }
+      if (!SR) { synToast('Tarayıcınız canlı sesli sohbeti desteklemiyor.', 'error'); return; }
       voiceLiveActive = true;
       document.getElementById('voiceLiveModal').classList.add('open');
       restartVoiceLiveTurn();
@@ -5969,8 +6175,9 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
 
     async function shareCurrentChat() {
       const sess = getActiveSession();
-      if (!sess || !sess.messages.length) { alert('Paylaşılacak sohbet mesajı yok.'); return; }
+      if (!sess || !sess.messages.length) { synToast('Paylaşılacak sohbet mesajı yok.', 'error'); return; }
       try {
+        synToast('Paylaşım bağlantısı hazırlanıyor...');
         const cleanMsgs = sess.messages.slice(-40).map(m => ({ role: m.role, text: String(m.text || '').slice(0, 8000) }));
         const res = await fetch('/api/share', {
           method: 'POST',
@@ -5980,16 +6187,21 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Paylaşım oluşturulamadı.');
         if (navigator.clipboard) await navigator.clipboard.writeText(data.url).catch(() => {});
-        prompt('Paylaşılabilir sohbet bağlantın hazır (kopyalandı):', data.url);
+        openSynShareModal({
+          title: 'Paylaşılabilir Sohbet Bağlantın Hazır',
+          subtitle: 'Bağlantı otomatik olarak panoya kopyalandı.',
+          url: data.url
+        });
       } catch (err) {
-        alert(String(err?.message || 'Paylaşım bağlantısı oluşturulamadı.'));
+        synToast(String(err?.message || 'Paylaşım bağlantısı oluşturulamadı.'), 'error');
       }
     }
 
     async function shareCurrentCanvas() {
       const content = document.getElementById('canvasEditor')?.value || canvasState.content || '';
-      if (!content.trim()) { alert('Paylaşılacak Canvas içeriği boş.'); return; }
+      if (!content.trim()) { synToast('Paylaşılacak Canvas içeriği boş.', 'error'); return; }
       try {
+        synToast('Canlı Canvas bağlantısı hazırlanıyor...');
         const html = canvasState.type === 'react' ? buildReactCanvasHtml(content) : content;
         const res = await fetch('/api/share', {
           method: 'POST',
@@ -6003,31 +6215,38 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Canvas paylaşılamadı.');
         if (navigator.clipboard) await navigator.clipboard.writeText(data.url).catch(() => {});
-        prompt('Canlı Canvas paylaşım bağlantın hazır (kopyalandı):', data.url);
+        openSynShareModal({
+          title: 'Canlı Canvas Bağlantın Hazır',
+          subtitle: 'Bağlantı otomatik olarak panoya kopyalandı.',
+          url: data.url
+        });
       } catch (err) {
-        alert(String(err?.message || 'Canvas paylaşımı oluşturulamadı.'));
+        synToast(String(err?.message || 'Canvas paylaşımı oluşturulamadı.'), 'error');
       }
     }
 
     async function enableTaskNotifications() {
-      if (!('Notification' in window)) { alert('Bu tarayıcı bildirimleri desteklemiyor.'); return; }
+      if (!('Notification' in window)) { synToast('Bu tarayıcı bildirimleri desteklemiyor.', 'error'); return; }
       const perm = await Notification.requestPermission();
       const btn = document.getElementById('notifyTasksBtn');
       if (perm === 'granted') {
         localStorage.setItem('synaphe_notify_ok', '1');
         if (btn) btn.textContent = '🔔 Bildirimler Açık';
+        synToast('Ajanda bildirimleri aktif edildi.');
         const openTasks = (state.tasks || []).filter(t => !t.done);
         new Notification('Synaphe Ajanda Bildirimleri Aktif', {
           body: openTasks.length ? `${openTasks.length} açık görevin takip ediliyor: ${openTasks[0].title}` : 'Yeni görevlerin ve hedeflerin zamanında hatırlatılacak.',
           icon: '/static/synaphe-butterfly.png'
         });
       } else {
-        alert('Bildirim izni verilmedi.');
+        synToast('Bildirim izni verilmedi.', 'error');
       }
     }
     function copyCanvas() {
       const txt = document.getElementById('canvasEditor').value;
-      if (txt && navigator.clipboard) navigator.clipboard.writeText(txt);
+      if (txt && navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => synToast('Canvas kodu kopyalandı.')).catch(() => {});
+      }
     }
     function downloadCanvas() {
       const txt = document.getElementById('canvasEditor').value;
@@ -6278,12 +6497,19 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       persist(); renderAll();
       closeProjectModal();
     }
-    function deleteProject(projId) {
-      if (!confirm('Bu proje çalışma alanını silmek istiyor musun? (Sohbetler Tümü altında kalır.)')) return;
+    async function deleteProject(projId) {
+      const ok = await synConfirm({
+        title: 'Projeyi Sil',
+        message: 'Bu proje çalışma alanını silmek istiyor musun? (Sohbetlerin Tümü altında kalmaya devam eder.)',
+        confirmText: 'Projeyi Sil',
+        danger: true
+      });
+      if (!ok) return;
       state.projects = (state.projects || []).filter(p => p.id !== projId);
       state.sessions.forEach(s => { if (s.projectId === projId) s.projectId = null; });
       if (state.activeProjectId === projId) state.activeProjectId = null;
       persist(); renderAll();
+      synToast('Proje çalışma alanı silindi.');
     }
 
     // Smart Tasks & Agenda Engine
