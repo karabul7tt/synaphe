@@ -1487,6 +1487,7 @@
         <div class="gp-foot">
           <input type="file" id="synapheBrainImportInput" accept=".synaphe,.json" style="display:none;" onchange="importSynapheBrain(this.files)">
           <button onclick="exportSynapheBrain()">.synaphe İndir</button>
+          <button onclick="copyMemoryForOtherAI()" title="ChatGPT, Claude, Gemini gibi başka bir yapay zekâya yapıştırılacak metni kopyalar">Başka AI'ya Kopyala</button>
           <button onclick="document.getElementById('synapheBrainImportInput').click()">.synaphe Yükle</button>
           <button onclick="resetMemory()" style="color:var(--rose);">Sıfırla</button>
         </div>
@@ -3522,6 +3523,39 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         box.value = `Bellek ağımdaki şu bağlantıyı yorumla ve benim için ne anlama geldiğini özetle: ${chainStr}`;
         box.focus();
       }
+    }
+
+    function copyMemoryForOtherAI() {
+      const active = (state.facts || []).filter(f => f.status === 'active');
+      if (!active.length) { alert('Henüz paylaşılacak bir bellek kaydı yok.'); return; }
+      const owner = authUser?.name || profile.name || 'Kullanıcı';
+      const bySubject = {};
+      active.forEach(f => {
+        const s = f.subject || 'Sen';
+        (bySubject[s] = bySubject[s] || []).push(f);
+      });
+      const lines = [];
+      Object.keys(bySubject).forEach(s => {
+        lines.push(`## ${s === 'Sen' ? owner : s}`);
+        bySubject[s].forEach(f => {
+          const rel = String(f.relation || '').replace(/_/g, ' ');
+          let line = `- ${rel}: ${f.value}`;
+          if (f.detail) line += ` (${f.detail})`;
+          if (f.validFrom) line += ` [${f.validFrom}${f.validUntil ? ' → ' + f.validUntil : ''}]`;
+          lines.push(line);
+        });
+      });
+      const text = `Aşağıdaki bilgiler Synaphe hafızamda benim hakkımda kayıtlı olan güncel bilgilerdir. Bu konuşma boyunca bunları doğru kabul et, uygun olduğunda doğal şekilde kullan ve bana tekrar sorma. Çelişen bir şey söylersem yeni söylediğimi esas al.\n\n${lines.join('\n')}`;
+      const done = () => alert('Hafızan kopyalandı. ChatGPT, Claude veya Gemini sohbetinin ilk mesajına yapıştırabilirsin.');
+      const fallback = () => {
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'synaphe_hafiza.txt';
+        a.click();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+      else fallback();
     }
 
     function exportSynapheBrain() {
