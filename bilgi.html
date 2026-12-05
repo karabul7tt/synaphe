@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Bilgi & Benchmark — Synaphe Akademik Sonuçlar</title>
-  <meta name="description" content="Synaphe (Eidetis Engine): Zamansal MultiDiGraph, ACT-R Yayılan Aktivasyon, AGM İnanç Revizyonu ve Wixted-Ebbinghaus bellek dinamikleriyle çalışan yerel kişisel yapay zekâ.">
+  <meta name="description" content="Synaphe (Eidetis Engine): Zamansal MultiDiGraph, ACT-R Yayılan Aktivasyon, AGM İnanç Revizyonu ve Wixted-Ebbinghaus bellek dinamikleriyle çalışan, hafızası olan kişisel yapay zekâ.">
   <meta name="category" content="Education, Information Technology">
   <meta name="classification" content="Education, Computer Science Research, Software">
   <meta name="keywords" content="Synaphe AI, Eidetis, bilişsel bellek, bilgi grafiği, eğitim, bilgisayar mühendisliği, TÜBİTAK 2209-A, akademik yapay zekâ">
@@ -22,14 +22,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Synaphe AI">
   <meta property="og:title" content="Bilgi & Benchmark — Synaphe Akademik Sonuçlar">
-  <meta property="og:description" content="Sohbet kapansa bile sıfırlanmayan, tamamen cihazında yaşayan yerel bilişsel hafıza mimarisi.">
+  <meta property="og:description" content="Sohbet kapansa bile sıfırlanmayan, zamana duyarlı bilişsel hafıza mimarisi.">
   <meta property="og:image" content="https://www.synapheai.com.tr/static/bloom_bg_blended.jpg">
   <meta property="og:url" content="https://www.synapheai.com.tr/bilgi">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Bilgi & Benchmark — Synaphe Akademik Sonuçlar">
-  <meta name="twitter:description" content="Sohbet kapansa bile sıfırlanmayan, tamamen cihazında yaşayan yerel bilişsel hafıza mimarisi.">
+  <meta name="twitter:description" content="Sohbet kapansa bile sıfırlanmayan, zamana duyarlı bilişsel hafıza mimarisi.">
   <meta name="twitter:image" content="https://www.synapheai.com.tr/static/bloom_bg_blended.jpg">
 
   <!-- Favicons -->
@@ -72,7 +72,7 @@
         "applicationCategory": "EducationalApplication, DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux, Web",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-        "description": "Eidetis Engine üzerinde çalışan zamansal bilgi grafiği ve yerel kişisel yapay zekâ."
+        "description": "Eidetis Engine üzerinde çalışan zamansal bilgi grafiği ve hafızalı kişisel yapay zekâ."
       }
     ]
   }
@@ -752,7 +752,20 @@
         </div>
 
         <div class="bench-box" style="margin-bottom:24px;">
-          <div class="kicker" style="margin-bottom:10px;"><span>DEĞERLENDİRME ÖZETİ (N=132 • 4 KADEMELİ ABLASYON)</span></div>
+          <div class="kicker" style="margin-bottom:10px;"><span>GERÇEK VERİ: LoCoMo (Maharana vd., 2024) — N=772 SORU, TEST BÖLÜMÜ</span></div>
+          <div class="code-wrap">
+            <pre class="code-block">Metrik: kanıt-diyalog Recall@5 / Recall@10 (LLM kullanılmadan, deterministik)
+Recency (son mesajlar) : %0.2  / %0.8
+TF-IDF                 : %46.2 / %53.3
+BM25 (güçlü baz çizgi)  : %48.9 / %56.2
+Synaphe-Graph          : %51.9 / %58.7
+BM25'e karşı fark      : +3.0 pp [95% GA +0.8, +5.1] (anlamlı, ancak mütevazı)
+Not: Parametreler yalnızca dev bölümünde (konuşma 1-5) seçildi.</pre>
+          </div>
+        </div>
+
+        <div class="bench-box" style="margin-bottom:24px;">
+          <div class="kicker" style="margin-bottom:10px;"><span>KENDİ ÜRETTİĞİMİZ SENTETİK DEĞERLENDİRME (N=132 • 4 KADEMELİ ABLASYON)</span></div>
           <div class="code-wrap">
             <pre class="code-block">Deney Seti         : 120 çeldiricili sorgu + 12 doğrulama testi (Toplam N=132) | Süre: 184.14 ms
 Çeldirici Gürültüsü: Her senaryoda 50 belge / 60 graf kenarı
@@ -824,13 +837,13 @@ Synaphe Bilişsel   : 120/120 (%100.0) [95% CI: [96.9, 100.0]]
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
                 <span>Verilerim nerede tutulur, başkaları görebilir mi?</span><span class="faq-plus">+</span>
               </button>
-              <div class="faq-a">Hayır. Her kullanıcının sohbetleri ve hafıza grafiği kendi hesabına özel izole alanda saklanır. Yerel kurulumda ise veriler tamamen kendi cihazınızda kalır.</div>
+              <div class="faq-a">Hesabınıza bağlı hafıza ve sohbetler başkalarına açık değildir. Ancak web sürümünde yanıt üretmek için mesajlarınız Google Gemini API'sine gönderilir ve hesap senkronizasyonu açıksa özel hesap alanınızda bulutta saklanır. Verilerin tamamen cihazda kalması yalnızca yerel Python kurulumunda (kendi modeliniz) mümkündür.</div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
                 <span>İnternetsiz (çevrimdışı) çalışır mı?</span><span class="faq-plus">+</span>
               </button>
-              <div class="faq-a">Evet. Yerel kurulum seçeneğiyle tamamen çevrimdışı çalışabilir. Web ve masaüstü uygulamaları ise ek kurulum gerektirmeden doğrudan kullanılabilir.</div>
+              <div class="faq-a">Web sürümü internet gerektirir. Yerel Python kurulumu kendi yerel modelinizle çevrimdışı çalıştırılabilir; bunun için teknik kurulum gerekir.</div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" onclick="toggleFaq(this)">
