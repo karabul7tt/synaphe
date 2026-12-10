@@ -4560,6 +4560,54 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         }
       });
 
+      // Pass 3: Bi-Temporal AGM history linking — attach archived/past facts directly onto the active
+      // node that superseded them on the SAME branch (e.g. "Telefonu düzeldi" - - (önceki) - -> "Telefonu bozuldu",
+      // "Beşiktaş" - - (önceki) - -> "Kadıköy")
+      const singularRels = new Set(['isim', 'konum', 'gelecek_konum', 'sevgilisi', 'iş', 'okul', 'bölüm']);
+      const archivedFacts = factNodesAll.filter(n => n.archived);
+      archivedFacts.forEach(arch => {
+        if (parentOf.has(arch.id)) return;
+        const archSubj = trLower(arch.fact.subject || 'Sen');
+        const archRel = trLower(arch.fact.relation || '');
+        let successor = null;
+        let bestScore = 0;
+
+        for (const act of activeFacts) {
+          if (createsCycle(arch.id, act.id)) continue;
+          const actSubj = trLower(act.fact.subject || 'Sen');
+          const actRel = trLower(act.fact.relation || '');
+          let score = 0;
+
+          // 1) Direct opposite-state pair (e.g. "Telefonu bozuldu" -> "Telefonu düzeldi")
+          if (archSubj === actSubj && isOppositeState(arch.fact.value, act.fact.value)) {
+            score = 120;
+          }
+          // 2) Same concept polarity/upgrade supersession (e.g. archived "not: Muzlu protein tozu" -> active "sevmiyor: Muzlu protein tozu")
+          else if (sameConceptTokens(arch.fact.value, act.fact.value)) {
+            score = 110;
+          }
+          // 3) Same singular AGM relation (e.g. archived "konum: Kadıköy" -> active "konum: Beşiktaş")
+          else if (archSubj === actSubj && singularRels.has(archRel) && archRel === actRel) {
+            score = 100;
+          }
+          // 4) Same subject + shared leading noun/topic stem (e.g. "Telefonu kırıldı" -> "Telefonu tamir oldu")
+          else if (archSubj === actSubj && arch.stems.length && act.stems.length) {
+            const shared = arch.stems.filter(st => act.stems.includes(st));
+            if (shared.length >= 2 || (shared.length === 1 && arch.stems[0] === act.stems[0])) {
+              score = 70 + shared.length * 10;
+            }
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            successor = act;
+          }
+        }
+        if (successor) {
+          parentOf.set(arch.id, successor.id);
+        }
+      });
+
       // Compute depth & place primary branches on inner ring, sub-branches extending outward along parent's branch
       const primaryNodes = factNodesAll.filter(n => !parentOf.has(n.id));
       const childNodes = factNodesAll.filter(n => parentOf.has(n.id));
@@ -4614,7 +4662,9 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const isBranch = sourceId !== 'root_user';
         const parentNd = isBranch ? idToNode.get(sourceId) : null;
         let edgeLabel = String(f.relation || '').replace(/_/g, ' ');
-        if (isAllergyFact(f)) {
+        if (nd.archived && isBranch) {
+          edgeLabel = 'önceki';
+        } else if (isAllergyFact(f)) {
           edgeLabel = 'alerji';
         } else if (isNegativeFact(f)) {
           edgeLabel = 'sevmiyor';
@@ -4626,6 +4676,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         edges.push({
           from: sourceId, to: nd.id,
           kind: nd.archived ? 'archived' : (isBranch ? 'branch' : 'primary'),
+          isBranch,
           label: edgeLabel,
           color: (GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik).edge
         });
@@ -4851,8 +4902,8 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const rest = e.kind === 'branch' ? 88 : (e.kind === 'web' ? 116 : 138);
-        const k = e.kind === 'branch' ? 0.046 : (e.kind === 'web' ? 0.016 : 0.030);
+        const rest = (e.kind === 'branch' || e.isBranch) ? 88 : (e.kind === 'web' ? 116 : 138);
+        const k = (e.kind === 'branch' || e.isBranch) ? 0.046 : (e.kind === 'web' ? 0.016 : 0.030);
         const force = (dist - rest) * k;
         const fx = (dx / dist) * force, fy = (dy / dist) * force;
         if (a !== gDragNode && a.kind !== 'center') { a.vx += fx; a.vy += fy; }
