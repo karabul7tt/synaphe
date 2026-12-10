@@ -4296,10 +4296,46 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       deleteFact(factId);
     }
 
+    function trGraphStem(word) {
+      let w = trLower(String(word || '')).replace(/^[^a-zçğıöşü0-9]+|[^a-zçğıöşü0-9]+$/g, '');
+      if (w.length <= 3) return w;
+      const suffixes = [
+        'lardan', 'lerden', 'larında', 'lerinde', 'ları', 'leri',
+        'ndan', 'nden', 'nda', 'nde', 'dan', 'den', 'tan', 'ten',
+        'lar', 'ler', 'lık', 'lik', 'luk', 'lük',
+        'da', 'de', 'ta', 'te', 'ya', 'ye', 'ın', 'in', 'un', 'ün',
+        'sı', 'si', 'su', 'sü', 'ı', 'i', 'u', 'ü'
+      ];
+      for (const sfx of suffixes) {
+        if (w.endsWith(sfx) && w.length - sfx.length >= 3) {
+          w = w.slice(0, -sfx.length);
+          break;
+        }
+      }
+      return w;
+    }
+
+    const GRAPH_STOP_WORDS = new Set([
+      'bir', 've', 'ile', 'için', 'gibi', 'çok', 'daha', 'olan', 'var', 'yok',
+      'ben', 'sen', 'benim', 'senin', 'artık', 'olarak', 'alacak', 'alacağım',
+      'oldu', 'etti', 'severim', 'seviyorum', 'istiyorum', 'hakkında'
+    ]);
+
+    function graphMeaningfulStems(text) {
+      const raw = trLower(String(text || '')).replace(/[^a-zçğıöşü0-9\s]/g, ' ').split(/\s+/);
+      const out = [];
+      for (const tok of raw) {
+        if (tok.length < 3 || GRAPH_STOP_WORDS.has(tok)) continue;
+        const st = trGraphStem(tok);
+        if (st.length >= 3 && !GRAPH_STOP_WORDS.has(st) && !out.includes(st)) out.push(st);
+      }
+      return out;
+    }
+
     function rebuildGraphTopology() {
       const userLabel = authUser?.name || profile.name || 'Sen';
       const items = state.facts.slice(0, 36);
-      const sig = userLabel + '|' + items.map(f => `${f.id}:${f.status}:${f.relation}:${f.value}:${f.strength || 1}`).join(',');
+      const sig = userLabel + '|' + items.map(f => `${f.id}:${f.status}:${f.subject || 'Sen'}:${f.relation}:${f.value}:${f.strength || 1}`).join(',');
       if (sig === gSimSig && gSimNodes.length) return;
       gSimSig = sig;
 
@@ -4310,7 +4346,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       const centerNode = {
         id: 'root_user', kind: 'center', etype: 'root',
         label: userLabel, fullLabel: userLabel,
-        x: 0, y: 0, vx: 0, vy: 0, r: 24
+        x: 0, y: 0, vx: 0, vy: 0, r: 24, depth: 0
       };
       if (prevPos.has('root_user')) Object.assign(centerNode, prevPos.get('root_user'));
       nodes.push(centerNode);
@@ -4321,50 +4357,177 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         return typeOrder.indexOf(classifyGraphEntity(a)) - typeOrder.indexOf(classifyGraphEntity(b));
       });
 
-      const total = Math.max(sortedItems.length, 1);
-      sortedItems.forEach((f, idx) => {
+      const factNodesAll = sortedItems.map(f => {
         const etype = classifyGraphEntity(f);
         const isArch = f.status === 'archived';
         const str = f.strength || 1.0;
-        // Organic spiderweb placement on concentric radial rings
-        const angle = (idx / total) * Math.PI * 2 - Math.PI / 2;
-        const ring = total > 10 ? (idx % 2 === 0 ? 128 : 178) : 138;
-        const nd = {
+        return {
           id: f.id, kind: 'fact', etype, fact: f,
           label: f.value.length > 18 ? f.value.slice(0, 17) + '…' : f.value,
           fullLabel: f.value,
-          x: Math.cos(angle) * ring,
-          y: Math.sin(angle) * ring,
-          vx: 0, vy: 0,
+          stems: graphMeaningfulStems(f.value),
+          x: 0, y: 0, vx: 0, vy: 0,
           r: isArch ? 9.5 : Math.min(17, 12 + (str - 1) * 1.4),
-          archived: isArch
+          archived: isArch,
+          depth: 1
         };
+      });
+
+      // Build lookup & resolve true hierarchical parent for each node (Root -> Parent -> Child branch)
+      const valToNode = new Map();
+      const idToNode = new Map();
+      factNodesAll.forEach(n => {
+        idToNode.set(n.id, n);
+        if (!n.archived) valToNode.set(trLower(n.fullLabel), n);
+      });
+
+      const userLow = trLower(userLabel);
+      const parentOf = new Map();
+      const createsCycle = (childId, candParentId) => {
+        let cur = candParentId;
+        const seen = new Set([childId]);
+        while (cur && cur !== 'root_user') {
+          if (seen.has(cur)) return true;
+          seen.add(cur);
+          cur = parentOf.get(cur);
+        }
+        return false;
+      };
+
+      // Pass 1: Explicit non-user subject matches (e.g. subject:"Çay" -> "İnce belli bardak")
+      factNodesAll.forEach(nd => {
+        const f = nd.fact;
+        const subj = String(f.subject || 'Sen').trim();
+        const subjLow = trLower(subj);
+        if (!subj || subjLow === 'sen' || subjLow === 'ben' || subjLow === userLow) return;
+        let match = valToNode.get(subjLow);
+        if (!match) {
+          const sStems = graphMeaningfulStems(subj);
+          if (sStems.length) {
+            match = factNodesAll.find(c =>
+              c.id !== nd.id && !c.archived &&
+              (trLower(c.fullLabel).includes(subjLow) || sStems.every(st => c.stems.includes(st)))
+            );
+          }
+        }
+        if (match && match.id !== nd.id && !createsCycle(nd.id, match.id)) {
+          parentOf.set(nd.id, match.id);
+        }
+      });
+
+      // Pass 2: Implicit concept-refinement hierarchy (e.g. "Çay" -> "İnce belli bardakta çay",
+      // "Protein tozu alacak" -> "Muzlu protein tozu") so related details branch from their parent concept
+      const activeFacts = factNodesAll.filter(n => !n.archived);
+      activeFacts.forEach(nd => {
+        if (parentOf.has(nd.id) || !nd.stems.length) return;
+        let bestParent = null;
+        let bestScore = 0;
+        const ndLow = trLower(nd.fullLabel);
+        const ndTime = nd.fact.updatedAt || 0;
+
+        for (const cand of activeFacts) {
+          if (cand.id === nd.id || !cand.stems.length) continue;
+          if (createsCycle(nd.id, cand.id)) continue;
+          const candLow = trLower(cand.fullLabel);
+          const shared = cand.stems.filter(st => nd.stems.includes(st));
+          if (!shared.length) continue;
+
+          // Case A: All meaningful stems of a shorter/more general concept appear inside this child
+          // (e.g. "Çay" inside "İnce belli bardakta çay")
+          const isSubsetParent =
+            shared.length === cand.stems.length &&
+            cand.stems.length < nd.stems.length &&
+            candLow.length < ndLow.length;
+
+          // Case B: Multi-word shared topic (e.g. "Protein tozu alacak" -> "Muzlu protein tozu")
+          const candTime = cand.fact.updatedAt || 0;
+          const isTopicParent =
+            shared.length >= 2 &&
+            (candTime < ndTime || (candTime === ndTime && candLow.length < ndLow.length));
+
+          if (isSubsetParent || isTopicParent) {
+            const score = (isSubsetParent ? 100 : 50) + shared.length * 10 - cand.stems.length;
+            if (score > bestScore) {
+              bestScore = score;
+              bestParent = cand;
+            }
+          }
+        }
+        if (bestParent) {
+          parentOf.set(nd.id, bestParent.id);
+        }
+      });
+
+      // Compute depth & place primary branches on inner ring, sub-branches extending outward along parent's branch
+      const primaryNodes = factNodesAll.filter(n => !parentOf.has(n.id));
+      const childNodes = factNodesAll.filter(n => parentOf.has(n.id));
+      const childrenByParent = new Map();
+      childNodes.forEach(c => {
+        const pid = parentOf.get(c.id);
+        if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
+        childrenByParent.get(pid).push(c);
+      });
+
+      const primaryTotal = Math.max(primaryNodes.length, 1);
+      primaryNodes.forEach((nd, idx) => {
+        const angle = (idx / primaryTotal) * Math.PI * 2 - Math.PI / 2;
+        const ring = primaryTotal > 10 ? (idx % 2 === 0 ? 126 : 168) : 132;
+        nd.x = Math.cos(angle) * ring;
+        nd.y = Math.sin(angle) * ring;
+        nd.branchAngle = angle;
+        nd.depth = 1;
         if (prevPos.has(nd.id)) Object.assign(nd, prevPos.get(nd.id));
         nodes.push(nd);
       });
 
-      // Connect each fact from its real subject (true Multi-Subject Knowledge Graph: Sen -> X or Entity -> Y)
-      const valToNodeId = new Map();
-      nodes.forEach(n => {
-        if (n.kind === 'fact') valToNodeId.set(trLower(n.fullLabel), n.id);
-      });
-      nodes.filter(n => n.kind === 'fact').forEach(nd => {
+      // Place child nodes extending radially outward from their parent node along the same branch
+      const placeChildren = (parentNode, depth) => {
+        const kids = childrenByParent.get(parentNode.id) || [];
+        kids.forEach((kid, ki) => {
+          const baseAngle = Math.atan2(parentNode.y, parentNode.x) || parentNode.branchAngle || -Math.PI / 2;
+          const spread = kids.length === 1 ? 0 : ((ki - (kids.length - 1) / 2) * 0.42);
+          const ang = baseAngle + spread;
+          kid.depth = depth;
+          kid.r = kid.archived ? 8.5 : Math.max(9.5, kid.r - 1.8);
+          kid.branchAngle = ang;
+          kid.x = parentNode.x + Math.cos(ang) * 92;
+          kid.y = parentNode.y + Math.sin(ang) * 92;
+          // If this node was previously stuck on the old root star ring, gently push it onto its new parent branch
+          if (prevPos.has(kid.id)) {
+            const p = prevPos.get(kid.id);
+            const distToParent = Math.hypot(p.x - parentNode.x, p.y - parentNode.y);
+            if (distToParent < 135) Object.assign(kid, p);
+          }
+          nodes.push(kid);
+          placeChildren(kid, depth + 1);
+        });
+      };
+      primaryNodes.forEach(p => placeChildren(p, 2));
+
+      // Create primary & sub-branch edges
+      const directEdgePairs = new Set();
+      factNodesAll.forEach(nd => {
         const f = nd.fact;
-        const subj = String(f.subject || 'Sen').trim();
-        const sourceId = (subj && subj !== 'Sen' && valToNodeId.has(trLower(subj)))
-          ? valToNodeId.get(trLower(subj))
-          : 'root_user';
+        const sourceId = parentOf.get(nd.id) || 'root_user';
+        const isBranch = sourceId !== 'root_user';
+        const parentNd = isBranch ? idToNode.get(sourceId) : null;
+        let edgeLabel = String(f.relation || '').replace(/_/g, ' ');
+        if (isBranch && parentNd && trLower(edgeLabel) === trLower(String(parentNd.fact.relation || ''))) {
+          edgeLabel = 'detay';
+        }
+        const pairKey = sourceId < nd.id ? `${sourceId}|${nd.id}` : `${nd.id}|${sourceId}`;
+        directEdgePairs.add(pairKey);
         edges.push({
           from: sourceId, to: nd.id,
-          kind: nd.archived ? 'archived' : 'primary',
-          label: String(f.relation || '').replace(/_/g, ' '),
+          kind: nd.archived ? 'archived' : (isBranch ? 'branch' : 'primary'),
+          label: edgeLabel,
           color: (GRAPH_ENTITY_STYLES[nd.etype] || GRAPH_ENTITY_STYLES.ozellik).edge
         });
       });
 
-      // Spiderweb cross-edges between outer entity nodes (shared terms + semantic cluster chords)
+      // Spiderweb cross-edges between outer entity nodes (skip pairs already linked as parent->child)
       const factNodes = nodes.filter(n => n.kind === 'fact' && !n.archived);
-      const edgeSeen = new Set();
+      const edgeSeen = new Set(directEdgePairs);
       const addWebEdge = (aId, bId, label, color) => {
         const key = aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
         if (aId === bId || edgeSeen.has(key)) return;
@@ -4372,40 +4535,16 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         edges.push({ from: aId, to: bId, kind: 'web', label: label || '', color });
       };
 
-      // 1) Explicit entity/lexical cross-links (e.g. "Kedi (Pamuk)" <-> "Pamuk" <-> "Kedi")
-      const tokensOf = (f) => `${f.value || ''} ${f.detail || ''}`.toLowerCase()
-        .replace(/[^a-zçğıöşü0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4);
+      // Real lexical/entity cross-links only (using Turkish stemmer including 3-letter words like "çay")
+      // Avoid fake chords between unrelated nodes (e.g. "Çay" vs "Telefonu düzeldi")
       for (let i = 0; i < factNodes.length; i++) {
-        const tA = new Set(tokensOf(factNodes[i].fact));
+        const tA = new Set(factNodes[i].stems || []);
         for (let j = i + 1; j < factNodes.length; j++) {
-          const tB = tokensOf(factNodes[j].fact);
+          const tB = factNodes[j].stems || [];
           if (tB.some(w => tA.has(w))) {
             const st = GRAPH_ENTITY_STYLES[factNodes[j].etype] || GRAPH_ENTITY_STYLES.kisi;
             addWebEdge(factNodes[i].id, factNodes[j].id, '', st.edge);
           }
-        }
-      }
-
-      // 2) Spiderweb cluster chords connecting related entities of the same semantic type
-      const byType = new Map();
-      factNodes.forEach(n => {
-        if (!byType.has(n.etype)) byType.set(n.etype, []);
-        byType.get(n.etype).push(n);
-      });
-      byType.forEach((grp, etype) => {
-        if (grp.length < 2) return;
-        const st = GRAPH_ENTITY_STYLES[etype] || GRAPH_ENTITY_STYLES.kisi;
-        for (let i = 0; i < grp.length - 1; i++) {
-          addWebEdge(grp[i].id, grp[i + 1].id, '', st.edge);
-        }
-      });
-
-      // 3) Cross-type bridge when two neighboring nodes share goal/location/person context
-      if (factNodes.length >= 4) {
-        const kisiGrp = byType.get('kisi') || [];
-        const ozGrp = byType.get('ozellik') || [];
-        if (kisiGrp.length && ozGrp.length) {
-          addWebEdge(ozGrp[ozGrp.length - 1].id, kisiGrp[0].id, '', GRAPH_ENTITY_STYLES.kisi.edge);
         }
       }
 
@@ -4598,24 +4737,32 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
           if (b !== gDragNode && b.kind !== 'center') { b.vx += fx; b.vy += fy; }
         }
       }
-      // Spring attraction along primary spokes & outer spiderweb chords
+      // Spring attraction along primary spokes, sub-branches & outer spiderweb chords
       gSimEdges.forEach(e => {
         const a = nodeMap.get(e.from), b = nodeMap.get(e.to);
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const rest = e.kind === 'web' ? 112 : 148;
-        const k = e.kind === 'web' ? 0.018 : 0.028;
+        const rest = e.kind === 'branch' ? 88 : (e.kind === 'web' ? 116 : 138);
+        const k = e.kind === 'branch' ? 0.046 : (e.kind === 'web' ? 0.016 : 0.030);
         const force = (dist - rest) * k;
         const fx = (dx / dist) * force, fy = (dy / dist) * force;
         if (a !== gDragNode && a.kind !== 'center') { a.vx += fx; a.vy += fy; }
         if (b !== gDragNode && b.kind !== 'center') { b.vx -= fx; b.vy -= fy; }
       });
-      // Mild central gravity + strong damping for silky settling
+      // Mild central gravity for primary nodes; gentle outward radial drift for sub-branch children
       nodes.forEach(n => {
         if (n === gDragNode || n.kind === 'center') return;
-        n.vx = (n.vx - n.x * 0.0022) * 0.80;
-        n.vy = (n.vy - n.y * 0.0022) * 0.80;
+        if ((n.depth || 1) >= 2) {
+          const rDist = Math.hypot(n.x, n.y) || 1;
+          const targetR = 132 + ((n.depth || 2) - 1) * 86;
+          const radialPush = (targetR - rDist) * 0.008;
+          n.vx = (n.vx + (n.x / rDist) * radialPush) * 0.78;
+          n.vy = (n.vy + (n.y / rDist) * radialPush) * 0.78;
+        } else {
+          n.vx = (n.vx - n.x * 0.0022) * 0.80;
+          n.vy = (n.vy - n.y * 0.0022) * 0.80;
+        }
         n.x += n.vx; n.y += n.vy;
       });
     }

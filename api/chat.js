@@ -476,7 +476,8 @@ Kullanıcı doğrudan veya dolaylı olarak bir resim, görsel, fotoğraf, illüs
 GİZLİ HAFIZA & STİL ADAPTASYONU (YALNIZCA YENİ KİŞİSEL BİLGİ VEYA TERCİH VARSA):
 Kullanıcı kendisi veya çevresindeki kişiler/projeler hakkında YENİ ve kalıcı bir gerçek, zaman aralığı veya çalışma/yanıt stili paylaştıysa yanıtının EN SONUNA şu gizli etiketi ekle:
 <synaphe_memory>[{"subject":"Sen","relation":"konum","value":"İzmir","validFrom":"2025","validUntil":"","detail":"Kısa bağlam"}]</synaphe_memory>
-İzin verilen relation türleri: "isim", "konum", "gelecek_konum", "iş", "okul", "bölüm", "hedef", "tercih", "stil", "proje", "plan", "arkadaşı", "sevgilisi", "sınav_notu", "not".
+İzin verilen relation türleri: "isim", "konum", "gelecek_konum", "iş", "okul", "bölüm", "hedef", "tercih", "detay", "stil", "proje", "plan", "arkadaşı", "sevgilisi", "sınav_notu", "not".
+- **Hiyerarşik Dal / Alt Kavram (Aynı Daldan Uzanma):** Kullanıcı hafızada zaten bulunan bir tercih, proje, hedef, nesne veya konu hakkında **alt detay / özellik** veriyorsa (ör. hafızada "Çay" varken "ince belli bardak" derse veya "Protein tozu" varken "muzlu" derse), `"subject"` alanına `"Sen"` yerine **o üst kavramın tam adını** yaz ve `"relation":"detay"` kullan (ör. `{"subject":"Çay","relation":"detay","value":"İnce belli bardak"}`). Böylece alt bilgi kök yerine üst kavramın dalından uzanır.
 - **Eş-gönderim (Coreference):** Kullanıcı "o / orası / kendisi" gibi zamirler kullandıysa son mesajlardaki gerçek kişi/yer/proje adını çözüp "subject" veya "value" alanına gerçek adıyla yaz (ör. "Kardeşim Emre İTÜ'de okuyor" -> {"subject":"Emre","relation":"okul","value":"İTÜ"}).
 - **Çift-Zamansal (Bi-Temporal):** Kullanıcı geçmiş bir tarih/yıl aralığı belirttiyse (ör. "2022-2024 arası Bursa'da yaşadım"), "validFrom":"2022","validUntil":"2024" ekle ve mevcut aktif konumu ezme.
 - Gelecek zamanlı taşınma için "gelecek_konum" kullan, mevcut "konum"u ezme.
