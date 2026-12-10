@@ -9,6 +9,7 @@
 
 import { applyCors, checkRateLimit, getGeminiApiKeys } from './_guard.js';
 import { fetchUrlClean } from './fetch.js';
+import { redactPii, buildMemoryReceipts, scanPromptInjection } from './_pii.js';
 
 const BALANCED_MODELS = [
   'gemini-3-flash-preview',
@@ -565,7 +566,34 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-    const message = String(body.message || '').trim().slice(0, 16000);
+    const rawMessage = String(body.message || '').trim().slice(0, 16000);
+    const piiShieldEnabled = body.piiShield !== false;
+    const piiRes = piiShieldEnabled
+      ? redactPii(rawMessage)
+      : { redactedText: rawMessage, hasPii: false, count: 0, categories: [] };
+    const message = piiRes.redactedText;
+    const piiShieldMeta = { hasPii: piiRes.hasPii, count: piiRes.count, categories: piiRes.categories };
+    const poisonScan = scanPromptInjection(rawMessage);
+    if (poisonScan.blocked) {
+      const blockedReply = 'Güvenlik kalkanı bu mesajda potansiyel bellek manipülasyonu (Prompt Injection) deseni tespit ettiği için hafızaya yazmadı.';
+      if (Boolean(body.stream)) {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.write(`data: ${JSON.stringify({ type: 'delta', text: blockedReply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', reply: blockedReply, facts: [], memoryReceipts: [], piiShield: piiShieldMeta, poisoningBlocked: true, matchedRules: poisonScan.matchedRules, tasks: [], sources: [] })}\n\n`);
+        return res.end();
+      }
+      return res.status(200).json({
+        configured: true,
+        reply: blockedReply,
+        facts: [],
+        memoryReceipts: [],
+        piiShield: piiShieldMeta,
+        poisoningBlocked: true,
+        matchedRules: poisonScan.matchedRules,
+        sources: []
+      });
+    }
     const userName = String(body.userName || '').trim().slice(0, 60);
     const memoryContext = String(body.memoryContext || 'Henüz kayıtlı bilgi yok.').slice(0, 8000);
     const thinkingMode = String(body.thinkingMode || 'balanced');
@@ -814,7 +842,7 @@ export default async function handler(req, res) {
         if (reply.length > emittedLen) {
           res.write(`data: ${JSON.stringify({ type: 'delta', text: reply.slice(emittedLen) })}\n\n`);
         }
-        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, tasks, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), council: councilDebate, agentSteps, usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', reply, facts, memoryReceipts: buildMemoryReceipts(facts), piiShield: piiShieldMeta, tasks, imagePrompt, thoughtSummary: thoughtText.trim().slice(0, 3500), council: councilDebate, agentSteps, usedDeep: deep, usedDeepResearch: deepResearch, sources, model })}\n\n`);
         return res.end();
       }
       if (streamHeadersSent) {
@@ -888,6 +916,8 @@ export default async function handler(req, res) {
             model,
             usedDeep: deep,
             facts,
+            memoryReceipts: buildMemoryReceipts(facts),
+            piiShield: piiShieldMeta,
             tasks,
             imagePrompt,
             council: jsonCouncil,

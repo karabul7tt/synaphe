@@ -1650,7 +1650,10 @@
       <div id="memoryHealthBody" style="display:flex; flex-direction:column; gap:12px; font-size:12.5px; color:var(--text-soft);"></div>
       <div id="consolidationStatus" style="font-size:12px; color:var(--gold); min-height:18px; margin-top:8px;"></div>
       <div style="display:flex; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap;">
-        <button type="button" class="tb-btn" onclick="exportSynapheBrain()" style="font-size:11.5px;">.synaphe Beyin İndir</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="tb-btn" onclick="exportSynapheBrain()" style="font-size:11.5px;">.synaphe İndir</button>
+          <button type="button" class="tb-btn" onclick="exportEncryptedSynapheBrain()" style="font-size:11.5px; border-color:var(--gold-border); color:var(--gold);">AES-256 Şifreli Kasa</button>
+        </div>
         <button type="button" class="btn-primary" id="btnRunConsolidation" onclick="runMemoryConsolidation()" style="padding:8px 16px; font-size:12.5px;">Bellek Konsolidasyonu Çalıştır</button>
       </div>
     </div>
@@ -3227,6 +3230,14 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (res.ok && data.reply) {
           const traces = [];
           const memNotes = applyFactsToMemory(data.facts);
+          if (data.piiShield && data.piiShield.hasPii) {
+            traces.push(`PII Kalkanı: ${data.piiShield.count} hassas veri maskelendi (${(data.piiShield.categories || []).join(', ')})`);
+            synToast(`PII Kalkanı: ${data.piiShield.count} hassas veri buluta gitmeden maskelendi.`, 'gold');
+          }
+          if (data.poisoningBlocked) {
+            traces.push('Güvenlik Duvarı: Prompt Injection engellendi');
+            synToast('Güvenlik kalkanı bellek manipülasyonu denemesini engelledi.', 'error');
+          }
           if (data.usedDeep) traces.unshift('Derin Düşünme');
           let imageUrl = '';
           let fallbackUrl = '';
@@ -3786,6 +3797,109 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       else fallback();
     }
 
+    // Web Crypto AES-256-GCM + PBKDF2-SHA256 (300,000 iterations) Encrypted .synaphe Vault
+    function synPasswordPrompt(title, subtitle = '') {
+      return new Promise((resolve) => {
+        const bg = document.createElement('div');
+        bg.className = 'modal-bg open';
+        bg.style.zIndex = '9999';
+        bg.innerHTML = `
+          <div class="modal-card" style="max-width:410px;">
+            <h3 style="margin:0 0 6px;">${escapeHtml(title)}</h3>
+            ${subtitle ? `<p style="font-size:12px; color:var(--text-soft); margin:0 0 12px;">${escapeHtml(subtitle)}</p>` : ''}
+            <input type="password" id="_synVaultPw" class="gnp-input" style="padding:9px 11px; font-size:13px; margin-bottom:12px;" placeholder="Kasa parolası (en az 4 karakter)...">
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" class="tb-btn" id="_synVaultCancel">Vazgeç</button>
+              <button type="button" class="btn-primary" id="_synVaultOk" style="padding:7px 15px; font-size:12.5px;">Onayla</button>
+            </div>
+          </div>`;
+        document.body.appendChild(bg);
+        const inp = bg.querySelector('#_synVaultPw');
+        setTimeout(() => inp?.focus(), 30);
+        const close = (val) => { bg.remove(); resolve(val); };
+        bg.querySelector('#_synVaultCancel').onclick = () => close(null);
+        bg.querySelector('#_synVaultOk').onclick = () => close(inp.value);
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') close(inp.value);
+          if (e.key === 'Escape') close(null);
+        });
+      });
+    }
+
+    async function computeBrainIntegrityHash(facts) {
+      try {
+        const canonical = JSON.stringify((facts || []).map(f => ({
+          id: f.id, r: f.relation, v: f.value, s: f.status, t: f.updatedAt || 0
+        })));
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    async function exportEncryptedSynapheBrain() {
+      if (!window.crypto?.subtle) {
+        synToast('Bu tarayıcı Web Crypto AES-256 şifrelemeyi desteklemiyor.', 'error');
+        return;
+      }
+      const pw = await synPasswordPrompt(
+        'AES-256-GCM Şifreli .synaphe Kasa',
+        'Tüm bellek düğümlerin, AGM arşivin ve SHA-256 bütünlük imzan tarayıcıda yerel olarak şifrelenir.'
+      );
+      if (!pw || pw.length < 4) {
+        if (pw !== null) synToast('Parola en az 4 karakter olmalıdır.', 'error');
+        return;
+      }
+      try {
+        const auditHash = await computeBrainIntegrityHash(state.facts);
+        const plainObj = {
+          format: 'synaphe-brain-v3',
+          exportedAt: new Date().toISOString(),
+          owner: authUser?.name || profile.name || 'Synaphe Kullanıcısı',
+          auditSha256: auditHash,
+          facts: state.facts || [],
+          projects: state.projects || [],
+          tasks: state.tasks || []
+        };
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+        const aesKey = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt, iterations: 300000, hash: 'SHA-256' },
+          keyMat,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt']
+        );
+        const cipherBuf = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv },
+          aesKey,
+          new TextEncoder().encode(JSON.stringify(plainObj))
+        );
+        const toB64 = (u8) => btoa(String.fromCharCode(...u8));
+        const envelope = {
+          format: 'synaphe-eidetis-vault-web-v3',
+          cipher: 'AES-256-GCM',
+          kdf: 'PBKDF2-HMAC-SHA256',
+          iterations: 300000,
+          auditSha256: auditHash,
+          createdAt: plainObj.exportedAt,
+          saltB64: toB64(salt),
+          ivB64: toB64(iv),
+          ciphertextB64: toB64(new Uint8Array(cipherBuf))
+        };
+        const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `synaphe_vault_aes256_${new Date().toISOString().slice(0, 10)}.synaphe`;
+        a.click();
+        synToast('AES-256-GCM şifreli .synaphe beyin kasası indirildi.', 'gold');
+      } catch (_) {
+        synToast('Şifreleme sırasında hata oluştu.', 'error');
+      }
+    }
+
     function exportSynapheBrain() {
       const payload = {
         format: 'synaphe-brain-v1',
@@ -3807,7 +3921,25 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       if (!file) return;
       try {
         const text = await file.text();
-        const data = JSON.parse(text);
+        let data = JSON.parse(text);
+        if (data && data.cipher === 'AES-256-GCM' && data.ciphertextB64) {
+          const pw = await synPasswordPrompt('Şifreli .synaphe Kasasını Aç', 'AES-256-GCM şifresini çözmek için kasa parolanı gir.');
+          if (!pw) return;
+          const fromB64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+          const salt = fromB64(data.saltB64);
+          const iv = fromB64(data.ivB64);
+          const ct = fromB64(data.ciphertextB64);
+          const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+          const aesKey = await crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: Number(data.iterations || 300000), hash: 'SHA-256' },
+            keyMat,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['decrypt']
+          );
+          const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
+          data = JSON.parse(new TextDecoder().decode(plainBuf));
+        }
         const importedFacts = Array.isArray(data.facts) ? data.facts : [];
         if (!importedFacts.length) {
           synToast('Bu .synaphe dosyasında geçerli bellek kaydı bulunamadı.', 'error');
@@ -3913,9 +4045,19 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
           <span><strong>Tulving Katmanları:</strong> Epizodik ${layers.epizodik} • Semantik ${layers.semantik} • Prosedürel ${layers.prosedurel}</span>
           <span style="color:var(--gold);">Somatik: ${escapeHtml(somatic.label)}</span>
         </div>
+        <div id="auditShaBadge" style="padding:7px 11px; border-radius:10px; background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.25); font-size:11.5px; color:#6ee7b7; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span><strong>Eidetis Güvenlik:</strong> PII Kalkanı &amp; Poisoning Duvarı Aktif</span>
+          <span style="font-family:var(--mono); font-size:10.5px;">SHA-256 doğrulanıyor...</span>
+        </div>
         ${strong.length ? `<div><div style="font-size:11px; font-weight:600; color:#fff; margin-bottom:5px;">En Güçlü Sinaptik Bağlar (Hebbian LTP)</div><div style="display:flex; flex-direction:column; gap:5px;">${strong.slice(0, 3).map(x => `<div style="display:flex; justify-content:space-between; padding:6px 9px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"><span><strong>${escapeHtml(x.fact.value)}</strong> <span style="opacity:0.65;">(${escapeHtml(x.fact.relation)})</span></span><span style="color:var(--gold); font-family:var(--mono); font-size:11px;">LTP ${x.str.toFixed(2)} • %${x.retPct}</span></div>`).join('')}</div></div>` : ''}
         ${weakening.length ? `<div><div style="font-size:11px; font-weight:600; color:#fca5a5; margin-bottom:5px;">Zayıflayan Kayıtlar (Pekiştirebilirsin)</div><div style="display:flex; flex-direction:column; gap:5px;">${weakening.slice(0, 3).map(x => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 9px; border-radius:8px; background:rgba(248,113,113,0.07); border:1px solid rgba(248,113,113,0.22);"><span>${escapeHtml(x.fact.value)} (%${x.retPct})</span><button type="button" class="gnp-btn" onclick="boostGraphNode('${x.fact.id}'); renderMemoryHealthReport();">Pekiştir</button></div>`).join('')}</div></div>` : '<div style="font-size:12px; color:var(--gold);">Tüm aktif bellek düğümlerin yüksek kalıcılık düzeyinde.</div>'}
       `;
+      computeBrainIntegrityHash(state.facts).then(h => {
+        const el = document.getElementById('auditShaBadge');
+        if (el && h) {
+          el.lastElementChild.textContent = `SHA-256: ${h.slice(0, 14)}…`;
+        }
+      });
     }
 
     // Real Sleep Consolidation Engine (Hippocampus -> Neocortex: Dedup + Wixted Pruning + AI Meta-Synthesis)
@@ -4930,6 +5072,8 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
               let finalThoughtSummary = '';
               let finalCouncil = [];
               let finalAgentSteps = [];
+              let finalPiiShield = null;
+              let finalPoisonBlocked = false;
 
               const renderLiveStream = () => {
                 let html = '';
@@ -4979,6 +5123,8 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
                       if (ev.thoughtSummary) finalThoughtSummary = String(ev.thoughtSummary);
                       if (Array.isArray(ev.council)) finalCouncil = ev.council;
                       if (Array.isArray(ev.agentSteps)) finalAgentSteps = ev.agentSteps;
+                      if (ev.piiShield) finalPiiShield = ev.piiShield;
+                      if (ev.poisoningBlocked) finalPoisonBlocked = true;
                     }
                   } catch (_) {}
                 }
@@ -4986,6 +5132,14 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
 
               if (accText.trim() || finalImagePrompt) {
                 const traces = [];
+                if (finalPiiShield && finalPiiShield.hasPii) {
+                  traces.push(`PII Kalkanı: ${finalPiiShield.count} hassas veri maskelendi (${(finalPiiShield.categories || []).join(', ')})`);
+                  synToast(`PII Kalkanı: ${finalPiiShield.count} hassas veri buluta gitmeden maskelendi.`, 'gold');
+                }
+                if (finalPoisonBlocked) {
+                  traces.push('Güvenlik Duvarı: Prompt Injection engellendi');
+                  synToast('Güvenlik kalkanı bellek manipülasyonu denemesini engelledi.', 'error');
+                }
                 if (finalCouncil.length) traces.push('Uzman Konseyi (3 Perspektif)');
                 if (finalUsedResearch) traces.push('Derin Araştırma');
                 else if (finalUsedDeep) traces.push('Derin Düşünme');
