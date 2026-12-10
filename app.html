@@ -1534,6 +1534,7 @@
           <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d97724;margin-right:4px;vertical-align:middle;"></i>Hedef</span>
           <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ead29c;margin-right:4px;vertical-align:middle;"></i>Eğitim</span>
           <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:4px;vertical-align:middle;"></i>Özellik</span>
+          <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:4px;vertical-align:middle;box-shadow:0 0 5px rgba(239,68,68,0.6);"></i>Sevmiyor</span>
         </div>
         <div class="gp-stats" style="left:auto; right:10px; gap:10px; justify-content:flex-end;">
           <span id="statNodes">Düğüm: 1</span>
@@ -2871,15 +2872,71 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       if (hx.length < 4 || hx !== hy) return false;
       return STATE_PAIRS.some(([p, q]) => (x.includes(p) && y.includes(q)) || (x.includes(q) && y.includes(p)));
     }
-    // One-time cleanup for older memories: the newer state archives the older opposite one.
+    const NEGATIVE_REL_RE = /^(sevmiyor|sevmedi|beğenmedi|begenmedi|hoşlanmıyor|hoslanmiyor|kaçınır|kacinir|nefret|olumsuz|yasak|dislike)$/;
+    const ALLERGY_REL_RE = /^(alerji|alerjisi|intolerans)$/;
+    const NEGATIVE_TEXT_RE = /(sevmed|sevmiy|beğenmed|begenmed|beğenmiy|begenmiy|hoşlanm|hoslanm|nefret|tadı\s*kötü|tadi\s*kotu|tadını\s*sev(med|miy)|tadini\s*sev(med|miy)|yapay\s*(bir\s*)?tad|baygın|baygin|iğren|igren|midem|istemiyor|istemem|kaçın|kacin|dislike|hates?)/i;
+    const ALLERGY_TEXT_RE = /(alerji|intolerans|dokunuyor|zehirli)/i;
+
+    function isAllergyFact(fact) {
+      if (!fact) return false;
+      const r = trLower(String(fact.relation || ''));
+      if (ALLERGY_REL_RE.test(r)) return true;
+      return ALLERGY_TEXT_RE.test(`${fact.value || ''} ${fact.detail || ''}`);
+    }
+
+    function isNegativeFact(fact) {
+      if (!fact) return false;
+      const r = trLower(String(fact.relation || ''));
+      if (NEGATIVE_REL_RE.test(r) || ALLERGY_REL_RE.test(r)) return true;
+      const txt = `${fact.value || ''} ${fact.detail || ''}`;
+      if (NEGATIVE_TEXT_RE.test(txt) && !/sevmediği\s+yok|sorun\s+yok/i.test(txt)) return true;
+      return false;
+    }
+
+    function sameConceptTokens(valA, valB) {
+      const norm = (s) => (typeof graphMeaningfulStems === 'function'
+        ? graphMeaningfulStems(s)
+        : trLower(String(s || '')).replace(/[^a-zçğıöşü0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3));
+      const a = norm(valA), b = norm(valB);
+      if (!a.length || !b.length) return false;
+      const setA = new Set(a), setB = new Set(b);
+      let inter = 0;
+      setA.forEach(t => { if (setB.has(t)) inter++; });
+      const union = setA.size + setB.size - inter;
+      // Strict concept identity so "Muzlu protein tozu" != "Çikolatalı protein tozu"
+      return inter === setA.size && inter === setB.size || (union > 0 && inter / union >= 0.85);
+    }
+
+    // One-time cleanup for older memories: the newer state archives the older opposite one,
+    // and older neutral notes carrying negative preference phrasing upgrade cleanly to "sevmiyor"/"alerji".
     function reconcileStateFacts() {
       let changed = false;
       const act = (state.facts || []).filter(f => f.status === 'active')
         .sort((p, q) => (q.updatedAt || 0) - (p.updatedAt || 0));
+      act.forEach(f => {
+        const r = trLower(String(f.relation || ''));
+        if (r === 'not' || r === 'tercih' || r === 'detay') {
+          if (isAllergyFact(f)) { f.relation = 'alerji'; changed = true; }
+          else if (isNegativeFact(f)) { f.relation = 'sevmiyor'; changed = true; }
+        }
+      });
       for (let i = 0; i < act.length; i++) {
         if (act[i].status !== 'active') continue;
         for (let j = i + 1; j < act.length; j++) {
-          if (act[j].status === 'active' && trLower(act[i].subject || 'Sen') === trLower(act[j].subject || 'Sen') && isOppositeState(act[i].value, act[j].value)) {
+          if (act[j].status !== 'active') continue;
+          const sameSubj = trLower(act[i].subject || 'Sen') === trLower(act[j].subject || 'Sen');
+          if (sameSubj && isOppositeState(act[i].value, act[j].value)) {
+            act[j].status = 'archived';
+            changed = true;
+            continue;
+          }
+          // Polarity AGM reconciliation: newer sevmiyor/tercih archives opposite or generic "not" on same item
+          const ri = trLower(act[i].relation || ''), rj = trLower(act[j].relation || '');
+          const iNeg = NEGATIVE_REL_RE.test(ri) || ALLERGY_REL_RE.test(ri);
+          const jNeg = NEGATIVE_REL_RE.test(rj) || ALLERGY_REL_RE.test(rj);
+          const iPos = ri === 'tercih' || ri === 'detay';
+          const jPos = rj === 'tercih' || rj === 'detay';
+          if (sameConceptTokens(act[i].value, act[j].value) && ((iNeg && (jPos || rj === 'not')) || (iPos && (jNeg || rj === 'not')))) {
             act[j].status = 'archived';
             changed = true;
           }
@@ -2891,6 +2948,16 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     function upsertFact(relation, value, detail = '', opts = {}) {
       const cleanVal = value.trim();
       if (!cleanVal) return null;
+      // Normalize negative/allergy sentiment so dislikes NEVER hide inside neutral "not" or positive "tercih"
+      let normRel = trLower(String(relation || 'not')).trim();
+      const probe = { relation: normRel, value: cleanVal, detail };
+      if (ALLERGY_REL_RE.test(normRel) || ((normRel === 'not' || normRel === 'tercih' || normRel === 'detay') && isAllergyFact(probe))) {
+        normRel = 'alerji';
+      } else if (NEGATIVE_REL_RE.test(normRel) || ((normRel === 'not' || normRel === 'tercih' || normRel === 'detay') && isNegativeFact(probe))) {
+        normRel = 'sevmiyor';
+      }
+      relation = normRel;
+
       const subject = String(opts.subject || 'Sen').trim() || 'Sen';
       const validFrom = String(opts.validFrom || '').trim();
       const validUntil = String(opts.validUntil || '').trim();
@@ -2910,11 +2977,26 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         });
       }
       if (!isPastInterval) {
+        const newIsNeg = relation === 'sevmiyor' || relation === 'alerji';
+        const newIsPos = relation === 'tercih' || relation === 'detay';
         state.facts.forEach(f => {
-          if (f.status === 'active' && trLower(f.subject || 'Sen') === trLower(subject) && isOppositeState(f.value, cleanVal)) {
+          if (f.status !== 'active') return;
+          if (trLower(f.subject || 'Sen') === trLower(subject) && isOppositeState(f.value, cleanVal)) {
             f.status = 'archived';
             conflictResolved = true;
             archivedOldFact = f;
+            return;
+          }
+          // Polarity AGM revision: sevmiyor <-> tercih archives opposite polarity; also upgrades bare "not" on same item
+          const fr = trLower(f.relation || '');
+          const fIsNeg = NEGATIVE_REL_RE.test(fr) || ALLERGY_REL_RE.test(fr);
+          const fIsPos = fr === 'tercih' || fr === 'detay';
+          if (sameConceptTokens(f.value, cleanVal)) {
+            if ((newIsNeg && (fIsPos || fr === 'not')) || (newIsPos && (fIsNeg || fr === 'not'))) {
+              f.status = 'archived';
+              conflictResolved = true;
+              archivedOldFact = f;
+            }
           }
         });
       }
@@ -3093,7 +3175,9 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     const SOMATIC_LEXICON = {
       sevgilisi: { v: 0.85, a: 0.80 }, arkadaşı: { v: 0.70, a: 0.50 }, hedef: { v: 0.80, a: 0.65 },
       proje: { v: 0.72, a: 0.62 }, sınav_notu: { v: 0.82, a: 0.68 }, gelecek_konum: { v: 0.75, a: 0.70 },
-      plan: { v: 0.55, a: 0.45 }, tercih: { v: 0.65, a: 0.50 }, iş: { v: 0.48, a: 0.55 }, konum: { v: 0.55, a: 0.35 }
+      plan: { v: 0.55, a: 0.45 }, tercih: { v: 0.65, a: 0.50 }, detay: { v: 0.50, a: 0.40 },
+      iş: { v: 0.48, a: 0.55 }, konum: { v: 0.55, a: 0.35 },
+      sevmiyor: { v: -0.72, a: 0.62 }, alerji: { v: -0.88, a: 0.82 }
     };
     function computeSomaticSummary(facts) {
       const active = (facts || []).filter(f => f.status === 'active');
@@ -3171,7 +3255,8 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         scoredActive.forEach(f => {
           const subj = f.subject && f.subject !== 'Sen' ? `[${f.subject}] ` : '';
           const per = (f.validFrom || f.validUntil) ? ` [${f.validFrom || ''}..${f.validUntil || 'şimdi'}]` : '';
-          lines.push(`- ${subj}${f.relation}: ${f.value}${per}${f.detail ? ' (' + f.detail + ')' : ''}`);
+          const tag = isAllergyFact(f) ? '[ALERJİ] ' : (isNegativeFact(f) ? '[SEVMİYOR / KAÇINIR] ' : '');
+          lines.push(`- ${tag}${subj}${f.relation}: ${f.value}${per}${f.detail ? ' (' + f.detail + ')' : ''}`);
         });
       }
       if (archivedAll.length) {
@@ -3509,13 +3594,14 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
     }
 
     const GRAPH_ENTITY_STYLES = {
-      root:    { label: 'Kök',     fill: '#fbbf24', border: '#fef9c3', edge: 'rgba(251, 191, 36, 0.72)' },
-      kisi:    { label: 'Kişi',    fill: '#3caea3', border: '#99f6e4', edge: 'rgba(60, 174, 163, 0.66)' },
-      konum:   { label: 'Konum',   fill: '#2a7b76', border: '#5eead4', edge: 'rgba(45, 212, 191, 0.58)' },
-      hedef:   { label: 'Hedef',   fill: '#d97724', border: '#fdba74', edge: 'rgba(217, 119, 36, 0.66)' },
-      egitim:  { label: 'Eğitim',  fill: '#ead29c', border: '#fef3c7', edge: 'rgba(234, 210, 156, 0.62)' },
-      ozellik: { label: 'Özellik', fill: '#eab308', border: '#fef08a', edge: 'rgba(234, 179, 8, 0.64)' },
-      arsiv:   { label: 'Arşiv',   fill: '#3a4749', border: '#7e9294', edge: 'rgba(126, 146, 148, 0.30)' }
+      root:    { label: 'Kök',      fill: '#fbbf24', border: '#fef9c3', edge: 'rgba(251, 191, 36, 0.72)' },
+      kisi:    { label: 'Kişi',     fill: '#3caea3', border: '#99f6e4', edge: 'rgba(60, 174, 163, 0.66)' },
+      konum:   { label: 'Konum',    fill: '#2a7b76', border: '#5eead4', edge: 'rgba(45, 212, 191, 0.58)' },
+      hedef:   { label: 'Hedef',    fill: '#d97724', border: '#fdba74', edge: 'rgba(217, 119, 36, 0.66)' },
+      egitim:  { label: 'Eğitim',   fill: '#ead29c', border: '#fef3c7', edge: 'rgba(234, 210, 156, 0.62)' },
+      ozellik: { label: 'Özellik',  fill: '#eab308', border: '#fef08a', edge: 'rgba(234, 179, 8, 0.64)' },
+      olumsuz: { label: 'Sevmiyor', fill: '#ef4444', border: '#fca5a5', edge: 'rgba(248, 113, 113, 0.80)' },
+      arsiv:   { label: 'Arşiv',    fill: '#3a4749', border: '#7e9294', edge: 'rgba(126, 146, 148, 0.30)' }
     };
 
     function applySplitRatio(chatPct) {
@@ -3584,11 +3670,12 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
 
     function classifyGraphEntity(fact) {
       if (fact.status === 'archived') return 'arsiv';
-      const r = String(fact.relation || '').toLowerCase();
+      if (isNegativeFact(fact)) return 'olumsuz';
+      const r = trLower(String(fact.relation || ''));
       if (/arkada|sevgili|karde|aile|isim|anne|baba|kişi|kisi|evcil|hayvan|kedi|köpek|dost|eş/.test(r)) return 'kisi';
       if (/konum|şehir|sehir|ülke|ulke|memleket|adres|yaşıyor|yasiyor|taşın|tasin/.test(r)) return 'konum';
       if (/hedef|proje|plan|iş|is$|meslek|şirket|sirket|etkinlik|toplantı|toplanti|kariyer/.test(r)) return 'hedef';
-      if (/sınav|sinav|not|okul|üniversite|universite|bölüm|bolum|ders|eğitim|egitim|dil|akadem/.test(r)) return 'egitim';
+      if (/sınav_notu|sınav|sinav|okul|üniversite|universite|bölüm|bolum|ders|eğitim|egitim|akadem/.test(r)) return 'egitim';
       return 'ozellik';
     }
 
@@ -3636,7 +3723,7 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
       if (!fact) return 'semantik';
       const r = String(fact.relation || '').toLowerCase();
       if (/plan|etkinlik|toplantı|toplanti|gelecek_konum|sınav|sinav|not$/.test(r)) return 'epizodik';
-      if (/stil|tercih|hobi|ilgi|dil|sentez|alışkanlık|kural/.test(r)) return 'prosedurel';
+      if (/stil|tercih|sevmiyor|alerji|detay|hobi|ilgi|dil|sentez|alışkanlık|kural/.test(r)) return 'prosedurel';
       return 'semantik';
     }
 
@@ -4394,7 +4481,8 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         return false;
       };
 
-      // Pass 1: Explicit non-user subject matches (e.g. subject:"Çay" -> "İnce belli bardak")
+      // Pass 1: Explicit non-user subject matches (pick the MOST GENERAL / earliest parent,
+      // e.g. subject:"Protein tozu" attaches to "Protein tozu alacak", NOT sibling "Muzlu protein tozu")
       factNodesAll.forEach(nd => {
         const f = nd.fact;
         const subj = String(f.subject || 'Sen').trim();
@@ -4404,10 +4492,24 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (!match) {
           const sStems = graphMeaningfulStems(subj);
           if (sStems.length) {
-            match = factNodesAll.find(c =>
+            const cands = factNodesAll.filter(c =>
               c.id !== nd.id && !c.archived &&
               (trLower(c.fullLabel).includes(subjLow) || sStems.every(st => c.stems.includes(st)))
             );
+            cands.sort((a, b) => {
+              // Prefer candidates whose meaningful stems exactly match the subject (e.g. "Protein tozu alacak" -> ["protein","toz"])
+              const aExact = a.stems.length === sStems.length ? 0 : 1;
+              const bExact = b.stems.length === sStems.length ? 0 : 1;
+              if (aExact !== bExact) return aExact - bExact;
+              // Prefer non-negative general parent over negative sibling
+              const aNeg = isNegativeFact(a.fact) ? 1 : 0;
+              const bNeg = isNegativeFact(b.fact) ? 1 : 0;
+              if (aNeg !== bNeg) return aNeg - bNeg;
+              // Prefer fewer extra stems, then earlier created/updated
+              if (a.stems.length !== b.stems.length) return a.stems.length - b.stems.length;
+              return (a.fact.updatedAt || 0) - (b.fact.updatedAt || 0);
+            });
+            match = cands[0] || null;
           }
         }
         if (match && match.id !== nd.id && !createsCycle(nd.id, match.id)) {
@@ -4512,7 +4614,11 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         const isBranch = sourceId !== 'root_user';
         const parentNd = isBranch ? idToNode.get(sourceId) : null;
         let edgeLabel = String(f.relation || '').replace(/_/g, ' ');
-        if (isBranch && parentNd && trLower(edgeLabel) === trLower(String(parentNd.fact.relation || ''))) {
+        if (isAllergyFact(f)) {
+          edgeLabel = 'alerji';
+        } else if (isNegativeFact(f)) {
+          edgeLabel = 'sevmiyor';
+        } else if (isBranch && parentNd && trLower(edgeLabel) === trLower(String(parentNd.fact.relation || ''))) {
           edgeLabel = 'detay';
         }
         const pairKey = sourceId < nd.id ? `${sourceId}|${nd.id}` : `${nd.id}|${sourceId}`;
@@ -4535,11 +4641,13 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         edges.push({ from: aId, to: bId, kind: 'web', label: label || '', color });
       };
 
-      // Real lexical/entity cross-links only (using Turkish stemmer including 3-letter words like "çay")
-      // Avoid fake chords between unrelated nodes (e.g. "Çay" vs "Telefonu düzeldi")
+      // Real lexical/entity cross-links only across DIFFERENT branches (avoid sibling triangles & fake chords)
       for (let i = 0; i < factNodes.length; i++) {
         const tA = new Set(factNodes[i].stems || []);
+        const pA = parentOf.get(factNodes[i].id) || 'root_user';
         for (let j = i + 1; j < factNodes.length; j++) {
+          const pB = parentOf.get(factNodes[j].id) || 'root_user';
+          if (pA !== 'root_user' && pA === pB) continue;
           const tB = factNodes[j].stems || [];
           if (tB.some(w => tA.has(w))) {
             const st = GRAPH_ENTITY_STYLES[factNodes[j].etype] || GRAPH_ENTITY_STYLES.kisi;
@@ -4911,6 +5019,20 @@ json.dumps({"out": _buf.getvalue(), "plots": _plots})
         if (n.archived) ctx.setLineDash([3, 2]);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Crisp subtle negative polarity glyph ("×") inside crimson dislike/allergy nodes
+        if (n.etype === 'olumsuz' && !n.archived) {
+          const cross = Math.max(3.2, n.r * 0.34);
+          ctx.beginPath();
+          ctx.moveTo(n.x - cross, n.y - cross);
+          ctx.lineTo(n.x + cross, n.y + cross);
+          ctx.moveTo(n.x + cross, n.y - cross);
+          ctx.lineTo(n.x - cross, n.y + cross);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = 1.7;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
 
         // Label neatly below circle with dark stroke outline (exact vis-network look)
         ctx.font = n.kind === 'center'
